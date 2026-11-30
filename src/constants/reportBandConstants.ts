@@ -2,6 +2,75 @@
 // on for a template stored as a Jmix report (types/reportBands.ts,
 // types/jmixReport.ts, docs/REPORT_ENGINE.md).
 
+import { Entity } from "@/enums/entityName";
+import type { ProjectListKey } from "@/types/dataSource";
+import type { BandValueSource } from "@/types/reportBands";
+
+// Dates as Report Data writes them ("Jan 15, 2025")
+const LIST_DATE = { format: "date", pattern: "MMM d, yyyy" } as const;
+const LIST_PHONE = { paths: ["dialCode", "mobileNo"], separator: " " };
+
+// A list table's rows on the project record: the cdp_Project property
+// (`single`: one record, the manager; else a collection, a tabulated region's
+// collectionPath) and each column's paths on a row ("businessTypes[].name"
+// joins a list). Read by the report bands and the saved template's regions
+export const PROJECT_LIST_COLUMNS: Record<ProjectListKey, { path: string; single?: boolean; columns: Record<string, BandValueSource> }> = {
+  manager: {
+    path: "projectManager",
+    single: true,
+    columns: { name: { path: "name" }, designation: { path: "designation" }, email: { path: "email" }, phone: LIST_PHONE, country: { path: "country" } },
+  },
+  team: {
+    path: "projectTeams",
+    columns: { name: { path: "name" }, designation: { path: "designation" }, email: { path: "email" }, phone: LIST_PHONE, country: { path: "country" } },
+  },
+  companies: {
+    path: "companies",
+    columns: {
+      name: { path: "name" },
+      businessTypes: { path: "businessTypes[].name", separator: ", " },
+      email: { path: "email" },
+      phone: LIST_PHONE,
+      country: { path: "country" },
+      website: { path: "website" },
+    },
+  },
+  contracts: {
+    path: "contracts",
+    columns: {
+      contract: { path: "contractName" },
+      contractNumber: { path: "contractNumber" },
+      contractType: { path: "contractType" },
+      originalSum: { path: "originalContractSum", format: "amount", decimals: 2 },
+      adjustedSum: { path: "adjustedContractSum", format: "amount", decimals: 2 },
+      startDate: { path: "contractStartDate", ...LIST_DATE },
+      finishDate: { path: "contractFinishDate", ...LIST_DATE },
+    },
+  },
+};
+
+// Where a data table's rows live on the project record: the cdp_Project
+// collection (a tabulated region's collectionPath, as the report server's
+// entity tree names it) for each entity a table can show, as agreed with the
+// backend (2026-11-30). The region's attributes are the table's columns
+// (their GET /v2/entities fieldName), relative to one row
+export const PROJECT_COLLECTION_PATHS: Readonly<Partial<Record<string, string>>> = {
+  [Entity.CONTRACT]: "contracts",
+  [Entity.QUALITY_STANDARD_AUDIT]: "qsheQualityStandardAudits",
+  [Entity.PROJECT_AUDIT]: "qsheProjectAudits",
+  [Entity.RISK_REGISTER]: "riskRegisters",
+  [Entity.INCIDENT_REGISTER]: "sHEIncidentRegisters",
+  [Entity.PROCUREMENT_REGISTER]: "procurementRegisters",
+  [Entity.COMPLIANCE_REGISTER]: "contractionComplianceRegisters",
+  [Entity.EOT_ENTRY]: "eotList",
+  [Entity.SAFETY_HEALTH_AUDIT]: "qsheSafetyHealthHousekeepingAudits",
+  [Entity.QAQC_REGISTER]: "qaQcRegisters",
+  [Entity.ISSUE_REGISTER]: "issueRegisters",
+  [Entity.VARIATION_ORDER]: "contracts.variationOrders",
+  [Entity.PAYMENT]: "contracts.payments",
+  [Entity.FINAL_ACCOUNT]: "contracts.finalAccounts",
+};
+
 // The report's run parameters (Jmix input parameter aliases)
 export const PROJECT_PARAMETER = "project";
 export const REPORT_DATE_PARAMETER = "reportDate";

@@ -5,8 +5,9 @@
 // structure: types/jmixReport.ts), so it loads the data itself when the
 // report runs. No query text is sent: the server checks entities, properties
 // and operators, and adds the project condition itself.
-// Every band names what it fills in the JRXML (`fills`): String parameters (a
-// linked project detail), a table's <subDataset>, an <image> (a chart, a map).
+// Every band names what it fills in the JRXML (`fills`): main-dataset fields
+// (the project attributes linked details read), a table's <subDataset>, an
+// <image> (a chart, a map).
 // Text in `{{…}}` is filled in for each run from the report's parameters:
 // {{projectId}} (`project`) and the moving date ranges ({{thisMonth.from}},
 // {{thisMonth.to}}, lastMonth, thisQuarter, thisYear, last30Days), worked out
@@ -50,7 +51,7 @@ export interface BandValueSource {
   decimals?: number;
 }
 
-// A field of a band's rows: its name is the JRXML parameter or dataset field it fills
+// A field of a band's rows: its name is the JRXML field it fills
 export interface BandField extends BandValueSource {
   name: string;
   // A user-defined field: the `value` of the project's dynamicAttr with this code
@@ -67,7 +68,8 @@ export interface BandSort {
 
 // What a band fills in the JRXML
 export interface BandFills {
-  parameters?: string[];
+  // Main-dataset fields (the project attributes: "projectTitle", "+BANK_NAME")
+  fields?: string[];
   subDataset?: string;
   // An <image>'s uuid and size (a chart, a map's picture)
   image?: string;
@@ -87,7 +89,8 @@ interface BandSpecBase {
   fills: BandFills;
 }
 
-// The linked project details: one row, its fields the JRXML's cdp_* parameters
+// The linked project details: one row, its fields the JRXML's project fields
+// (named after their cdp_Project path, PROJECT_FIELD_PROPERTY)
 export interface ProjectValuesBand extends BandSpecBase {
   kind: "projectValues";
   source: { entity: string; id: string; fetchPlan: string; dynamicAttributes: boolean };

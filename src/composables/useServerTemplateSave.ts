@@ -15,10 +15,11 @@
 import { useI18n } from "vue-i18n";
 import { useFilesStore } from "@/stores/files";
 import { saveServerTemplate } from "@/queries/reportCatalogQueries";
+import { fetchEntityMetadata } from "@/queries/dataSourceQueries";
 import { reportServerErrorText } from "@/services/helpers/reportCatalogMappers";
-import { toTemplateContentBase64 } from "@/services/helpers/templateContentHelpers";
+import { toEditTemplateRegions, toTemplateContentBase64 } from "@/services/helpers/templateContentHelpers";
 import { SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
-import { EDIT_TEMPLATE_REGIONS, TEMPLATE_SAVE_DELAY_MS } from "@/constants/reportCatalogConstants";
+import { TEMPLATE_SAVE_DELAY_MS } from "@/constants/reportCatalogConstants";
 import notification from "@/utils/notification";
 
 // What is saved: the template's row id, its name and its JRXML
@@ -78,10 +79,15 @@ export function useServerTemplateSave(options: {
     }
     const done = (async () => {
       try {
+        // Which collections the project record has (cached; without it only
+        // the project's own lists can be regions, the save still goes)
+        const entities = await fetchEntityMetadata().catch(() => []);
         await saveServerTemplate(snapshot.id, {
           name: snapshot.name,
           code: snapshot.name,
-          regions: EDIT_TEMPLATE_REGIONS,
+          // The project attributes its linked details read, then one region
+          // per collection a table shows (the bands' fetch plans)
+          regions: toEditTemplateRegions(snapshot.jrxml, entities),
           // The server takes the JRXML as base64 (its UTF-8 bytes)
           templateContent: toTemplateContentBase64(snapshot.jrxml),
         });

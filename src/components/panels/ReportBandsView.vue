@@ -176,7 +176,7 @@ function parameterValue(alias: string): string {
 }
 
 function fillsText(band: BandSpec): string {
-  if (band.kind === "projectValues") return t("reportBands.fills.parameters", band.fields.length);
+  if (band.kind === "projectValues") return t("reportBands.fills.fields", band.fields.length);
   if (band.kind === "aggregate") return t("reportBands.fills.chart");
   if (band.kind === "map") return t("reportBands.fills.map");
   return t("reportBands.fills.table");

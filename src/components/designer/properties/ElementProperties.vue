@@ -1008,7 +1008,7 @@ import { useI18n } from "vue-i18n";
 import { NButton, NRadioGroup, NRadioButton } from "naive-ui";
 import notification from "@/utils/notification";
 import { pageKind } from "@/utils/specialPages";
-import type { Band, BarcodeElement, ChartElement, ContentsListElement, CustomTableElement, DesignElement, FrameElement, ImageElement, SelectedElementInfo, TableElement } from "../../../types";
+import type { Band, BarcodeElement, ChartElement, ContentsListElement, CustomTableElement, DesignElement, FrameElement, ImageElement, PageGeometry, SelectedElementInfo, TableElement } from "../../../types";
 import type { SavedTableStyle } from "@/types/dataSource";
 import { getAvailableFonts } from "../../../utils/fontUtils";
 import {
@@ -1101,7 +1101,8 @@ interface Emits {
   (e: "fill-contents-list"): void;
   (e: "configure-chart"): void;
   // Paper or margins changed: the designer fits the page's content to it
-  (e: "page-setup-change"): void;
+  // The page as it was before the change, so the content can follow the page
+  (e: "page-setup-change", before: PageGeometry): void;
   // Template Settings' Watermark card: add one
 }
 
@@ -1863,6 +1864,12 @@ const templateSetup = computed<PageSetupValue>(() => {
 
 const PAGE_KEYS = ["pageWidth", "pageHeight", "leftMargin", "rightMargin", "topMargin", "bottomMargin"] as const;
 
+// The page's size and margins as they are now (kept before a change)
+const currentPageGeometry = (): PageGeometry => {
+  const page = reportProperties.value;
+  return Object.fromEntries(PAGE_KEYS.map((key) => [key, page[key]])) as PageGeometry;
+};
+
 // One card from Default Settings (never the original settings)
 type SetupSection = (typeof TEMPLATE_CARDS)[number]["section"];
 function defaultsFor(section: SetupSection): Partial<PageSetupValue> {
@@ -1885,12 +1892,13 @@ function useDefault(section: SetupSection) {
 function resetAllToDefault() {
   const defaults = loadReportDefaults();
   report.saveStateToHistory();
+  const before = currentPageGeometry();
   const page = reportProperties.value;
   for (const key of PAGE_KEYS) page[key] = defaults[key];
   page.defaultFont = { ...defaults.font };
   report.setBandTypes(defaults.bandTypes, { record: false });
   resetTemplateBandLimitsToDefault(false);
-  emit("page-setup-change");
+  emit("page-setup-change", before);
   notification.success(t("templateSettings.resetAllDone"));
 }
 function changeTemplate(patch: Partial<PageSetupValue>) {
@@ -1899,6 +1907,7 @@ function changeTemplate(patch: Partial<PageSetupValue>) {
     return;
   }
   report.saveStateToHistory();
+  const before = currentPageGeometry();
   const page = reportProperties.value;
   if (patch.font) page.defaultFont = { ...patch.font };
   const pageChanged = PAGE_KEYS.some((key) => patch[key] !== undefined);
@@ -1906,7 +1915,7 @@ function changeTemplate(patch: Partial<PageSetupValue>) {
     const value = patch[key];
     if (value !== undefined) page[key] = value;
   }
-  if (pageChanged) emit("page-setup-change");
+  if (pageChanged) emit("page-setup-change", before);
   else report.updateJrxml();
 }
 

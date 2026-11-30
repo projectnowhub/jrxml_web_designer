@@ -133,6 +133,9 @@ export const offeredTables = (entities: EntityMetadata[]): DataSourceSummary[] =
 // A project's tables (every project has the same ones; the project only
 // decides which rows they hold), and one table's columns
 export const fetchSources = async (_projectId: string) => offeredTables(await queryClient.fetchQuery(entitiesQuery()));
+// Every entity with its fields, as the backend answers them (the project
+// record included): a template save reads which collections cdp_Project has
+export const fetchEntityMetadata = () => queryClient.fetchQuery(entitiesQuery());
 export async function fetchSchema(_projectId: string, sourceId: string): Promise<DataSourceSchema> {
   const schema = schemaFrom(await queryClient.fetchQuery(entitiesQuery()), sourceId);
   if (!schema) throw new Error(`Unknown data source: ${sourceId}`);

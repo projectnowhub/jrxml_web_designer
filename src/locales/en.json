@@ -1704,6 +1704,7 @@
     "selectPageBorder": "Click to select the page border",
     "pageBorderResized": "The page border was resized to fit the new page.",
     "elementsMovedToFit": "1 element was moved to fit inside the new page. | {count} elements were moved to fit inside the new page.",
+    "contentFollowedPage": "Content fitted to the new page size.",
     "addPageAfter": "Add page after",
     "emptyPage": "Page {page} is empty",
     "emptyPageHint": "Click an item in the Element Library on the left, or drag it here. You can also ask the AI Assistant to design it."
@@ -2640,7 +2641,7 @@
       "map": "Map and address"
     },
     "fills": {
-      "parameters": "fills {count} parameter | fills {count} parameters",
+      "fields": "fills {count} field | fills {count} fields",
       "table": "fills its table",
       "chart": "fills its picture",
       "map": "fills its map and address"
@@ -2689,6 +2690,7 @@
     "noProjectMatch": "No projects match",
     "searchProjects": "Search by name or code",
     "loadingProjects": "Loading projects…",
+    "loadingProject": "Loading the project…",
     "projectsLoadFailed": "Couldn't load the projects.",
     "noProjectsAvailable": "No projects yet",
     "lists": "Lists",
@@ -2771,6 +2773,7 @@
     "dropNotOnLocation": "A Location only takes a place\nDrop the project's Location (or a field like City), or drop this on empty space.",
     "userDefinedField": "User-defined field",
     "projectSwitched": "Template now uses {project}\nIts details, lists, tables, charts and map follow the new project.",
+    "projectNotFound": "Project not found",
     "projectMissing": "{project} isn't in your project list. It may have been deleted, or your account can't see it. Pick another project at the top.",
     "tablesLoadFailed": "Couldn't load the list of tables.",
     "dropChoice": {
@@ -4016,12 +4019,12 @@
       },
       "templatePaper": {
         "title": "Paper",
-        "text": "The paper size (A4, Letter… or your own), portrait or landscape, and the exact width and height of the page.",
+        "text": "The paper size (A4, Letter… or your own), portrait or landscape, and the exact width and height of the page. When you change it, everything on the pages resizes to fit the new width.",
         "example": "Landscape A4 suits wide tables."
       },
       "templateMargins": {
         "title": "Page Margins",
-        "text": "The empty space around the edge of every page, for each side. Nothing prints in it.",
+        "text": "The empty space around the edge of every page, for each side. Nothing prints in it. When you change it, everything on the pages resizes to fit.",
         "example": "20 px all round is the usual."
       },
       "templateFont": {

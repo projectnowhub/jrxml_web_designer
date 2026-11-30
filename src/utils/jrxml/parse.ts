@@ -17,7 +17,8 @@ import {
 } from "../framePresets";
 import { detectPagination } from "../paginationPresets";
 import { restoreDateElement } from "../dateElement";
-import { PROJECT_PARAM_PREFIX, restoreProjectValue, restoreProjectValueDefaults } from "../projectValue";
+import { isOldProjectParameter, restoreProjectValue } from "../projectValue";
+import { PROJECT_FIELD_PROPERTY } from "@/constants/reportCatalogConstants";
 import {
   CONTENTS_PAGE_PROPERTY,
   parseSpecialPages,
@@ -126,7 +127,8 @@ export function parseJRXMLContent(jrxmlContent: string): {
     columnCount: parseInt(jasperReportElem.getAttribute("columnCount") || "1"),
     printOrder: jasperReportElem.getAttribute("printOrder") || "Vertical",
     columnDirection: jasperReportElem.getAttribute("columnDirection") || "LTR",
-    orientation: jasperReportElem.getAttribute("orientation") || "Portrait",
+    // "Portrait" / "Landscape" in the file, "portrait" / "landscape" in the designer
+    orientation: jasperReportElem.getAttribute("orientation")?.toLowerCase() === "landscape" ? "landscape" : "portrait",
     whenNoDataType:
       jasperReportElem.getAttribute("whenNoDataType") || "AllSectionsNoDetail",
     sectionType: jasperReportElem.getAttribute("sectionType") || "Band",
@@ -173,25 +175,21 @@ export function parseJRXMLContent(jrxmlContent: string): {
         if (Object.keys(properties).length > 0) {
           field.properties = properties;
         }
-        fields.push(field);
+        // The project attributes linked details read are written again from the links
+        if (!(PROJECT_FIELD_PROPERTY in properties)) fields.push(field);
       }
     }
   });
 
   const parameters: Parameter[] = [];
-  // The project details' parameters' defaults: the linked texts' values
-  const projectValueDefaults = new Map<string, string>();
   // Only collect parameter elements that are direct children of the root element, excluding parameters inside datasets
   Array.from(jasperReportElem.children).forEach((child) => {
     if (child.tagName === "parameter" || child.localName === "parameter") {
       const name = child.getAttribute("name");
       const className = child.getAttribute("class") || "java.lang.String";
-      // The project details' parameters are written again from the linked texts
-      if (name?.startsWith(PROJECT_PARAM_PREFIX)) {
-        const defaultValue = child.querySelector("defaultValueExpression")?.textContent;
-        if (defaultValue) projectValueDefaults.set(name, defaultValue);
-      }
-      if (name && !name.startsWith(PROJECT_PARAM_PREFIX)) {
+      // Linked project details are fields now (PROJECT_FIELD_PROPERTY); the
+      // designer's own cdp_* parameters are never kept
+      if (name && !isOldProjectParameter(name)) {
         const param: Parameter = { name, class: className };
         // Extract the UUID (if present)
         const uuid = child.getAttribute("uuid");
@@ -633,9 +631,6 @@ export function parseJRXMLContent(jrxmlContent: string): {
   if (templateFont) properties.defaultFont = templateFont;
   const sectionLimits = parseSectionLimits(reportProperties.find((p) => p.name === SECTION_LIMITS_PROPERTY)?.value);
   if (sectionLimits) properties.bandLimits = sectionLimits;
-
-  // Linked project details take their values from their parameters' defaults
-  restoreProjectValueDefaults(bands, projectValueDefaults);
 
   return {
     properties,

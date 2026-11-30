@@ -45,12 +45,14 @@ export const CREATE_TEMPLATE_FIXED: Omit<CreateTemplateRequest, "name" | "code">
   regions: [{ tabulated: false, attributes: ["projectTitle"] }],
 };
 
-// The regions a saved template is sent with (PUT /v2/reports/{id}/edit): the
-// create's own, for now (the template's real data comes with the report bands,
-// docs/REPORT_ENGINE.md)
-export const EDIT_TEMPLATE_REGIONS: CreateTemplateRegion[] = [
-  { tabulated: false, collectionPath: null, attributes: ["projectTitle"] },
-];
+// The JRXML property marking a main-dataset <field> as a project attribute a
+// linked detail reads (its name = the cdp_Project path, its value = how it
+// prints); those names are the saved template's region attributes
+export const PROJECT_FIELD_PROPERTY = "com.cdp.projectField";
+// The default region (the user's rule): the server needs at least one region,
+// so a template that links no project detail sends this one (also the
+// create's), never an empty list
+export const EMPTY_TEMPLATE_REGION: CreateTemplateRegion = { tabulated: false, collectionPath: null, attributes: ["projectTitle"] };
 
 // A template is saved this long after the last change (a burst of changes is
 // one request); leaving the template saves at once
