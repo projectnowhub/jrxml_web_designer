@@ -4138,7 +4138,7 @@
       "name": "Name",
       "lastModified": "Last edited",
       "createdAt": "Created",
-      "owner": "Owner",
+      "owner": "Created By",
       "actions": "Actions"
     },
     "view": "Show templates as",
