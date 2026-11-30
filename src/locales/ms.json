@@ -1704,6 +1704,7 @@
     "selectPageBorder": "Klik untuk memilih sempadan halaman",
     "pageBorderResized": "Saiz sempadan halaman telah diubah supaya muat dengan halaman baharu.",
     "elementsMovedToFit": "1 elemen telah dialihkan supaya muat di dalam halaman baharu. | {count} elemen telah dialihkan supaya muat di dalam halaman baharu.",
+    "contentFollowedPage": "Kandungan telah disesuaikan dengan saiz halaman baharu.",
     "addPageAfter": "Tambah halaman selepas",
     "emptyPage": "Halaman {page} kosong",
     "emptyPageHint": "Klik item dalam Pustaka Elemen di sebelah kiri, atau seret ke sini. Anda juga boleh minta Pembantu AI mereka bentuknya."
@@ -2640,7 +2641,7 @@
       "map": "Peta dan alamat"
     },
     "fills": {
-      "parameters": "mengisi {count} parameter | mengisi {count} parameter",
+      "fields": "mengisi {count} medan | mengisi {count} medan",
       "table": "mengisi jadualnya",
       "chart": "mengisi gambarnya",
       "map": "mengisi peta dan alamatnya"
@@ -2689,6 +2690,7 @@
     "noProjectMatch": "Tiada projek yang sepadan",
     "searchProjects": "Cari mengikut nama atau kod",
     "loadingProjects": "Memuatkan projek…",
+    "loadingProject": "Memuatkan projek…",
     "projectsLoadFailed": "Projek tidak dapat dimuatkan.",
     "noProjectsAvailable": "Belum ada projek",
     "lists": "Senarai",
@@ -2771,6 +2773,7 @@
     "dropNotOnLocation": "Lokasi hanya menerima tempat\nLepaskan Lokasi projek (atau medan seperti Bandar), atau lepaskan ini di ruang kosong.",
     "userDefinedField": "Medan ditentukan pengguna",
     "projectSwitched": "Templat kini menggunakan {project}\nButiran, senarai, jadual, carta dan petanya mengikut projek baharu.",
+    "projectNotFound": "Projek tidak dijumpai",
     "projectMissing": "{project} tiada dalam senarai projek anda. Ia mungkin telah dipadam, atau akaun anda tidak dapat melihatnya. Pilih projek lain di atas.",
     "tablesLoadFailed": "Senarai jadual tidak dapat dimuatkan.",
     "dropChoice": {
@@ -4016,12 +4019,12 @@
       },
       "templatePaper": {
         "title": "Kertas",
-        "text": "Saiz kertas (A4, Letter… atau saiz anda sendiri), potret atau landskap, dan lebar serta tinggi halaman yang tepat.",
+        "text": "Saiz kertas (A4, Letter… atau saiz anda sendiri), potret atau landskap, dan lebar serta tinggi halaman yang tepat. Apabila anda mengubahnya, semua kandungan halaman diubah saiz supaya muat dengan lebar baharu.",
         "example": "A4 landskap sesuai untuk jadual yang lebar."
       },
       "templateMargins": {
         "title": "Jidar Halaman",
-        "text": "Ruang kosong di sekeliling tepi setiap halaman, bagi setiap sisi. Tiada apa-apa dicetak di situ.",
+        "text": "Ruang kosong di sekeliling tepi setiap halaman, bagi setiap sisi. Tiada apa-apa dicetak di situ. Apabila anda mengubahnya, semua kandungan halaman diubah saiz supaya muat.",
         "example": "20 px di semua sisi adalah biasa."
       },
       "templateFont": {

@@ -28,92 +28,29 @@ import {
   MAP_BAND_PREFIX,
   PROJECT_BAND_FETCH_PLAN,
   PROJECT_BAND_NAME,
+  PROJECT_LIST_COLUMNS,
   PROJECT_PARAMETER,
   REPORT_DATE_PARAMETER,
 } from "@/constants/reportBandConstants";
-import { PROJECT_STATUS } from "@/types/entities";
 import { projectPropertyOf, tableFilterConditions } from "@/services/helpers/jmixFilterHelpers";
 import { chartRequests } from "./chart/chartQuery";
 import { normalizeChartBinding } from "./chart/chartTypes";
 import { getLocationSetup, isLocationAddress, isLocationMap, locationBoxes } from "./location/locationElement";
-import { getProjectValueLink, isProjectDateKey, linkParamName, PROJECT_DATE_FORMAT, projectValueElements } from "./projectValue";
-import { dayFormatPattern } from "./dateElement";
+import { projectFieldSources, projectStatusLabels, type ProjectFieldSource } from "./projectValue";
 import { isActiveFilter } from "./table/dataBinding";
 import { collectBoundTables } from "./table/tableDocument";
 
 const t = i18n.global.t;
 
 const PROJECT = "{{projectId}}";
-// Dates as Report Data writes them ("Jan 15, 2025")
-const DATE = { format: "date", pattern: "MMM d, yyyy" } as const;
 
-const statusLabels = (): Record<string, string> =>
-  Object.fromEntries(Object.values(PROJECT_STATUS).map((s) => [s, t(`reportData.projectStatus.${s.toLowerCase()}`)]));
-
-// Where each linked detail's value is on the project record
-function valueSource(key: string): BandValueSource | null {
-  switch (key) {
-    case "name":
-      return { path: "projectTitle" };
-    case "code":
-      return { path: "projectId" };
-    case "status":
-      return { path: "status", format: "label", labels: statusLabels() };
-    case "manager":
-      return { path: "projectManager.name" };
-    case "startDate":
-      return { path: "startDate", ...DATE };
-    case "finishDate":
-      return { path: "finishDate", ...DATE };
-    case "description":
-      return { path: "description", format: "html" };
-    case "scope":
-      return { path: "projectScope", format: "html" };
-    case "milestones":
-      return { path: "contractualMilestones", format: "html" };
-    case "location.address":
-      return { path: "projectLocation" };
-  }
-  if (/^location\.\w+$/.test(key)) return { path: key.slice(9) };
-  return null;
+// How a project field is written (the JRXML's own expression does it; shown for reading)
+function fieldLook(source: ProjectFieldSource): Pick<BandValueSource, "format" | "labels"> {
+  if (source.kind === "status") return { format: "label", labels: projectStatusLabels() };
+  if (source.kind === "date") return { format: "date" };
+  if (source.kind === "html") return { format: "html" };
+  return {};
 }
-
-// The record's paths of each list's columns (as Report Data reads them)
-const PHONE = { paths: ["dialCode", "mobileNo"], separator: " " };
-const LIST_COLUMNS: Record<string, { path: string; single?: boolean; columns: Record<string, BandValueSource> }> = {
-  manager: {
-    path: "projectManager",
-    single: true,
-    columns: { name: { path: "name" }, designation: { path: "designation" }, email: { path: "email" }, phone: PHONE, country: { path: "country" } },
-  },
-  team: {
-    path: "projectTeams",
-    columns: { name: { path: "name" }, designation: { path: "designation" }, email: { path: "email" }, phone: PHONE, country: { path: "country" } },
-  },
-  companies: {
-    path: "companies",
-    columns: {
-      name: { path: "name" },
-      businessTypes: { path: "businessTypes[].name", separator: ", " },
-      email: { path: "email" },
-      phone: PHONE,
-      country: { path: "country" },
-      website: { path: "website" },
-    },
-  },
-  contracts: {
-    path: "contracts",
-    columns: {
-      contract: { path: "contractName" },
-      contractNumber: { path: "contractNumber" },
-      contractType: { path: "contractType" },
-      originalSum: { path: "originalContractSum", format: "amount", decimals: 2 },
-      adjustedSum: { path: "adjustedContractSum", format: "amount", decimals: 2 },
-      startDate: { path: "contractStartDate", ...DATE },
-      finishDate: { path: "contractFinishDate", ...DATE },
-    },
-  },
-};
 
 // Only filters that filter something; a moving date range stays a
 // placeholder, filled in on the day the report runs
@@ -138,31 +75,20 @@ function* charts(bands: Band[]): Generator<ChartElement> {
   }
 }
 
-// The linked project details, one field per parameter the JRXML declares
+// The linked project details: one field per project attribute the JRXML
+// declares (the saved template's region attributes)
 function projectBand(bands: Band[]): ProjectValuesBand | null {
-  const fields: BandField[] = [];
-  const seen = new Set<string>();
-  for (const element of projectValueElements(bands)) {
-    const link = getProjectValueLink(element);
-    if (!link) continue;
-    const name = linkParamName(link);
-    if (seen.has(name)) continue;
-    seen.add(name);
-    if (link.key.startsWith("more.")) {
-      fields.push({ name, dynamicAttribute: link.key.slice(5), label: link.label });
-      continue;
-    }
-    const found = valueSource(link.key);
-    if (!found) continue;
-    // A date is written in the look its text uses, like the Date element
-    fields.push(isProjectDateKey(link.key) ? { name, ...found, pattern: dayFormatPattern(link.format ?? PROJECT_DATE_FORMAT) } : { name, ...found });
-  }
+  const fields: BandField[] = projectFieldSources(bands).map((source) =>
+    source.kind === "value"
+      ? { name: source.path, dynamicAttribute: source.path.slice(1) }
+      : { name: source.path, path: source.path, ...fieldLook(source) },
+  );
   if (!fields.length) return null;
   return {
     name: PROJECT_BAND_NAME,
     kind: "projectValues",
     label: t("reportBands.labels.project"),
-    fills: { parameters: fields.map((f) => f.name) },
+    fills: { fields: fields.map((f) => f.name) },
     source: { entity: Entity.PROJECT, id: PROJECT, fetchPlan: PROJECT_BAND_FETCH_PLAN, dynamicAttributes: true },
     fields,
   };
@@ -173,7 +99,7 @@ function tableBands(bands: Band[]): (EntityRowsBand | ProjectListBand)[] {
     .filter((table) => table.binding.columns.length)
     .flatMap(({ binding: b }): (EntityRowsBand | ProjectListBand)[] => {
       if (b.list) {
-        const list = LIST_COLUMNS[b.list];
+        const list = PROJECT_LIST_COLUMNS[b.list];
         if (!list) return [];
         return [{
           name: b.datasetName,

@@ -5,7 +5,13 @@
 
 import { TemplateContentProblem } from "@/enums/templateContentProblem";
 import { SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
-import type { TenantReportJmixReport, TenantReportTemplateContent } from "@/types/reportCatalog";
+import { EMPTY_TEMPLATE_REGION, PROJECT_FIELD_PROPERTY } from "@/constants/reportCatalogConstants";
+import { PROJECT_COLLECTION_PATHS, PROJECT_LIST_COLUMNS } from "@/constants/reportBandConstants";
+import { parseBinding, TABLE_BINDING_PROPERTY } from "@/utils/table/dataBinding";
+import { Entity } from "@/enums/entityName";
+import type { TableDataBinding } from "@/types/dataSource";
+import type { EntityMetadata } from "@/types/entityMetadata";
+import type { CreateTemplateRegion, TenantReportJmixReport, TenantReportTemplateContent } from "@/types/reportCatalog";
 
 const JASPER_REPORT_TAG = /<jasperReport[\s>]/;
 const JASPER_REPORT_ROOT = "jasperReport";
@@ -37,6 +43,108 @@ export function toTemplateContentBase64(jrxml: string): string {
     binary += String.fromCharCode(...bytes.subarray(i, i + BASE64_CHUNK));
   }
   return btoa(binary);
+}
+
+// The main dataset's <field>s marked PROJECT_FIELD_PROPERTY: the project
+// attributes linked details read ("projectTitle", "+BANK_NAME"), in order
+function projectFieldNames(root: Element): string[] {
+  return Array.from(root.children)
+    .filter((child) => child.localName === "field")
+    .filter((field) => Array.from(field.children).some((p) => p.localName === "property" && p.getAttribute("name") === PROJECT_FIELD_PROPERTY))
+    .map((field) => field.getAttribute("name") ?? "")
+    .filter(Boolean);
+}
+
+// The setup of every data table in the JRXML (its com.cdp.table.binding property)
+function tableBindings(root: Element): TableDataBinding[] {
+  return Array.from(root.getElementsByTagNameNS("*", "property"))
+    .filter((p) => p.getAttribute("name") === TABLE_BINDING_PROPERTY)
+    .map((p) => parseBinding(p.getAttribute("value")))
+    .filter((binding): binding is TableDataBinding => !!binding);
+}
+
+// A list table's columns as attributes of one row ("phone" = dialCode and
+// mobileNo, "businessTypes[].name" = businessTypes.name)
+function listRowAttributes(binding: TableDataBinding): string[] {
+  const list = binding.list ? PROJECT_LIST_COLUMNS[binding.list] : undefined;
+  if (!list) return [];
+  return binding.columns.flatMap((column) => {
+    const source = list.columns[column.key] ?? { path: column.key };
+    return (source.paths ?? (source.path ? [source.path] : [])).map((path) => path.replace(/\[\]/g, ""));
+  });
+}
+
+// The collection of the project record holding an entity's rows, as the
+// server's entity tree names it (ReportWizard.buildEntityTree on cdp_Project:
+// every property, nested up to Jmix's tree depth): the agreed path
+// (PROJECT_COLLECTION_PATHS: "procurementRegisters", "contracts.payments"),
+// else, for an entity not in that list, a collection of cdp_Project whose rows
+// are that entity, or one inside one of its collections, read from
+// GET /v2/entities (`collection` + `referenceEntity`); undefined when there is
+// none, so the server couldn't take it ("Unknown collection")
+function tableCollectionPath(entityName: string, entities: EntityMetadata[]): string | undefined {
+  const agreed = PROJECT_COLLECTION_PATHS[entityName];
+  if (agreed) return agreed;
+  const fieldsOf = (name: string) => entities.find((entity) => entity.entityName === name)?.baseFields ?? [];
+  const projectCollections = fieldsOf(Entity.PROJECT).filter((field) => field.collection && field.referenceEntity);
+  const direct = projectCollections.find((field) => field.referenceEntity === entityName);
+  if (direct) return direct.fieldName;
+  for (const outer of projectCollections) {
+    const inner = fieldsOf(outer.referenceEntity!).find((field) => field.collection && field.referenceEntity === entityName);
+    if (inner) return `${outer.fieldName}.${inner.fieldName}`;
+  }
+  return undefined;
+}
+
+// A JRXML's data regions as the save sends them (PUT /v2/reports/{id}/edit
+// regions), as the server's ReportWizardApiService.buildRegions reads them
+// (SINGLE_ENTITY on cdp_Project):
+// - first, the project record itself (tabulated false, collectionPath null):
+//   the attributes its linked details read and the manager list's columns
+//   ("projectManager.name"); the default region when it has none, so at
+//   least one region is always sent (the user's rule)
+// - then one tabulated region per collection a table shows, in the order the
+//   tables come: collectionPath = the project record's collection and the
+//   attributes = the table's columns, relative to one of its rows
+//   ("contractNumber"); two tables on one collection are one region.
+//   Project lists (team, companies, contracts) have their known paths; a data
+//   table of an entity (Procurement, Payment…) its agreed collection
+//   (PROJECT_COLLECTION_PATHS), else one found in `entities` (the cached
+//   GET /v2/entities); one the project record has no collection for can't be
+//   a region and is left out
+export function toEditTemplateRegions(jrxml: string, entities: EntityMetadata[] = []): CreateTemplateRegion[] {
+  const root = new DOMParser().parseFromString(jrxml, "application/xml").documentElement;
+  if (!root) return [EMPTY_TEMPLATE_REGION];
+  const single = projectFieldNames(root);
+  const collections = new Map<string, string[]>();
+  const addRows = (path: string, attributes: string[]) => collections.set(path, [...(collections.get(path) ?? []), ...attributes]);
+  for (const binding of tableBindings(root)) {
+    const list = binding.list ? PROJECT_LIST_COLUMNS[binding.list] : undefined;
+    if (list) {
+      const attributes = listRowAttributes(binding);
+      if (!attributes.length) continue;
+      if (list.single) single.push(...attributes.map((attribute) => `${list.path}.${attribute}`));
+      else addRows(list.path, attributes);
+      continue;
+    }
+    const attributes = binding.columns.map((column) => column.key).filter(Boolean);
+    if (!binding.sourceId || !attributes.length) continue;
+    // A table of the project record itself: its columns are the record's own
+    if (binding.sourceId === Entity.PROJECT) {
+      single.push(...attributes);
+      continue;
+    }
+    const path = tableCollectionPath(binding.sourceId, entities);
+    if (path) addRows(path, attributes);
+    else if (SHOW_DEVELOPER_TOOLS) {
+      console.warn(`[Template save] ${binding.sourceId} is no collection of ${Entity.PROJECT}: table "${binding.tableName}" sent without a region`);
+    }
+  }
+  const project = [...new Set(single)];
+  return [
+    project.length ? { tabulated: false, collectionPath: null, attributes: project } : EMPTY_TEMPLATE_REGION,
+    ...[...collections].map(([collectionPath, attributes]) => ({ tabulated: true, collectionPath, attributes: [...new Set(attributes)] })),
+  ];
 }
 
 // Well-formed XML whose root is <jasperReport>

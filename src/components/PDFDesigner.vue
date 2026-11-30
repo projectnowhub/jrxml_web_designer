@@ -106,6 +106,7 @@
           :inert="readOnlyTemplate"
           :projects="reportProjects"
           :compact="headerTier >= 2"
+          :loading="openingDefaultTemplate || creatingTemplate"
           @update-projects="setReportProjects"
         />
 
@@ -529,6 +530,7 @@
             @table-content="setTableContent"
             @fill-contents-list="fillContentsList"
             @configure-chart="openChartConfigForSelection"
+            @page-setup-change="handlePageSetupChange"
           />
           </fieldset>
         </div>
@@ -560,7 +562,6 @@
       :initial-height="bottomPanelHeight"
       @update:visible="showBottomPanel = $event"
       @size-change="handleBottomPanelSizeChange"
-      @page-setup-change="handlePageSetupChange"
       @update:jrxml-content="jrxmlContent = $event"
       @copy-jrxml="copyJRXML"
       @save-jrxml="saveJRXML"
@@ -835,6 +836,7 @@ import type {
   DesignElement,
   DraggingInfo,
   FrameElement,
+  PageGeometry,
   ReportField,
   ReportParameter,
   ReportVariable,
@@ -916,7 +918,7 @@ import { useEditorStore } from "@/stores/editor";
 import { useFilesStore } from "@/stores/files";
 import { useHelpStore } from "@/stores/help";
 import { useUserSettingsStore } from "@/stores/userSettings";
-import { fitContentToPage, scaleElementsToArea } from "@/utils/pageFit";
+import { adaptContentToPage, fitContentToPage, scaleElementsToArea } from "@/utils/pageFit";
 import { cleanLegacyAutoDateElement } from "@/utils/autoDate";
 import { headingNumberText, headingNumbering, listChain, sectionHeadings, syncFollowingLists } from "@/utils/headingSync";
 import { planBandFit, type BandFitPlan } from "@/utils/bandFit";
@@ -1133,7 +1135,7 @@ const mcpContext = computed<MCPContext>(() => ({
   selectElement,
   undo: () => undo(),
   redo: () => redo(),
-  onPageSetupChange: () => handlePageSetupChange(),
+  onPageSetupChange: (before) => handlePageSetupChange(before),
   // check_pdf: the same as Preview PDF (saved, then run on the report server)
   buildPdf: async () => {
     return runTemplatePdf(await prepareReportForPreview());
@@ -3132,11 +3134,47 @@ const addBarcode = (barcodeType: BarcodeType) => {
   updateJRXML();
 };
 
-// After the paper size or margins change (already one undo step): resize the
-// page border to the new printable area and move elements that no longer fit
-const handlePageSetupChange = () => {
+// A page's size and margins, as they are now (kept before a change)
+const pageGeometryOf = (p: PageGeometry): PageGeometry => ({
+  pageWidth: p.pageWidth,
+  pageHeight: p.pageHeight,
+  leftMargin: p.leftMargin,
+  rightMargin: p.rightMargin,
+  topMargin: p.topMargin,
+  bottomMargin: p.bottomMargin,
+});
+
+// The printable area of a page size and margins
+const printableAreaOf = (p: PageGeometry) => ({
+  width: p.pageWidth - (p.leftMargin || 0) - (p.rightMargin || 0),
+  height: p.pageHeight - (p.topMargin || 0) - (p.bottomMargin || 0),
+});
+
+// After the paper size, orientation or margins change (already one undo
+// step). With the page as it was (`before`), the content follows the page
+// (adaptContentToPage: scaled with the printable width, gaps kept, a cover /
+// contents page scaled as a whole); then the page border takes the new
+// printable area and anything still not fitting is moved in. What reaches
+// past a normal page's bottom carries on to a new page (sectionFit, with
+// its own message)
+const handlePageSetupChange = (before?: PageGeometry) => {
   ensureBandsFitPage();
   const ctx = getFrameTemplateContext();
+  const now = reportProperties.value;
+  let adapted = 0;
+  if (before) {
+    const was = { ...now, ...before };
+    adapted = adaptContentToPage(
+      bands.value,
+      (band, pageIndex) => {
+        const from = band.type === BAND_TYPE_CONSTANTS.DETAIL ? specialPageArea(was, pageIndex) : null;
+        const to = band.type === BAND_TYPE_CONSTANTS.DETAIL ? specialPageArea(now, pageIndex) : null;
+        if (from && to) return { from, to, special: true };
+        return { from: printableAreaOf(was), to: printableAreaOf(now), special: false };
+      },
+      textHeightAt,
+    );
+  }
   const { borderResized, moved } = fitContentToPage(
     bands.value,
     { width: ctx.availableWidth, height: ctx.availableHeight },
@@ -3144,7 +3182,7 @@ const handlePageSetupChange = () => {
   );
   const messages = [
     borderResized ? t("canvas.pageBorderResized") : "",
-    moved > 0 ? t("canvas.elementsMovedToFit", moved) : "",
+    adapted > 0 ? t("canvas.contentFollowedPage") : moved > 0 ? t("canvas.elementsMovedToFit", moved) : "",
   ].filter(Boolean);
   if (messages.length) notification.info(messages.join(" "));
   updateJRXML();
@@ -4036,11 +4074,14 @@ watch(chartDataVersion, () => updateJRXML());
 const templateProjectQueries = useQueries({
   queries: computed(() => reportProjects.value.slice(0, 1).map((p) => projectQuery(p.id))),
 });
+// Keyed on the project's id too: a template opened on a project already in
+// the cache gets its name at once (its data alone wouldn't change)
 watch(
-  () => templateProjectQueries.value[0]?.data,
-  (project) => {
+  () => [reportProjects.value[0]?.id, templateProjectQueries.value[0]?.data] as const,
+  ([, project]) => {
+    if (!project) return;
     const chosen = reportProjects.value[0];
-    if (chosen && project?.projectTitle && chosen.name !== project.projectTitle) chosen.name = project.projectTitle;
+    if (chosen && project.projectTitle && chosen.name !== project.projectTitle) chosen.name = project.projectTitle;
     updateJRXML();
   },
 );
@@ -6199,6 +6240,7 @@ function canParseJrxml(text: string): boolean {
 function giveTemplateUserDefaults(): void {
   const defaults = loadReportDefaults();
   const page = reportProperties.value;
+  const before = pageGeometryOf(page);
   page.pageWidth = defaults.pageWidth;
   page.pageHeight = defaults.pageHeight;
   page.orientation = defaults.pageWidth > defaults.pageHeight ? "landscape" : "portrait";
@@ -6215,8 +6257,8 @@ function giveTemplateUserDefaults(): void {
     const height = config[band.type]?.defaultHeight;
     if (typeof height === "number") band.height = height;
   }
-  // Detail takes the rest of the page; the content is refitted (JRXML written)
-  handlePageSetupChange();
+  // Detail takes the rest of the page; the content follows it (JRXML written)
+  handlePageSetupChange(before);
 }
 
 // The JRXML of an empty template with the user's default settings
@@ -6894,8 +6936,11 @@ const applyJrxml = (
       band.height = Math.max(band.height, minHeight);
     });
 
-    // Regenerate the JRXML content, ensuring parameters are included
+    // Regenerate the JRXML content, ensuring parameters are included (it also
+    // moves anything reaching past its section back inside, sectionFit)
     updateJRXML();
+    // The outlines follow the template just opened, never the one before it
+    updateOutOfBoundsElements();
 
     if (openedFileName !== undefined) {
       // Nothing is saved until it is changed
@@ -8052,6 +8097,29 @@ const startResizingElement = (
 // Properties button): static one-line text gets the width of its text, keeping
 // its alignment edge and staying within its band or box; everything gets the
 // height its text needs. The band grows to fit, up to its maximum.
+// A text as it is measured: the words the canvas shows (a linked value, a
+// date, a page number on the last page), not the expression; formatted text
+// as its HTML
+const measuredText = (element: TextFieldElement) => {
+  const numberPageCount = Math.max(
+    1,
+    totalPages.value - (reportStore.special.countPages ? 0 : reportStore.special.count),
+  );
+  return {
+    ...(element as any),
+    ...(canvasShowsHtml(element)
+      ? {}
+      : { shownText: formatCanvasText(element, { numberPage: numberPageCount, numberPageCount }) }),
+  };
+};
+
+// The height a text needs at a width, in the font the canvas uses (as Fit to
+// text measures it); none for a Location's address (its layout sizes it)
+const textHeightAt = (element: TextFieldElement, width: number): number | null =>
+  isLocationAddress(element)
+    ? null
+    : calculateTextElementHeight({ ...measuredText(element), width }, reportProperties.value?.defaultFont);
+
 const autoFitElementHeight = (
   bandIndex: number,
   elementIndex: number,
@@ -8073,23 +8141,7 @@ const autoFitElementHeight = (
   if (isLocationAddress(element)) return;
 
   const font = reportProperties.value?.defaultFont;
-  // Measure the words the canvas shows (a linked value, a date, a page number
-  // on the last page), not the expression; formatted text as its HTML
-  const numberPageCount = Math.max(
-    1,
-    totalPages.value - (reportStore.special.countPages ? 0 : reportStore.special.count),
-  );
-  const measured = {
-    ...(element as any),
-    ...(canvasShowsHtml(element as TextFieldElement)
-      ? {}
-      : {
-          shownText: formatCanvasText(element as TextFieldElement, {
-            numberPage: numberPageCount,
-            numberPageCount,
-          }),
-        }),
-  };
+  const measured = measuredText(element as TextFieldElement);
   const sideways = (element as any).rotation === "Left" || (element as any).rotation === "Right";
   if (sideways) {
     // Sideways text runs along the height: the lines stack across the width

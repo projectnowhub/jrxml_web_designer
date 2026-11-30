@@ -2,7 +2,7 @@
 // Date's date, a linked project detail's value, a Location's address, or the
 // typed text without its quotes. The canvas draws it (TextFieldElement.vue)
 // and "Fit to text" measures it (PDFDesigner.vue), so the two always agree;
-// measuring the expression instead fitted "$P{cdp_project_name}", not the name.
+// measuring the expression instead fitted "$F{projectTitle}…", not the name.
 
 import { resolveLegacyDateSample } from "./autoDate";
 import { isRichTextElement } from "./elementUtils";

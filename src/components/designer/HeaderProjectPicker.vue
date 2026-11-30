@@ -17,7 +17,13 @@
       @click="toggleOpen"
     >
       <FolderKanban class="hpp-label-icon" :size="15" aria-hidden="true" />
-      <template v-if="projects.length">
+      <!-- The template (or its project's name) is still on its way: never
+           "Choose a project…" for a template that has one -->
+      <span v-if="loading || waiting" class="hpp-label-name hpp-label-loading" role="status">
+        <SkeletonBlock :width="compact ? '14px' : '70%'" height="10px" />
+        <span class="hpp-sr-only">{{ t("reportData.loadingProject") }}</span>
+      </span>
+      <template v-else-if="projects.length">
         <!-- One project: its name; more: how many (narrow: the count only) -->
         <span v-if="compact && !single" class="hpp-count">{{ projects.length }}</span>
         <span v-else-if="!compact && projects.length === 1" class="hpp-label-name">{{ shownName(projects[0]!) }}</span>
@@ -57,7 +63,7 @@
           role="listbox"
           :aria-label="t('reportData.projects')"
           :aria-multiselectable="!single || undefined"
-          :aria-busy="loading"
+          :aria-busy="listLoading"
         >
           <div class="hpp-rows" :style="{ height: `${totalSize}px` }">
             <div
@@ -86,7 +92,7 @@
         </div>
 
         <!-- Under the rows: loading the next page, a failure, or nothing found -->
-        <div v-if="loading" class="hpp-status" role="status">
+        <div v-if="listLoading" class="hpp-status" role="status">
           <LoaderCircle class="hpp-spinner spinning" :size="14" aria-hidden="true" />
           {{ t("reportData.loadingProjects") }}
         </div>
@@ -111,6 +117,7 @@ import { useQueries } from "@tanstack/vue-query";
 import { Plus, Check, ChevronDown, FolderKanban, LoaderCircle, Search } from "@lucide/vue";
 import { matchesSearch, projectQuery, useProjectList } from "@/queries/projectQueries";
 import { useVirtualList } from "@/composables/useVirtualList";
+import SkeletonBlock from "@/components/common/SkeletonBlock.vue";
 import type { ProjectSummary, ReportProject } from "@/types/dataSource";
 import { MAX_REPORT_PROJECTS } from "@/constants/constants";
 
@@ -122,8 +129,9 @@ const ROW_HEIGHT = 34;
 // The next page is asked for when this many rows are left below the view
 const LOAD_AHEAD = 8;
 
-// `compact`: just the icon and how many projects (narrow screens)
-const props = defineProps<{ projects: ReportProject[]; compact?: boolean }>();
+// `compact`: just the icon and how many projects (narrow screens); `loading`:
+// the template is being opened or made (its project isn't known yet)
+const props = defineProps<{ projects: ReportProject[]; compact?: boolean; loading?: boolean }>();
 
 const emit = defineEmits<{
   // The new list of chosen projects
@@ -163,7 +171,14 @@ const chosenFirst = computed<ProjectSummary[]>(() => {
     .filter((p) => !loaded.has(p.id) && matchesSearch(p, query.value));
 });
 const rows = computed(() => [...chosenFirst.value, ...list.matching.value]);
-const loading = computed(() => list.isFetching.value);
+const listLoading = computed(() => list.isFetching.value);
+// The template names one project (the JRXML keeps only its id) whose name
+// isn't known yet: the field waits for the projects API instead of a blank
+const waiting = computed(() => {
+  if (props.projects.length !== 1 || props.projects[0]!.name) return false;
+  const query = chosen.value[0];
+  return !query?.data && !!query?.isPending;
+});
 const failed = computed(() => list.isError.value);
 
 const { items, totalSize, scrollToIndex } = useVirtualList({
@@ -254,13 +269,16 @@ const isChosen = (project: ProjectSummary | undefined) =>
   !!project && props.projects.some((p) => p.id === project.id);
 
 // The chosen project as the field shows it: its name (the list's rows show
-// the name and the code), the latest one read once the project is loaded
+// the name and the code), the latest one read once the project is loaded;
+// one the projects API doesn't have says so (Report Data says why)
 const shownName = (project: ReportProject) =>
-  chosen.value[props.projects.findIndex((p) => p.id === project.id)]?.data?.projectTitle || project.name;
+  chosen.value[props.projects.findIndex((p) => p.id === project.id)]?.data?.projectTitle ||
+  project.name ||
+  t("reportData.projectNotFound");
 
 const projectsTitle = computed(() =>
   props.projects.length
-    ? `${t("reportData.projects")}: ${props.projects.map((p) => p.name).join(", ")}`
+    ? `${t("reportData.projects")}: ${props.projects.map(shownName).join(", ")}`
     : t("reportData.projects"),
 );
 
@@ -487,6 +505,21 @@ function choose(project: ProjectSummary | undefined) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The pulsing bar while the template / its project's name is on its way */
+.hpp-label-loading {
+  display: flex;
+  align-items: center;
+}
+
+.hpp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 

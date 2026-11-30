@@ -60,7 +60,8 @@ import {
   tableReportStyles,
 } from "./jrxml/tableXml";
 import { splitReferences } from "./jrxml/javaString";
-import { linkForJrxml, projectParameters } from "./projectValue";
+import { linkForJrxml, projectFieldSources } from "./projectValue";
+import { PROJECT_FIELD_PROPERTY } from "@/constants/reportCatalogConstants";
 
 export type { ReportProperties, Field, Parameter } from "./jrxml/types";
 
@@ -211,8 +212,10 @@ export function generateJRXMLContent(
     }
   });
 
-  // Get the updated field list
-  const updatedFields = Array.from(fieldMap.values());
+  // Get the updated field list (the project's attributes are written on their own)
+  const projectSources = projectFieldSources(bands);
+  const projectPaths = new Set(projectSources.map((s) => s.path));
+  const updatedFields = Array.from(fieldMap.values()).filter((f) => !projectPaths.has(f.name));
 
   // Build the JRXML, following the strict ordering required by the XSD spec
   let jrxml = buildJasperReportOpenTag(safeProperties);
@@ -346,18 +349,17 @@ export function generateJRXMLContent(
       }
     });
   }
-  // The template's project's details its linked texts show: one String
-  // parameter each, its default the value last read (utils/projectValue.ts)
-  for (const param of projectParameters(bands)) {
-    if (parameters.some((p) => p.name === param.name)) continue;
-    jrxml += `<parameter name="${xmlAttr(param.name)}" class="java.lang.String">`;
-    jrxml += `<defaultValueExpression>${cdata(param.value === null ? "null" : javaString(param.value))}</defaultValueExpression>`;
-    jrxml += "</parameter>";
-  }
-
   // Add the main report's query statement
   if (properties.query && properties.query.text) {
     jrxml += `<queryString language="${xmlAttr(properties.query.language || "sql")}">${cdata(properties.query.text)}</queryString>`;
+  }
+
+  // The project attributes the linked details read (utils/projectValue.ts):
+  // filled by the template's Jmix report from the project it runs for; no value here
+  for (const source of projectSources) {
+    jrxml += `<field name="${xmlAttr(source.path)}" class="java.lang.Object">`;
+    jrxml += `<property name="${PROJECT_FIELD_PROPERTY}" value="${xmlAttr(source.kind)}"/>`;
+    jrxml += "</field>";
   }
 
   // Add field definitions

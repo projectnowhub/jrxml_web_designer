@@ -28,83 +28,35 @@ export function validateElementBounds(
   exceedsBand: boolean;
   bandOffsetY: number;
 } {
-  // Calculate the Y position of the current band on the page (accounting for the height and spacing of all preceding bands)
-  let bandOffsetY = reportProperties.topMargin; // Start from the page's top margin
-
-  // Accumulate the height and spacing of all preceding bands
+  // Where the section starts on the page (shown in messages only): the
+  // sections before it, never the Background, which lies behind all of them
+  let bandOffsetY = reportProperties.topMargin || 0;
   for (let i = 0; i < bandIndex; i++) {
-    const currentBand = bands[i];
-    if (currentBand) {
-      const bandSpacing = BAND_CONSTANTS.SPACING; // spacing between bands
-      bandOffsetY += currentBand.height + bandSpacing; // Add the band's height and spacing
-    }
+    const before = bands[i];
+    if (before && before.type !== 'background') bandOffsetY += before.height + BAND_CONSTANTS.SPACING;
   }
 
-  // Calculate the available area (accounting for margins)
-  // Element coordinates are relative to the band, so the available width within the band is the full page width minus the left/right margins
-  const availableWidth = reportProperties.pageWidth - reportProperties.leftMargin - reportProperties.rightMargin;
-  // const availableHeight = reportProperties.pageHeight - reportProperties.topMargin - reportProperties.bottomMargin; // not currently used
-
-  // Calculate the actual position and size of the element
-  const elementRight = element.x + element.width;
-  const elementBottom = element.y + element.height;
-
-  // Check whether it exceeds the left side of the band (element coordinates are relative to the band, so the left boundary is 0)
+  // An element's place is relative to its section (on a Detail page, to that
+  // page's Detail), and JasperReports refuses one reaching past its section:
+  // inside the printable width, from the section's top to its bottom. The
+  // sections themselves are kept within the page by ensureBandsFitPage, so
+  // their sum isn't checked here (adding up every section, the Background and
+  // the other Detail pages included, put every element "below the page")
+  const availableWidth = reportProperties.pageWidth - (reportProperties.leftMargin || 0) - (reportProperties.rightMargin || 0);
   const exceedsLeft = element.x < 0;
-
-  // Check whether it exceeds the right side of the band (element coordinates are relative to the band, so the right boundary is the available width)
-  const exceedsRight = elementRight > availableWidth;
-
-  // Check whether it exceeds the current Band
+  const exceedsRight = element.x + element.width > availableWidth;
   const exceedsBandTop = element.y < 0;
-  const exceedsBandBottom = elementBottom > band.height;
-
-  // Check whether it exceeds the top of the page (only for the first band)
-  let exceedsTop = false;
-  if (bandIndex === 0) {
-    // Elements in the first band must not exceed the top of the page
-    const elementActualTop = bandOffsetY + element.y;
-    const pageTopBoundary = reportProperties.topMargin;
-    exceedsTop = elementActualTop < pageTopBoundary;
-  }
-
-  // Check whether it exceeds the bottom of the page (only for the last band)
-  let exceedsPageBottom = false;
-  if (bandIndex === bands.length - 1) {
-    // Elements in the last band must not exceed the bottom of the page
-    const elementActualBottom = bandOffsetY + elementBottom;
-    const pageBottomBoundary = reportProperties.pageHeight - reportProperties.bottomMargin;
-    exceedsPageBottom = elementActualBottom > pageBottomBoundary;
-  }
-
-  // Check whether it exceeds the bottom of the page (for bands other than the last one)
-  let exceedsBottom = false;
-  if (bandIndex < bands.length - 1) {
-    // Elements in bands other than the last one must not exceed the bottom of the page
-    const elementActualBottom = bandOffsetY + elementBottom;
-    const pageBottomBoundary = reportProperties.pageHeight - reportProperties.bottomMargin;
-    exceedsBottom = elementActualBottom > pageBottomBoundary;
-  } else {
-    // For the last band, use the value of exceedsPageBottom
-    exceedsBottom = exceedsPageBottom;
-  }
-
-  // For the last band, if the element does not exceed the bottom of the page, it should not be restricted for exceeding the band's bottom
-  let adjustedExceedsBandBottom = exceedsBandBottom;
-  if (bandIndex === bands.length - 1 && !exceedsBottom) {
-    // If this is the last band and the element does not exceed the bottom of the page, allow the element to exceed the band's bottom
-    adjustedExceedsBandBottom = false;
-  }
+  const exceedsBandBottom = element.y + element.height > band.height;
 
   return {
-    isOutOfBounds: exceedsLeft || exceedsRight || exceedsBottom || exceedsTop || adjustedExceedsBandBottom,
+    isOutOfBounds: exceedsLeft || exceedsRight || exceedsBandTop || exceedsBandBottom,
     exceedsLeft,
     exceedsRight,
-    exceedsBottom,
-    exceedsTop,
+    exceedsBottom: exceedsBandBottom,
+    exceedsTop: exceedsBandTop,
     exceedsBandTop,
-    exceedsBandBottom: adjustedExceedsBandBottom,
-    exceedsBand: exceedsBandTop || adjustedExceedsBandBottom,
+    exceedsBandBottom,
+    exceedsBand: exceedsBandTop || exceedsBandBottom,
     bandOffsetY
   };
 }

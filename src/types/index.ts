@@ -205,6 +205,13 @@ export interface FontSettings {
 }
 
 // Report properties interface
+// A page's size and margins (the Paper and Page Margins cards), e.g. as they
+// were before a change, so the content can follow the page (adaptContentToPage)
+export type PageGeometry = Pick<
+  ReportProperties,
+  "pageWidth" | "pageHeight" | "leftMargin" | "rightMargin" | "topMargin" | "bottomMargin"
+>;
+
 export interface ReportProperties {
   name: string;
   pageWidth: number;

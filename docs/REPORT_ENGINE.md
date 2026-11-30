@@ -79,7 +79,7 @@ POST /rest/reports/run/code/{reportCode} ─→ ReportRunner → each band's Gro
   `JasperFormatter` fills with `JRBandDataDataSource(rootBand)` as the main
   data source (every band row, depth first, is one record, so the designer's
   pages, written as Detail bands, would print once per row) and passes only
-  `$P{REPORTING}` (no input parameters, so `$P{cdp_project_*}` stays empty).
+  `$P{REPORTING}` (no input parameters). Linked project details don't need parameters: they are main-dataset fields named after their `cdp_Project` path (`$F{projectTitle}`, `$F{+BANK_NAME}`), filled by the region band's `EntityMap` row.
   A template with `custom=true`, `customDefinedBy=CLASS` (100) and
   `customDefinition` = a class implementing
   `CustomReport.createReport(report, rootBand, params)` receives the whole
@@ -106,7 +106,7 @@ the request goes inside the Groovy text instead.)
 
 | Band name | `kind` | One per | Rows | Fills in the JRXML (`fills`) |
 |---|---|---|---|---|
-| `project` | `projectValues` | template, when a detail is linked | 1 | the String parameters `cdp_project_*`, `cdp_location_*`, `cdp_udf_*` |
+| `project` | `projectValues` | template, when a detail is linked | 1 | the main-dataset fields marked `com.cdp.projectField` (named after their cdp_Project path) |
 | the table's `datasetName` (`table_xxxxxx`) | `entityRows` | data table | N (≤ `maxRows`, 5,000) | that table's `<subDataset>` |
 | the table's `datasetName` | `projectList` | list table (manager, team, companies, contracts) | N | that table's `<subDataset>` |
 | `chart_<uuid, - → _>` | `aggregate` | chart (set up) | 1 (the answers) | the chart `<image>` (`chartSvg`) |
@@ -174,11 +174,11 @@ template's real one):
   ],
   "bands": [
     { "name": "project", "kind": "projectValues", "label": "Project details",
-      "fills": { "parameters": ["cdp_project_name", "cdp_project_status"] },
+      "fills": { "fields": ["projectTitle", "status"] },
       "source": { "entity": "cdp_Project", "id": "{{projectId}}", "fetchPlan": "project-details-fp", "dynamicAttributes": true },
       "fields": [
-        { "name": "cdp_project_name", "path": "projectTitle" },
-        { "name": "cdp_project_status", "path": "status", "format": "label", "labels": { "ACTIVE": "Active", "ON_HOLD": "On hold" } } ] },
+        { "name": "projectTitle", "path": "projectTitle" },
+        { "name": "status", "path": "status", "format": "label", "labels": { "ACTIVE": "Active", "ON_HOLD": "On hold" } } ] },
     { "name": "table_3f9a1c", "kind": "entityRows", "label": "Table 1 · Procurement Register",
       "fills": { "subDataset": "table_3f9a1c" },
       "source": { "entity": "cdp_ProcurementRegister", "projectProperty": "project.id", "fetchPlan": "procurementRegister-list-fp", "dynamicAttributes": true },
@@ -366,7 +366,7 @@ band. Each `<jr:table>` whose `datasetRun subDataset` names a band gets
 dataset run's `dataSourceExpression` (instead of the static
 `SUB_DATASOURCES` map). The `project` band's single row
 (`rootBand.findBandRecursively("project").getData()`) gives the fill's
-`cdp_*` parameters.
+project fields.
 
 ## 5. Fallback
 

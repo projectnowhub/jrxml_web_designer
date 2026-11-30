@@ -8,7 +8,7 @@
 
 import { useReportStore } from '@/stores/report';
 import { useSelectionStore } from '@/stores/selection';
-import type { BandType, ChartElement, DesignElement, FrameElement } from '@/types';
+import type { BandType, ChartElement, DesignElement, FrameElement, PageGeometry } from '@/types';
 import { BAND_TYPE_CONSTANTS } from '@/constants/constants';
 import { findPageBorder, markBoxPart } from '@/utils/framePresets';
 import { specialPages } from '@/utils/specialPages';
@@ -81,8 +81,9 @@ export interface MCPContext {
   selectElement?: (bandIndex: number, elementIndex: number, isMultiSelect?: boolean, parentFrameIndex?: number) => void;
   undo?: () => void;
   redo?: () => void;
-  // Paper size or margins changed: the designer fits the page border and content
-  onPageSetupChange?: () => void;
+  // Paper size or margins changed (`before`: the page as it was): the content
+  // follows the page and the page border takes the new printable area
+  onPageSetupChange?: (before?: PageGeometry) => void;
   // Cover / contents pages and their designs, page kinds, deleting pages;
   // returns why it can't be done, or null
   pageTool?: (request: PageToolRequest) => Promise<string | null>;
@@ -809,6 +810,14 @@ const updateReportPropertiesHandler: MCPToolHandler = {
     const keys = Object.keys(params).filter((k) => params[k] !== undefined);
     if (!keys.length) return fail('No properties to update');
     const props = useReportStore().reportProperties;
+    const pageBefore: PageGeometry = {
+      pageWidth: props.pageWidth,
+      pageHeight: props.pageHeight,
+      leftMargin: props.leftMargin,
+      rightMargin: props.rightMargin,
+      topMargin: props.topMargin,
+      bottomMargin: props.bottomMargin,
+    };
     beginChange(context);
     for (const key of keys) {
       const value = params[key];
@@ -825,7 +834,7 @@ const updateReportPropertiesHandler: MCPToolHandler = {
             : { style, ...(before ? { before } : {}), ...(after ? { after } : {}) };
       } else (props as unknown as Record<string, number>)[key] = Math.round(value);
     }
-    if (keys.some((k) => PAGE_SETUP_KEYS.includes(k))) context.onPageSetupChange?.();
+    if (keys.some((k) => PAGE_SETUP_KEYS.includes(k))) context.onPageSetupChange?.(pageBefore);
     finish(context);
     return ok(`Updated report ${keys.join(', ')}`);
   }
