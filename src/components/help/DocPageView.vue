@@ -28,7 +28,7 @@
           <span class="doc-tool-icon"><component :is="TOOL_ICONS[tool.id]" :size="16" :stroke-width="2.25" /></span>
           <span class="doc-tool-text">
             <strong>{{ t(`helpDocs.tools.${tool.id}.title`) }}</strong>
-            <span>{{ t(`helpDocs.tools.${tool.id}.text`) }}</span>
+            <span style="white-space: pre-line">{{ t(`helpDocs.tools.${tool.id}.text`) }}</span>
             <!-- Switches explained one by one (Snap & grid) -->
             <div v-if="tool.parts" class="doc-tool-parts">
               <div v-for="part in tool.parts" :key="part" class="doc-tool-part">

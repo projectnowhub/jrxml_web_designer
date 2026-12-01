@@ -890,7 +890,8 @@
     "pageButton": "Halaman",
     "more": "Alatan lain",
     "zoom": "Zum",
-    "nameTooLong": "Nama terlalu panjang\nNama templat boleh mempunyai paling banyak {max} aksara; selebihnya telah dipotong."
+    "nameTooLong": "Nama terlalu panjang\nNama templat boleh mempunyai paling banyak {max} aksara; selebihnya telah dipotong.",
+    "loadingTemplate": "Membuka templat…"
   },
   "help": {
     "menu": {
@@ -1487,7 +1488,7 @@
       "location": "Peta lokasi (dalam sifatnya)",
       "dataSetup": "Persediaan data jadual",
       "view": "Paparan",
-      "file": "Simpan",
+      "file": "Templat baharu dan simpan",
       "ai": "Pembantu AI"
     },
     "mouse": {
@@ -3438,7 +3439,7 @@
       },
       "addPage": {
         "title": "Halaman",
-        "text": "Menambah halaman: halaman biasa di hujung, halaman kulit di hadapan, atau isi kandungan."
+        "text": "Menambah halaman baharu pada templat anda.\nKlik \"Halaman\" untuk menambah halaman kosong di hujung.\nKlik anak panah kecil di sebelahnya untuk menambah halaman muka depan atau jadual kandungan."
       },
       "delete": {
         "title": "Padam",

@@ -53,11 +53,17 @@
         <div class="document-title-wrap">
           <!-- As wide as the name (Google Docs style): a hidden copy of it
                sizes the field, which gives way first when the header is full -->
-          <div class="document-title-field" :data-value="headerFileName || t('editorHeader.untitledReport')">
+          <!-- While the template is read or made on the server: a pulsing bar,
+               like the project picker's, instead of a name to edit -->
+          <div v-if="templateBusy" class="document-title-loading" role="status">
+            <SkeletonBlock width="150px" height="12px" />
+            <span class="sr-only">{{ t("editorHeader.loadingTemplate") }}</span>
+          </div>
+          <div v-else class="document-title-field" :data-value="headerFileName || t('editorHeader.untitledReport')">
             <input
               v-model="headerFileName"
               class="document-title-input"
-              :readonly="editLocked" :inert="templateBusy"
+              :readonly="editLocked"
               @input="limitHeaderTitle"
               data-hint="reportName"
               size="1"
@@ -5889,8 +5895,12 @@ const handleKeyDown = (event: KeyboardEvent) => {
   // Alt+N starts a new template (the browser keeps Ctrl+N for a new window)
   // Not while typing: on a Mac, Option+N types accents (ñ)
   const isTyping = isInputFocused || (activeEl as HTMLElement | null)?.isContentEditable;
-  // (developers only, with the File menu)
-  if (SHOW_DEVELOPER_TOOLS && event.altKey && !isCtrlOrMetaPressed && event.code === "KeyN" && !isTyping) {
+  // (every user; not while a template is being opened or made)
+  if (event.altKey && !event.shiftKey && !isCtrlOrMetaPressed && event.code === "KeyN" && !isTyping) {
+    if (templateBusy.value) {
+      event.preventDefault();
+      return;
+    }
     event.preventDefault();
     createNewFile();
     return;
@@ -9074,6 +9084,25 @@ const moveElementZOrder = (direction: "front" | "back") => {
   flex: 0 1 auto;
 }
 
+.document-title-loading {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #e6e5ee;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.document-title-loading .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .document-title-field {
   --title-floor: 64px;
   --title-keep: 360px;
@@ -9479,7 +9508,6 @@ const moveElementZOrder = (direction: "front" | "back") => {
   opacity: 0.7;
 }
 /* The template is being read or made on the server: nothing to edit yet */
-.is-template-busy .document-title-wrap,
 .is-template-busy .read-only-lockable,
 .is-template-busy .header-undo-redo,
 .is-template-busy .header-toolbar-ops,

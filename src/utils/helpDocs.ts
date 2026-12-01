@@ -427,6 +427,8 @@ export const TOOLS: { id: ToolId; keys?: string[][]; parts?: string[] }[] = [
   ...(SHOW_DEVELOPER_TOOLS ? [{ id: "file" as const, keys: [["Alt", "N"], ["Mod", "O"], ["Mod", "S"]] }] : []),
   { id: "undo", keys: [["Mod", "Z"]] },
   { id: "redo", keys: [["Mod", "Y"]] },
+  // Its keys are shown next to each item of the Page menu (three combos in
+  // one hover card read as a jumble)
   { id: "addPage" },
   { id: "copy", keys: [["Mod", "C"]] },
   { id: "paste", keys: [["Mod", "V"]] },

@@ -890,7 +890,8 @@
     "pageButton": "Page",
     "more": "More tools",
     "zoom": "Zoom",
-    "nameTooLong": "Name too long\nA template name can have at most {max} characters; the rest was cut off."
+    "nameTooLong": "Name too long\nA template name can have at most {max} characters; the rest was cut off.",
+    "loadingTemplate": "Opening the template…"
   },
   "help": {
     "menu": {
@@ -1487,7 +1488,7 @@
       "location": "Location map (in its properties)",
       "dataSetup": "Table data setup",
       "view": "View",
-      "file": "Save",
+      "file": "New template and save",
       "ai": "AI Assistant"
     },
     "mouse": {
@@ -3438,7 +3439,7 @@
       },
       "addPage": {
         "title": "Page",
-        "text": "Adds a page: a normal page at the end, a cover page at the front, or a table of contents."
+        "text": "Adds a new page to your template.\nClick \"Page\" to add a blank page at the end.\nClick the small arrow next to it to add a cover page or a table of contents instead."
       },
       "delete": {
         "title": "Delete",
