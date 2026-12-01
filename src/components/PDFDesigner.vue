@@ -1,5 +1,5 @@
 <template>
-  <div class="pdf-designer" :class="{ 'is-read-only': readOnlyTemplate }">
+  <div class="pdf-designer" :class="{ 'is-read-only': readOnlyTemplate, 'is-template-busy': templateBusy }">
     <!-- Header: as the window narrows, labels turn into icons, then the less
          used tools move into the More menu (headerTier) -->
     <div ref="headerRef" class="designer-header" :class="`tier-${headerTier}`">
@@ -57,7 +57,7 @@
             <input
               v-model="headerFileName"
               class="document-title-input"
-              :readonly="readOnlyTemplate"
+              :readonly="editLocked" :inert="templateBusy"
               @input="limitHeaderTitle"
               data-hint="reportName"
               size="1"
@@ -103,7 +103,7 @@
         <!-- 3. The report's projects (their details and tables are in Report Data) -->
         <HeaderProjectPicker
           class="header-project-picker"
-          :inert="readOnlyTemplate"
+          :inert="editLocked"
           :projects="reportProjects"
           :compact="headerTier >= 2"
           :loading="openingDefaultTemplate || creatingTemplate"
@@ -125,7 +125,7 @@
         <!-- 5. Undo / Redo -->
         <template v-if="headerTier < 5">
           <span class="toolbar-divider"></span>
-          <div class="header-undo-redo" :inert="readOnlyTemplate">
+          <div class="header-undo-redo" :inert="editLocked">
             <n-button
               data-hint="undo"
               @click="undo"
@@ -152,7 +152,7 @@
         <!-- 6. Delete, Copy, Paste, Add Page -->
         <template v-if="headerTier < 4">
           <span class="toolbar-divider"></span>
-          <div class="header-toolbar-ops" :inert="readOnlyTemplate">
+          <div class="header-toolbar-ops" :inert="editLocked">
             <AddPageMenu
               data-help="add-page"
               data-hint="addPage"
@@ -291,7 +291,7 @@
         <template #default="{ toggleCollapse }">
         <ElementLibrary
           class="read-only-lockable"
-          :inert="readOnlyTemplate"
+          :inert="editLocked"
           :elements="elements"
           :projects="reportProjects"
           @drag-start="handleDragStart"
@@ -510,7 +510,7 @@
         <Transition name="right-panel-fade">
         <div v-show="rightPanelTab === 'properties'">
           <!-- A default template: its settings shown, nothing can be changed -->
-          <fieldset class="read-only-fieldset" :disabled="readOnlyTemplate">
+          <fieldset class="read-only-fieldset" :disabled="editLocked">
           <ElementProperties
             @update:bands="bands = $event"
             @delete-element="deleteElement"
@@ -539,7 +539,7 @@
 
         <!-- AI Assistant panel -->
         <Transition name="right-panel-fade">
-        <div v-if="SHOW_AI_ASSISTANT" v-show="rightPanelTab === 'ai'" class="ai-panel-container read-only-lockable" :inert="readOnlyTemplate">
+        <div v-if="SHOW_AI_ASSISTANT" v-show="rightPanelTab === 'ai'" class="ai-panel-container read-only-lockable" :inert="editLocked">
           <AIChatPanel
             :visible="rightPanelTab === 'ai'"
             :initial-height="aiChatPanelHeight"
@@ -1230,6 +1230,10 @@ const viewingDefaultTemplate = computed(() => {
 // right-click, drops) and the report store puts back anything that slips through
 const readOnlyTemplate = computed(() => viewingDefaultTemplate.value);
 watch(readOnlyTemplate, (locked) => (reportStore.readOnly = locked), { immediate: true });
+// While the template is being read or made on the server nothing can be
+// changed yet (header name, panels, tools are faded and take no clicks)
+const templateBusy = computed(() => openingDefaultTemplate.value || creatingTemplate.value);
+const editLocked = computed(() => readOnlyTemplate.value || templateBusy.value);
 let blockedToastAt = 0;
 watch(
   () => reportStore.blockedChanges,
@@ -6370,7 +6374,8 @@ async function openDefaultTemplate(id: string): Promise<void> {
       }
     }
     // Saved on the server at once, so the template holds those settings
-    if (saveAnywayId === id) void serverSave.flush();
+    // (quietly for a template just made here: the badge stays Saved)
+    if (saveAnywayId === id) void serverSave.flush(false, madeHere && !uploaded);
   } catch (error) {
     console.error("Failed to open the default template:", error);
     const unknown = t("reportCatalog.defaultTemplates.errors.unknown");
@@ -9472,6 +9477,16 @@ const moveElementZOrder = (direction: "front" | "back") => {
 }
 .is-read-only .read-only-fieldset :deep(:is(input, select, textarea)) {
   opacity: 0.7;
+}
+/* The template is being read or made on the server: nothing to edit yet */
+.is-template-busy .document-title-wrap,
+.is-template-busy .read-only-lockable,
+.is-template-busy .header-undo-redo,
+.is-template-busy .header-toolbar-ops,
+.is-template-busy .read-only-fieldset {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
 }
 
 .default-template-bar {

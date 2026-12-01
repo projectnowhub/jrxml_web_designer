@@ -53,6 +53,16 @@ export function useServerTemplateSave(options: {
   let lastFailed = "";
   // A failure is told once, until a save works again
   let failureShown = false;
+  // The one on its way (a write of the same version waits for it instead of
+  // showing "Saving…" and sending it again)
+  let sendingKey = "";
+  // A quiet save (a new template taking the Default Settings) is on its way,
+  // or ended less than QUIET_AFTER_MS ago: the writes that follow it by
+  // themselves (syncs after opening) are saved quietly too
+  let quietSaving = false;
+  let quietUntil = 0;
+  const QUIET_AFTER_MS = 1500;
+  const inQuietTime = () => quietSaving || Date.now() < quietUntil;
 
   function clearTimer(): void {
     if (timer) clearTimeout(timer);
@@ -65,11 +75,16 @@ export function useServerTemplateSave(options: {
   }
 
   // Worth sending: not what the server has, not what it just refused
-  const isNew = (key: string) => key !== lastSaved && key !== lastFailed;
+  const isNew = (key: string) => key !== lastSaved && key !== lastFailed && key !== sendingKey;
 
-  function send(snapshot: TemplateSaveSnapshot): Promise<boolean> {
-    filesStore.saveStatus = "saving";
+  // `quiet`: the badge keeps showing Saved meanwhile (a new template taking
+  // the user's Default Settings right after it was created: nothing the user
+  // changed); a failure is still shown
+  function send(snapshot: TemplateSaveSnapshot, quiet = false): Promise<boolean> {
+    filesStore.saveStatus = quiet ? "saved" : "saving";
     const key = keyOf(snapshot);
+    sendingKey = key;
+    if (quiet) quietSaving = true;
     // Developers (localhost and the dev server): the JRXML being saved, as
     // text, before it is sent as base64 (the opening side logs what it read)
     if (SHOW_DEVELOPER_TOOLS) {
@@ -107,15 +122,22 @@ export function useServerTemplateSave(options: {
       } finally {
         // The next one waiting goes only when it is something new
         inFlight = null;
+        sendingKey = "";
+        if (quiet) {
+          quietSaving = false;
+          quietUntil = Date.now() + QUIET_AFTER_MS;
+        }
         const next = queued;
         queued = null;
-        if (next && isNew(keyOf(next))) void send(next);
+        if (next && isNew(keyOf(next))) void send(next, quiet);
       }
     })();
     inFlight = done;
     void done.then((ok) => {
       if (inFlight) return;
-      if (ok) settleStatus();
+      if (ok) {
+        if (!quiet || queued || (timer && !inQuietTime())) settleStatus();
+      }
       else filesStore.saveStatus = "error";
     });
     return done;
@@ -132,7 +154,7 @@ export function useServerTemplateSave(options: {
   // Saves now (when there is something new); true when the server has it.
   // `userAsked` (Ctrl+S, the badge): sent even when the server refused this
   // very version before, and a failure is told again
-  function flush(userAsked = false): Promise<boolean> {
+  function flush(userAsked = false, quiet = false): Promise<boolean> {
     clearTimer();
     if (userAsked) {
       failureShown = false;
@@ -154,7 +176,7 @@ export function useServerTemplateSave(options: {
       queued = snapshot;
       return settled();
     }
-    return send(snapshot);
+    return send(snapshot, quiet || inQuietTime());
   }
 
   // Saves once the changes pause
@@ -167,10 +189,11 @@ export function useServerTemplateSave(options: {
     // A write that changed nothing (or the version just refused): no wait, no "Saving…"
     if (!isNew(keyOf(snapshot)) && !timer) return;
     clearTimer();
-    filesStore.saveStatus = "saving";
+    const quiet = inQuietTime();
+    if (!quiet) filesStore.saveStatus = "saving";
     timer = setTimeout(() => {
       timer = null;
-      void flush();
+      void flush(false, quiet);
     }, TEMPLATE_SAVE_DELAY_MS);
   }
 
@@ -184,6 +207,7 @@ export function useServerTemplateSave(options: {
   // Another template opened: what it has on the server is what it opened with
   function startTemplate(): void {
     clearTimer();
+    quietUntil = 0;
     lastSaved = "";
     lastFailed = "";
     failureShown = false;
