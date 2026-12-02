@@ -375,6 +375,16 @@ export function getElementBoxPadding(box?: any): {
   return { top, right, bottom, left };
 }
 
+// Whether elements hold a picture (an image, also inside a box): designs and
+// presets with one are hidden while pictures are (SHOW_IMAGE_ELEMENT)
+export function containsPicture(elements: DesignElement[]): boolean {
+  return elements.some(
+    (element) =>
+      element.type === "image" ||
+      containsPicture(((element as DesignElement & { elements?: DesignElement[] }).elements ?? []) as DesignElement[]),
+  );
+}
+
 // Line spacing of text in the PDF: the report server's font (Noto Sans SC)
 // needs about 1.45 × the size per line, and JasperReports leaves out a line
 // that doesn't fit (checked in a fill: 10 pt needs 15 px, 12 pt 18 px, 24 pt

@@ -180,12 +180,30 @@ export const useReportStore = defineStore("report", () => {
   const blockedChanges = ref(0);
   let lockedSnapshot: string | null = null;
 
+  // Goes up with every step the user takes (a change recorded for undo, an
+  // undo, a redo): a JRXML write without one is the designer's own (a sync, a
+  // library loaded, the project's name read), saved without "Saving…"
+  const userSteps = ref(0);
+
   function saveStateToHistory(): void {
     if (readOnly.value) {
       if (lockedSnapshot === null) lockedSnapshot = JSON.stringify(history.snapshot());
       return;
     }
     history.saveStateToHistory();
+    userSteps.value++;
+  }
+
+  function undo(): boolean {
+    const done = history.undo();
+    if (done) userSteps.value++;
+    return done;
+  }
+
+  function redo(): boolean {
+    const done = history.redo();
+    if (done) userSteps.value++;
+    return done;
   }
 
   // Detail takes the page height the other bands leave (Background is drawn
@@ -391,7 +409,7 @@ export const useReportStore = defineStore("report", () => {
       blockedChanges.value++;
       return;
     }
-    if (options.record !== false) history.saveStateToHistory();
+    if (options.record !== false) saveStateToHistory();
     const config = getEffectiveDefaultBandConfig();
     const order = (type: string) => ALL_CONFIGURABLE_BANDS.findIndex((b) => b.type === type);
     const next = bands.value.filter((b) => !toRemove.includes(b.type));
@@ -489,8 +507,9 @@ export const useReportStore = defineStore("report", () => {
     saveStateToHistory,
     readOnly,
     blockedChanges,
-    undo: history.undo,
-    redo: history.redo,
+    undo,
+    redo,
+    userSteps,
     jrxmlVersion,
     bandTypes,
     setBandTypes,

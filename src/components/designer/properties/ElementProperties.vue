@@ -315,8 +315,9 @@
               <PictureChooserModal v-model:visible="pictureChooserOpen" @choose="applyChosenPicture" />
             </div>
             <!-- Shape: preset corner looks, cards like the box border presets
-                 (custom corners are in Style Settings) -->
-            <div class="box-section compact">
+                 (custom corners are in Style Settings; hidden for now with
+                 Corner Radius, SHOW_CORNER_RADIUS) -->
+            <div v-if="showCornerRadius" class="box-section compact">
               <div class="shape-card-head">
                 <h5>{{ t("properties.imageShape") }}<SettingHelpButton id="imageShape" /></h5>
                 <span v-if="!currentImageShape" class="shape-custom-badge">{{ t("properties.imageShapeCustom") }}</span>
@@ -626,7 +627,7 @@
                         class="swatch-fill"
                       />
                     </div>
-                    <label v-if="currentElement.type === 'rectangle'" class="field">
+                    <label v-if="showCornerRadius && currentElement.type === 'rectangle'" class="field">
                       <span class="field-label">{{ t("properties.cornerRadius") }}</span>
                       <span class="unit-input">
                         <input v-live-change
@@ -708,7 +709,7 @@
                   <!-- Images, boxes and text: corner radius for all corners at once, or each corner -->
                   <!-- (not a Location: its square map would stick out of round corners;
                        the map's own shape is in its panel) -->
-                  <div v-if="cornerRadii && !locationBox" class="corner-designer">
+                  <div v-if="showCornerRadius && cornerRadii && !locationBox" class="corner-designer">
                     <div class="pad-head">
                       <span class="pad-title">{{ t("properties.cornerRadius") }}</span>
                       <label class="pad-all">
@@ -1079,6 +1080,7 @@ import { STATUS_COLORS } from "../../../utils/reportParts";
 import TableDataPanel from "./TableDataPanel.vue";
 import { useLivePreview } from "@/composables/useLivePreview";
 import SwitchControl from "./common/SwitchControl.vue";
+import { SHOW_CORNER_RADIUS, SHOW_DOUBLE_LINES } from "@/config/appEnvironment";
 
 const { t } = useI18n();
 
@@ -1762,13 +1764,16 @@ const BORDER_ROWS: BorderRow[] = ["all", "top", "right", "bottom", "left"];
 const borderRowLabel = (row: BorderRow) =>
   row === "all" ? t("properties.all") : t(`properties.${row}Side`);
 
+// (Double hidden for now: SHOW_DOUBLE_LINES)
 const LINE_STYLES = [
   { value: "", labelKey: "properties.none" },
   { value: "Solid", labelKey: "properties.solid" },
   { value: "Dashed", labelKey: "properties.dashed" },
   { value: "Dotted", labelKey: "properties.dotted" },
   { value: "Double", labelKey: "properties.double" },
-];
+].filter((line) => SHOW_DOUBLE_LINES || line.value !== "Double");
+// Corner Radius cards (hidden for now: SHOW_CORNER_RADIUS)
+const showCornerRadius = SHOW_CORNER_RADIUS;
 
 // Line-style sample drawn with a CSS border of that style
 const penSwatchClass = (value: string) => `is-${(value || "Solid").toLowerCase()}`;
@@ -3077,7 +3082,8 @@ function addPropertyExpression() {
 
 .line-style-picker {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 2px;
   padding: 2px;
   border-radius: 7px;
@@ -3118,7 +3124,8 @@ function addPropertyExpression() {
 
 .border-table-head > .line-style-names {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 2px;
   padding: 0 2px 6px;
   overflow: visible;
@@ -3515,7 +3522,8 @@ function addPropertyExpression() {
 /* Line style names above an icon picker outside the border table */
 .box-section > .line-style-names {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 2px;
   padding: 0 2px 4px;
 }

@@ -20,7 +20,8 @@ export const SHOW_AI_ASSISTANT: boolean = false;
 // Hidden for now (2026-12-02), until the report server prints them from the
 // template's Jmix report (the backend works on them next); their code stays,
 // set a switch to true to bring it back:
-// - the Image tile (pictures: their JRXML format isn't agreed yet)
+// - the Image tile (pictures: their JRXML format isn't agreed yet), and the
+//   cover / contents designs and Element Presets holding a picture
 export const SHOW_IMAGE_ELEMENT: boolean = false;
 // - charts: the Chart tile and Report Data's "chart from this table" button
 //   (a table dropped where a table can't go no longer asks Table or Chart)
@@ -36,3 +37,9 @@ export const SHOW_LOCATION: boolean = false;
 //   properties only) and refuses a save naming one, so they are never sent in
 //   `regions` either (utils/table/templateRegions.ts)
 export const SHOW_USER_DEFINED_FIELDS: boolean = false;
+// - the Double line style (Style Settings' borders, lines and shape outlines,
+//   the Double rule border preset, and the designs drawn with it)
+export const SHOW_DOUBLE_LINES: boolean = false;
+// - Corner Radius (Style Settings' corner card, a rectangle's corner field
+//   and a picture's Shape card)
+export const SHOW_CORNER_RADIUS: boolean = false;

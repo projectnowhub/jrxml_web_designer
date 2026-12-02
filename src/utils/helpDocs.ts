@@ -374,7 +374,7 @@ export const DOC_PAGES: DocPage[] = [
 // page but those of tiles hidden for now (config/appEnvironment.ts); their
 // pages still open from This item for an element already on the page
 const HIDDEN_DOC_PAGES = new Set<string>([
-  ...(SHOW_IMAGE_ELEMENT ? [] : ["image"]),
+  ...(SHOW_IMAGE_ELEMENT ? [] : ["image", "presetSignOff"]),
   ...(SHOW_CHARTS ? [] : ["chart"]),
   ...(SHOW_LOCATION ? [] : ["location"]),
 ]);

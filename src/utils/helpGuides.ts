@@ -384,7 +384,8 @@ export const GUIDES: Guide[] = [...JOB_GUIDES, ...ELEMENT_GUIDES];
 // Library's headings, in its order (Table of Contents is a job above)
 // (the guides of tiles hidden for now are left out, config/appEnvironment.ts)
 const HIDDEN_GUIDES = new Set<GuideId>([
-  ...(SHOW_IMAGE_ELEMENT ? [] : ["image" as const]),
+  // (the Sign-off preset holds a signature picture, hidden with pictures)
+  ...(SHOW_IMAGE_ELEMENT ? [] : ["image" as const, "presetSignOff" as const]),
   ...(SHOW_CHARTS ? [] : ["chart" as const]),
   ...(SHOW_LOCATION ? [] : ["location" as const]),
 ]);

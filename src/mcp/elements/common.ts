@@ -5,7 +5,7 @@
 import type { Box, DesignElement, Pen } from "@/types";
 import {
   applyBorderPreset,
-  BORDER_PRESETS,
+  OFFERED_BORDER_PRESETS,
   BORDER_SIDES,
   getSidePen,
   getUniformPen,
@@ -94,7 +94,7 @@ const PEN_PROPS: Record<string, JsonSchema> = {
 export const BORDER_PROPS: Record<string, JsonSchema> = {
   borderPreset: {
     type: "string",
-    enum: BORDER_PRESETS.map((p) => p.id),
+    enum: OFFERED_BORDER_PRESETS.map((p) => p.id),
     description:
       "Ready-made border: none, outline (navy 1px), hairline, light (grey 0.75px), softDashed, thick, doubleRule, topAccent / leftAccent / rightAccent / bottomAccent (3px purple bar on one side), underline",
   },

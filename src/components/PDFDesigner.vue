@@ -777,7 +777,7 @@
 
 <script setup lang="ts">
 import AddPageMenu from "./designer/AddPageMenu.vue";
-import { SHOW_AI_ASSISTANT, SHOW_CHARTS, SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
+import { SHOW_AI_ASSISTANT, SHOW_CHARTS, SHOW_DEVELOPER_TOOLS, SHOW_IMAGE_ELEMENT } from "@/config/appEnvironment";
 import ResizablePanel from "./panels/ResizablePanel.vue";
 import DesignerCanvas from "./designer/DesignerCanvas.vue";
 import HelpMenu from "./help/HelpMenu.vue";
@@ -973,6 +973,7 @@ import {
 import { getOutOfBoundsElements } from "../utils/elementBoundsValidator";
 import {
   calculateTextElementHeight,
+  containsPicture,
   getImageShape,
   measureTextElementWidth,
   refreshUuids,
@@ -1315,11 +1316,12 @@ function handleVisibilityChange() {
 }
 
 // A change: saved on the server once the changes pause (`immediate`: at
-// once, e.g. a rename)
-function scheduleAutoSave(immediate = false) {
+// once, e.g. a rename). `quiet`: a write the designer made by itself (no
+// "Saving…" in the header)
+function scheduleAutoSave(immediate = false, quiet = false) {
   if (isLoadingFile.value) return;
   if (immediate) void serverSave.flush();
-  else serverSave.schedule();
+  else serverSave.schedule(quiet);
 }
 
 // Ctrl+S and the save badge after a failure: saved on the server now
@@ -1621,9 +1623,12 @@ const designContext = (sheet: boolean): FrameTemplateContext =>
 const chooserDesigns = computed(() => {
   if (!designChooser.visible) return [];
   const ctx = designContext(designChooser.kind === "cover" && designChooser.sheet);
-  return designChooser.kind === "cover"
-    ? COVER_DESIGN_TYPES.map((id) => ({ id, elements: buildCoverDesign(id, ctx) }))
-    : CONTENTS_DESIGN_TYPES.map((id) => ({ id, elements: buildContentsDesign(id, ctx) }));
+  const designs =
+    designChooser.kind === "cover"
+      ? COVER_DESIGN_TYPES.map((id) => ({ id, elements: buildCoverDesign(id, ctx) }))
+      : CONTENTS_DESIGN_TYPES.map((id) => ({ id, elements: buildContentsDesign(id, ctx) }));
+  // Designs with a picture (a photo or logo spot) hidden while pictures are
+  return SHOW_IMAGE_ELEMENT ? designs : designs.filter((design) => !containsPicture(design.elements));
 });
 
 const designElements = (id: string, sheet: boolean): DesignElement[] => {
@@ -5479,7 +5484,19 @@ const updateJRXML = () => reportStore.updateJrxml();
 
 // Auto-save each JRXML the store writes, right away
 // Every new JRXML: saved on the server once the changes pause
-watch(() => reportStore.jrxmlVersion, () => scheduleAutoSave(false));
+// A JRXML write is the user's when a step was taken since the last one (a
+// change recorded for undo, an undo, a redo); otherwise it is the designer's
+// own (a new template taking the Default Settings, syncs after opening, a
+// library loaded, the project's name read) and is saved quietly
+let autoSaveSteps = 0;
+watch(
+  () => reportStore.jrxmlVersion,
+  () => {
+    const byUser = reportStore.userSteps !== autoSaveSteps;
+    autoSaveSteps = reportStore.userSteps;
+    scheduleAutoSave(false, !byUser);
+  },
+);
 
 // Location maps: a picture drawn when a Location's place, zoom or map size
 // changed; it goes into the same undo step as that change

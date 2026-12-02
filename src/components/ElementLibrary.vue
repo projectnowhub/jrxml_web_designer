@@ -259,7 +259,7 @@ import { CHART_GROUPS, chartTypesInGroup } from "../utils/chart/chartTypes";
 import { BARCODE_GROUPS, BARCODE_TYPES, barcodeTypesInGroup, type BarcodeType } from "../utils/barcode/barcodeTypes";
 import { barcodeSamplePicture, type BarcodePicture } from "../utils/barcode/barcodeImage";
 import { CHART_TYPE_ICONS } from "./elements/chartIcons";
-import { getElementIcon, getElementIconComponent } from "../utils/elementUtils";
+import { containsPicture, getElementIcon, getElementIconComponent } from "../utils/elementUtils";
 
 const { t, te } = useI18n();
 
@@ -321,6 +321,16 @@ const HIDDEN_TILES = new Set<string>([
   ...(SHOW_LOCATION ? [] : ["location"]),
 ]);
 
+// A preset holding a picture (Photo Box, the Page Footer's logo spot), hidden
+// while pictures are (SHOW_IMAGE_ELEMENT)
+function presetHasPicture(type: string): boolean {
+  if (SHOW_IMAGE_ELEMENT) return false;
+  const ctx = { availableWidth: PREVIEW_BUILD_WIDTH, availableHeight: 500, t };
+  if (isFrameTemplateType(type)) return containsPicture([buildFrameTemplate(type, ctx)]);
+  if (isReportPartType(type)) return containsPicture([buildReportPart(type, ctx)]);
+  return false;
+}
+
 const groupedElements = computed(() => {
   const registry = ElementRegistry.getInstance();
   const categories: Record<string, any[]> = { basic: [], composite: [], frames: [] };
@@ -328,6 +338,7 @@ const groupedElements = computed(() => {
     const config = registry.getElementConfig(element.type);
     const category = config?.category || "basic";
     if (category === "hidden" || HIDDEN_TILES.has(element.type)) continue;
+    if (category === "frames" && presetHasPicture(element.type)) continue;
     if (!categories[category]) categories[category] = [];
     categories[category].push(element);
   }
