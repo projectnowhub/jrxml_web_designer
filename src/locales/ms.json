@@ -3203,6 +3203,46 @@
         "desc": "Hanya perkataan dalam warna hitam: tajuk, garis nipis, projek dan tarikh, untuk siapa dan oleh siapa.",
         "tileHint": "Menetapkan reka bentuk halaman kulit: hanya perkataan dalam warna hitam, tanpa warna atau foto."
       },
+      "coverNavyPage": {
+        "name": "Halaman biru tua",
+        "desc": "Halaman biru tua dengan tajuk di tengah berwarna putih dan garisan emas."
+      },
+      "coverSplit": {
+        "name": "Halaman terbahagi",
+        "desc": "Panel biru tua di sebelah kiri dengan nombor laporan dan bulan, tajuk di sebelahnya."
+      },
+      "coverTopBar": {
+        "name": "Jalur atas",
+        "desc": "Jalur biru tua di bahagian atas dengan nama kementerian, tajuk di tengah di bawahnya."
+      },
+      "coverBottomPanel": {
+        "name": "Panel bawah",
+        "desc": "Tajuk besar di atas putih, butiran projek dalam panel biru tua di bahagian bawah."
+      },
+      "coverGoldLines": {
+        "name": "Garisan emas",
+        "desc": "Halaman krim dengan tajuk berwarna merah marun di antara dua garisan emas, semuanya di tengah."
+      },
+      "coverBurgundyBand": {
+        "name": "Jalur merah marun",
+        "desc": "Jalur merah marun di separuh atas dengan tajuk, butiran projek di bawahnya."
+      },
+      "coverBigNumber": {
+        "name": "Nombor besar",
+        "desc": "Nombor laporan yang besar berwarna emas di sebelah bar biru tua, tajuk di bawahnya."
+      },
+      "coverDetailsBox": {
+        "name": "Kotak butiran",
+        "desc": "Tajuk di tengah, pelanggan, lokasi dan nilai kontrak dalam kotak bergaris di bawahnya."
+      },
+      "coverSteps": {
+        "name": "Anak tangga",
+        "desc": "Bar biru tua, emas dan kelabu yang bertingkat dari sudut kiri atas dan kanan bawah."
+      },
+      "coverCentrePanel": {
+        "name": "Panel tengah",
+        "desc": "Halaman kelabu lembut dengan panel putih di tengah yang memuatkan tajuk dan butiran."
+      },
       "coverPhotoPanel": {
         "name": "Foto + panel sisi",
         "desc": "Dua foto di kiri, panel gelap di kanan dengan logo dan tajuk.",

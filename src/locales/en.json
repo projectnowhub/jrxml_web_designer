@@ -3203,6 +3203,46 @@
         "desc": "Just the words in black: title, a thin rule, project and date, who it is for and by.",
         "tileHint": "Sets the cover page's design: just the words in black, no colours or photos."
       },
+      "coverNavyPage": {
+        "name": "Navy page",
+        "desc": "A navy page with the title centred in white and a gold rule."
+      },
+      "coverSplit": {
+        "name": "Split page",
+        "desc": "A navy panel down the left with the report number and month, the title beside it."
+      },
+      "coverTopBar": {
+        "name": "Top bar",
+        "desc": "A navy bar across the top with the ministry's name, the title centred below."
+      },
+      "coverBottomPanel": {
+        "name": "Bottom panel",
+        "desc": "A large title on white, the project's details in a navy panel across the bottom."
+      },
+      "coverGoldLines": {
+        "name": "Gold lines",
+        "desc": "A cream page with the title in burgundy between two gold lines, all centred."
+      },
+      "coverBurgundyBand": {
+        "name": "Burgundy band",
+        "desc": "A burgundy band across the top half with the title, the project's details below."
+      },
+      "coverBigNumber": {
+        "name": "Big number",
+        "desc": "The report number large in gold beside a navy bar, the title under it."
+      },
+      "coverDetailsBox": {
+        "name": "Details box",
+        "desc": "The title centred, the client, location and contract sum in a lined box below."
+      },
+      "coverSteps": {
+        "name": "Steps",
+        "desc": "Navy, gold and grey bars stepping in from the top left and bottom right corners."
+      },
+      "coverCentrePanel": {
+        "name": "Centre panel",
+        "desc": "A soft grey page with a white panel in the middle holding the title and details."
+      },
       "coverPhotoPanel": {
         "name": "Photo + side panel",
         "desc": "Two photos on the left, a dark panel on the right with the logo and title.",
