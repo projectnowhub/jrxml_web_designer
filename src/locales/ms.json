@@ -2784,7 +2784,8 @@
       "chart": "Carta",
       "chartDesc": "Kiraan atau jumlah barisnya sebagai carta bar, garis, pai atau lain-lain.",
       "tableOnlyInDetail": "Jadual diletakkan dalam bahagian Butiran. Lepaskan di sana untuk jadual.",
-      "tableNotOnSpecialPage": "Jadual tidak boleh diletakkan pada halaman kulit atau kandungan."
+      "tableNotOnSpecialPage": "Jadual tidak boleh diletakkan pada halaman kulit atau kandungan.",
+      "tableNotHere": "Jadual tidak boleh diletakkan di sini\n{reason}"
     },
     "dragDate": "Seret ke halaman: menunjukkan tarikh projek ini dalam rupa yang anda pilih, dan mengikut projek templat",
     "chartFromSource": "Carta daripada jadual ini: seret ikon ini ke halaman, atau klik untuk menambahnya",

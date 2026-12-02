@@ -375,6 +375,18 @@ export function getElementBoxPadding(box?: any): {
   return { top, right, bottom, left };
 }
 
+// Line spacing of text in the PDF: the report server's font (Noto Sans SC)
+// needs about 1.45 × the size per line, and JasperReports leaves out a line
+// that doesn't fit (checked in a fill: 10 pt needs 15 px, 12 pt 18 px, 24 pt
+// 35 px; two lines of 12 pt 35 px). The canvas draws and measures text with it.
+export const PDF_TEXT_LINE_HEIGHT = 1.45;
+
+// The least height a text needs for one line of its font, with its padding
+export function oneLineTextHeight(fontSize: number, box?: any): number {
+  const pad = getElementBoxPadding(box);
+  return Math.ceil(fontSize * PDF_TEXT_LINE_HEIGHT) + pad.top + pad.bottom;
+}
+
 // Get the resolved border widths for all four sides of a box
 export function getElementBoxBorderWidths(box?: any): {
   top: number;
@@ -609,7 +621,8 @@ function createTextMeasureBox(
   div.style.whiteSpace = 'pre-wrap';
   div.style.wordBreak = 'break-word';
   div.style.overflowWrap = 'break-word';
-  div.style.lineHeight = '1.3';
+  // The PDF's line spacing, so a fitted text keeps every line in the PDF
+  div.style.lineHeight = String(PDF_TEXT_LINE_HEIGHT);
   div.style.boxSizing = 'border-box';
 
   div.style.paddingTop = `${insets.padding.top}px`;
@@ -664,7 +677,7 @@ export function calculateTextElementHeight(
 
   // Fallback for environments without CSS layout engine (e.g. JSDOM in tests)
   const lineCount = Math.max((displayText || ' ').split('\n').length, 1);
-  const approxLineHeight = (element.fontSize || 10) * 1.35;
+  const approxLineHeight = (element.fontSize || 10) * PDF_TEXT_LINE_HEIGHT;
   const estimated = Math.ceil(lineCount * approxLineHeight + insets.vertical);
   return Math.max(estimated, 15);
 }

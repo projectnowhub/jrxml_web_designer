@@ -776,7 +776,7 @@
 
 <script setup lang="ts">
 import AddPageMenu from "./designer/AddPageMenu.vue";
-import { SHOW_AI_ASSISTANT, SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
+import { SHOW_AI_ASSISTANT, SHOW_CHARTS, SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
 import ResizablePanel from "./panels/ResizablePanel.vue";
 import DesignerCanvas from "./designer/DesignerCanvas.vue";
 import HelpMenu from "./help/HelpMenu.vue";
@@ -4159,6 +4159,11 @@ const handleDataSourceDrop = (
     return;
   }
   // Where a table can't go: the choice says why, and offers a chart instead
+  // (charts hidden for now: only why)
+  if (!SHOW_CHARTS) {
+    notification.warning(t("reportData.dropChoice.tableNotHere", { reason: tableProblem }));
+    return;
+  }
   dataDropChoice.value = {
     x: event.clientX,
     y: event.clientY,
@@ -6565,8 +6570,11 @@ const prepareReportForPreview = async (): Promise<TemplatePdfRun> => {
   if (!readOnlyTemplate.value) {
     const id = currentFileId.value;
     if (!isServerTemplateId(id)) throw new Error(t("pdfPreview.errors.notOnServer"));
-    // The server holds no JRXML for it yet: this one is sent even unchanged
-    if (openedWithoutJrxml) saveAnywayId = id;
+    // Sent even unchanged, so the server runs what the designer shows: a
+    // template opened as an empty layout, or one whose JRXML the designer now
+    // writes differently (a newer format, texts made one line tall); the save
+    // sends nothing when it is what was sent last
+    saveAnywayId = id;
     if (!(await serverSave.flush())) throw new Error(t("pdfPreview.errors.notSaved"));
     openedWithoutJrxml = false;
   }

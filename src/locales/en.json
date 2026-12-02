@@ -2784,7 +2784,8 @@
       "chart": "Chart",
       "chartDesc": "Counts or totals of its rows as a bar, line, pie or other chart.",
       "tableOnlyInDetail": "Tables go in the Detail section. Drop it there for a table.",
-      "tableNotOnSpecialPage": "Tables can't go on a cover or contents page."
+      "tableNotOnSpecialPage": "Tables can't go on a cover or contents page.",
+      "tableNotHere": "Table can't go here\n{reason}"
     },
     "dragDate": "Drag onto the page: shows this project's date in the look you pick, and follows the template's project",
     "chartFromSource": "Chart from this table: drag this icon onto the page, or click to add one",

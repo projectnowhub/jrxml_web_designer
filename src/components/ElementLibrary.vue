@@ -220,6 +220,7 @@
 
 <script setup lang="ts">
 import Collapse from "./common/Collapse.vue";
+import { SHOW_CHARTS, SHOW_LOCATION, SHOW_IMAGE_ELEMENT } from "@/config/appEnvironment";
 import { storeToRefs } from "pinia";
 import { useReportStore } from "@/stores/report";
 import { useHelpStore } from "@/stores/help";
@@ -312,13 +313,21 @@ const categoryLabels = computed<Record<string, string>>(() => ({
   composite: t("elementLibrary.compositeElements"),
 }));
 
+// Tiles hidden for now (config/appEnvironment.ts); their elements still work
+// where they already are (cover designs' photos, opened templates)
+const HIDDEN_TILES = new Set<string>([
+  ...(SHOW_IMAGE_ELEMENT ? [] : ["image"]),
+  ...(SHOW_CHARTS ? [] : ["chart"]),
+  ...(SHOW_LOCATION ? [] : ["location"]),
+]);
+
 const groupedElements = computed(() => {
   const registry = ElementRegistry.getInstance();
   const categories: Record<string, any[]> = { basic: [], composite: [], frames: [] };
   for (const element of props.elements) {
     const config = registry.getElementConfig(element.type);
     const category = config?.category || "basic";
-    if (category === "hidden") continue;
+    if (category === "hidden" || HIDDEN_TILES.has(element.type)) continue;
     if (!categories[category]) categories[category] = [];
     categories[category].push(element);
   }

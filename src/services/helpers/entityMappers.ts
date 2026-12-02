@@ -5,6 +5,7 @@
 
 import type { EntityFieldMetadata, EntityMetadata } from "@/types/entityMetadata";
 import type { ColumnFacet, DataColumn, DataColumnType, DataSourceSchema, DataSourceSummary, SourceFacets } from "@/types/dataSource";
+import { SHOW_USER_DEFINED_FIELDS } from "@/config/appEnvironment";
 
 const NUMBER_TYPES = new Set(["double", "integer", "int", "long", "short", "float", "decimal", "bigdecimal", "biginteger", "number"]);
 const DATE_TYPES = new Set([
@@ -51,11 +52,16 @@ const toDataColumn = (field: EntityFieldMetadata, userDefined: boolean): DataCol
   ...(BOOLEAN_TYPES.has(field.dataType.toLowerCase()) ? { yesNo: true } : {}),
 });
 
+// The tenant's own (user-defined) fields, while they are offered (hidden for
+// now: the report server can't load them, SHOW_USER_DEFINED_FIELDS)
+const userDefinedOf = (entity: EntityMetadata): EntityFieldMetadata[] =>
+  SHOW_USER_DEFINED_FIELDS ? (entity.userDefinedFields ?? []) : [];
+
 // Base fields first, then the tenant's own (user-defined) ones, each in the backend's order
 function entityColumns(entity: EntityMetadata): DataColumn[] {
   return [
     ...(entity.baseFields ?? []).filter(isColumnField).map((f) => toDataColumn(f, false)),
-    ...(entity.userDefinedFields ?? []).filter(isColumnField).map((f) => toDataColumn(f, true)),
+    ...userDefinedOf(entity).filter(isColumnField).map((f) => toDataColumn(f, true)),
   ];
 }
 
@@ -91,7 +97,7 @@ export const enumLabel = (metadataValue: string) =>
 // for text
 export function toSourceFacets(entity: EntityMetadata): SourceFacets {
   const facets: SourceFacets = {};
-  for (const field of [...(entity.baseFields ?? []), ...(entity.userDefinedFields ?? [])]) {
+  for (const field of [...(entity.baseFields ?? []), ...userDefinedOf(entity)]) {
     if (!isFilterField(field)) continue;
     const type = toColumnType(field.dataType);
     let facet: ColumnFacet;

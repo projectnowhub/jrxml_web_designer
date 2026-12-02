@@ -1,7 +1,7 @@
 // Report catalogue constants: the Templates page (the report server's Report
 // Definitions) and the Reports page (Jmix reports).
 
-import type { CreateTemplateRegion, CreateTemplateRequest } from "@/types/reportCatalog";
+import type { CreateTemplateRegion, CreateTemplateRequest, TemplateReportSetup } from "@/types/reportCatalog";
 
 // The Templates page's lists in List view: rows a page (the request's limit)
 // and the Per page choices above the list
@@ -34,13 +34,21 @@ export const TEMPLATE_SEARCH_DELAY_MS = 500;
 export const TEMPLATE_SEARCH_MIN_LETTERS = 2;
 export const TEMPLATE_SEARCH_STALE_TIME = 30_000;
 
-// What every new template is created with, for now (the Create popup asks only
-// for the name and code): a report on one project, an HTML template, PDF output
-export const CREATE_TEMPLATE_FIXED: Omit<CreateTemplateRequest, "name" | "code"> = {
+// What kind of Jmix report a template is, for now: a report on one project,
+// an HTML template, PDF output. Sent when it is created and with every save
+// (the server's edit rebuilds the report's bands from the regions with them:
+// ReportWizardApiService.replaceRegions requires all four with regions)
+export const TEMPLATE_REPORT_SETUP: TemplateReportSetup = {
   entityName: "cdp_Project",
   templateFileType: "HTML",
   reportTypeGenerate: "SINGLE_ENTITY",
   outputFileType: "PDF",
+};
+
+// What every new template is created with, for now (the Create popup asks only
+// for the name and code)
+export const CREATE_TEMPLATE_FIXED: Omit<CreateTemplateRequest, "name" | "code"> = {
+  ...TEMPLATE_REPORT_SETUP,
   // The report's data: one band with the project's title
   regions: [{ tabulated: false, attributes: ["projectTitle"] }],
 };

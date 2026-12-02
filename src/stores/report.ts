@@ -24,6 +24,7 @@ import { fitContentsPages, fitListDecorations, NEW_REPORT_HEADING_NUMBERING, syn
 import { unwrapLegacyCoverFrames } from "@/utils/pageDesigns";
 import { syncLocations, syncProjectPlaces } from "@/utils/location/locationElement";
 import { syncTotals } from "@/utils/customTable";
+import { keepTextsOneLineTall } from "@/utils/textHeightSync";
 import { syncWatermarks } from "@/utils/watermark/watermarkElement";
 import { syncProjectValues } from "@/utils/projectValue";
 import { cachedProjectDetails } from "@/queries/projectQueries";
@@ -242,6 +243,16 @@ export const useReportStore = defineStore("report", () => {
     return (editing.parentFrameIndex === undefined ? top : null) ?? null;
   }
 
+  // The item being typed in, also a box's part
+  function typedItem(): DesignElement | null {
+    const editing = useSelectionStore().editingElement;
+    if (!editing) return null;
+    const band = bands.value[editing.bandIndex];
+    if (editing.parentFrameIndex === undefined) return band?.elements[editing.elementIndex] ?? null;
+    const box = band?.elements[editing.parentFrameIndex] as (DesignElement & { elements?: DesignElement[] }) | undefined;
+    return box?.elements?.[editing.elementIndex] ?? null;
+  }
+
   // Every element kept inside its page section (utils/sectionFit.ts)
   function keepInSections() {
     const editing = editedElement();
@@ -315,6 +326,12 @@ export const useReportStore = defineStore("report", () => {
       // Typed tables: the sums in their total row follow the numbers above
       for (const band of bands.value) {
         for (const element of band.elements) if (element.type === "customTable") syncTotals(element.table);
+      }
+      // Texts at least one line of their font tall, or the PDF leaves them out
+      // (not while dragging or resizing, nor the text being typed in)
+      if (!useEditorStore().isDraggingOrResizing) {
+        const typing = typedItem();
+        keepTextsOneLineTall(bands.value, reportProperties.value.defaultFont?.size, (element) => element === typing);
       }
       // Everything inside its section: what doesn't fit at the bottom of a
       // page carries on onto the next (not while dragging or resizing: the

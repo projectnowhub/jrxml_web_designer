@@ -3,7 +3,7 @@
 // the requests are in services/reportDataService.ts.
 
 import i18n, { LOCALE_TAGS, type AppLocale } from "@/i18n";
-import { MANAGER_FIELDS } from "@/constants/reportDataConstants";
+import { HIDDEN_PROJECT_LIST_COLUMNS, HIDDEN_PROJECT_LISTS, MANAGER_FIELDS } from "@/constants/reportDataConstants";
 import type { ProjectDetails, ProjectField, ProjectLocation, ProjectSummary, ProjectTable, ProjectRecord } from "@/types/dataSource";
 
 const t = i18n.global.t;
@@ -90,6 +90,28 @@ function formatAmount(value: number | null | undefined): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "";
   const locale = LOCALE_TAGS[i18n.global.locale.value as AppLocale] ?? LOCALE_TAGS.en;
   return value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// The project's lists Report Data offers: less the lists and the columns
+// hidden for now (HIDDEN_PROJECT_LISTS, HIDDEN_PROJECT_LIST_COLUMNS). The
+// project's details keep every list, so a list table already in a template
+// keeps its rows
+export function toOfferedProjectLists(tables: ProjectTable[]): ProjectTable[] {
+  return tables
+    .filter((table) => !HIDDEN_PROJECT_LISTS.includes(table.key))
+    .map((table) => {
+      const hidden = HIDDEN_PROJECT_LIST_COLUMNS[table.key] ?? [];
+      const keys = table.keys ?? [];
+      if (!hidden.length || !keys.length) return table;
+      const kept = keys.map((key, index) => (hidden.includes(key) ? -1 : index)).filter((index) => index >= 0);
+      return {
+        ...table,
+        columns: kept.map((index) => table.columns[index] ?? ""),
+        keys: kept.map((index) => keys[index] ?? ""),
+        shares: kept.map((index) => table.shares[index] ?? 1),
+        rows: table.rows.map((row) => kept.map((index) => row[index] ?? "")),
+      };
+    });
 }
 
 // The project's lists as tables (headings in the app's language): its manager

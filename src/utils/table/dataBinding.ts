@@ -8,6 +8,9 @@ import { normalizeLook } from "./tableThemes";
 
 // JRXML property on the table's <reportElement> holding its TableDataBinding
 export const TABLE_BINDING_PROPERTY = "com.cdp.table.binding";
+// On a table's own <subDataset> (named after its Jmix band): the table's
+// datasetName, so the parser knows to drop it (the setup rebuilds it)
+export const TABLE_DATASET_PROPERTY = "com.cdp.table.dataset";
 
 // A new table starts with as many of its source's columns as fit at this width
 // (more can be added: there is no limit)

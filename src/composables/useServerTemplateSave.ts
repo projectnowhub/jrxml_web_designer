@@ -19,7 +19,7 @@ import { fetchEntityMetadata } from "@/queries/dataSourceQueries";
 import { reportServerErrorText } from "@/services/helpers/reportCatalogMappers";
 import { toEditTemplateRegions, toTemplateContentBase64 } from "@/services/helpers/templateContentHelpers";
 import { SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
-import { TEMPLATE_SAVE_DELAY_MS } from "@/constants/reportCatalogConstants";
+import { TEMPLATE_REPORT_SETUP, TEMPLATE_SAVE_DELAY_MS } from "@/constants/reportCatalogConstants";
 import notification from "@/utils/notification";
 
 // What is saved: the template's row id, its name and its JRXML
@@ -98,6 +98,9 @@ export function useServerTemplateSave(options: {
         // the project's own lists can be regions, the save still goes)
         const entities = await fetchEntityMetadata().catch(() => []);
         await saveServerTemplate(snapshot.id, {
+          // What kind of report it is: the server rebuilds the report's bands
+          // from the regions with it
+          ...TEMPLATE_REPORT_SETUP,
           name: snapshot.name,
           code: snapshot.name,
           // The project attributes its linked details read, then one region

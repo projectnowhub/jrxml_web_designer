@@ -136,6 +136,9 @@ export const fetchSources = async (_projectId: string) => offeredTables(await qu
 // Every entity with its fields, as the backend answers them (the project
 // record included): a template save reads which collections cdp_Project has
 export const fetchEntityMetadata = () => queryClient.fetchQuery(entitiesQuery());
+// The entities as already read (Report Data reads them when the designer
+// opens), for code that can't wait: the JRXML writer's region plan; [] before
+export const cachedEntityMetadata = (): EntityMetadata[] => queryClient.getQueryData(entitiesQuery().queryKey) ?? [];
 export async function fetchSchema(_projectId: string, sourceId: string): Promise<DataSourceSchema> {
   const schema = schemaFrom(await queryClient.fetchQuery(entitiesQuery()), sourceId);
   if (!schema) throw new Error(`Unknown data source: ${sourceId}`);

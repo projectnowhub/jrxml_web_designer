@@ -58,4 +58,25 @@ export const REPORT_ROWS_LIMIT = 5000;
 
 // Tables not offered in this version (Report Data, the setup popups, the AI):
 // the project record itself (cdp_Project), not needed for now
-export const HIDDEN_TABLE_ENTITIES: readonly string[] = [Entity.PROJECT];
+// Payment, Variation Order and Final Account (rows inside a contract,
+// contracts.payments…) are hidden too for now (2026-12-02: the backend works
+// on their bands next); a template already using one keeps it
+// LAD too (2026-12-02: used later)
+export const HIDDEN_TABLE_ENTITIES: readonly string[] = [
+  Entity.PROJECT,
+  Entity.PAYMENT,
+  Entity.VARIATION_ORDER,
+  Entity.FINAL_ACCOUNT,
+  Entity.LAD_REPORT,
+];
+
+// The project's lists not offered in Report Data for now (2026-12-02): its
+// Contracts list (the Contract table shows them, with every column); a
+// template already using one keeps it
+export const HIDDEN_PROJECT_LISTS: readonly string[] = ["contracts"];
+
+// Columns of the project's lists not offered for now, by list (2026-12-02:
+// the companies' business types, used later)
+export const HIDDEN_PROJECT_LIST_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  companies: ["businessTypes"],
+};
