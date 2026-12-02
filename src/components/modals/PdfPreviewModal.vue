@@ -118,8 +118,21 @@
               <SkeletonBlock width="100%" height="90px" radius="8px" />
               <SkeletonBlock v-for="w in SKELETON_LINES" :key="w" :width="`${w}%`" height="9px" radius="4px" />
             </div>
-            <strong>{{ t("pdfPreview.building") }}</strong>
-            <span>{{ t("pdfPreview.buildingHint") }}</span>
+            <strong>{{ step === "saving" ? t("pdfPreview.saving") : t("pdfPreview.building") }}</strong>
+            <span>{{ step === "saving" ? t("pdfPreview.savingHint") : t("pdfPreview.buildingHint") }}</span>
+            <!-- The two steps: the changes saved on the server first, then the PDF -->
+            <ol v-if="savesFirst" class="pdf-steps">
+              <li :class="step === 'saving' ? 'is-current' : 'is-done'">
+                <LoaderCircle v-if="step === 'saving'" :size="14" class="pdf-step-spin" aria-hidden="true" />
+                <Check v-else :size="14" aria-hidden="true" />
+                {{ t("pdfPreview.stepSave") }}
+              </li>
+              <li :class="{ 'is-current': step === 'building' }">
+                <LoaderCircle v-if="step === 'building'" :size="14" class="pdf-step-spin" aria-hidden="true" />
+                <Circle v-else :size="14" aria-hidden="true" />
+                {{ t("pdfPreview.stepBuild") }}
+              </li>
+            </ol>
           </div>
           <!-- Couldn't be made: what the server said, and Try again -->
           <div v-else-if="pdfState === 'failed'" class="pdf-status is-error" role="alert">
@@ -141,12 +154,15 @@
 <script setup lang="ts">
 import {
   ArrowDownUp,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Circle,
   CircleAlert,
   Database,
   Funnel,
   Info,
+  LoaderCircle,
   RefreshCw,
   SquarePen,
   Table2,
@@ -178,6 +194,9 @@ const props = defineProps<{
   // Gets the template ready (charts, barcodes, maps, project), saves it on the
   // report server and gives the Jmix report to run
   prepare: () => Promise<TemplatePdfRun>;
+  // The template is saved before the run (not a default template, which is
+  // only run): the popup shows the saving step first
+  savesFirst?: boolean;
   bands: Band[];
 }>();
 
@@ -195,6 +214,8 @@ const iframeRef = ref<HTMLIFrameElement | null>(null);
 const previewUrl = ref<string>("about:blank");
 // The PDF: being made, shown, or couldn't be made (with what went wrong)
 const pdfState = ref<"building" | "ready" | "failed">("building");
+// While building: saving the changes on the server, then making the PDF
+const step = ref<"saving" | "building">("saving");
 const pdfError = ref("");
 // The skeleton page's text lines (their widths, in %)
 const SKELETON_LINES = [92, 86, 95, 70, 88, 60];
@@ -296,11 +317,13 @@ async function generatePreview() {
   isGenerating.value = true;
   pdfState.value = "building";
   pdfError.value = "";
+  step.value = props.savesFirst ? "saving" : "building";
 
   try {
     // The template made ready and saved, then its Jmix report run on the server
     const run = await props.prepare();
     if (controller.signal.aborted) return;
+    step.value = "building";
     const pdf = await runTemplatePdf(run);
     if (controller.signal.aborted) return;
     setPreviewUrl(URL.createObjectURL(pdf));
@@ -557,6 +580,48 @@ watch(
 .pdf-status strong {
   color: #1c1b26;
   font-size: 15px;
+}
+
+.pdf-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.pdf-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a19db3;
+}
+
+.pdf-steps li.is-current {
+  color: #6440f4;
+  font-weight: 600;
+}
+
+.pdf-steps li.is-done {
+  color: #16a34a;
+}
+
+.pdf-step-spin {
+  animation: pdf-step-spin 0.9s linear infinite;
+}
+
+@keyframes pdf-step-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdf-step-spin {
+    animation: none;
+  }
 }
 
 .pdf-skeleton-page {

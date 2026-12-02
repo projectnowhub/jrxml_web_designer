@@ -636,6 +636,10 @@
       "showPanel": "Tunjukkan jadual",
       "hidePanel": "Sembunyikan jadual"
     },
+    "saving": "Menyimpan perubahan anda…",
+    "savingHint": "PDF dibuat daripada templat yang disimpan pada pelayan, jadi perubahan terkini anda dihantar dahulu.",
+    "stepSave": "Simpan perubahan anda",
+    "stepBuild": "Buat PDF",
     "building": "Sedang membuat PDF anda…",
     "buildingHint": "Pelayan laporan sedang membinanya. Ini mungkin mengambil masa beberapa saat.",
     "failedTitle": "PDF tidak dapat dibuat",

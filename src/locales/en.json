@@ -636,6 +636,10 @@
       "showPanel": "Show tables",
       "hidePanel": "Hide tables"
     },
+    "saving": "Saving your changes…",
+    "savingHint": "The PDF is made from the template saved on the server, so your latest changes go first.",
+    "stepSave": "Save your changes",
+    "stepBuild": "Make the PDF",
     "building": "Making your PDF…",
     "buildingHint": "The report server is building it. This can take a few seconds.",
     "failedTitle": "The PDF couldn't be made",

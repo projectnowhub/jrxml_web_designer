@@ -630,6 +630,7 @@
     <PdfPreviewModal
       :visible="showPdfPreview"
       :prepare="prepareReportForPreview"
+      :saves-first="!readOnlyTemplate"
       :bands="bands"
       @update:visible="showPdfPreview = $event"
       @edit-table="openTableConfigByUuid"
@@ -6562,7 +6563,23 @@ const openPdfPreview = (): void => {
 // read), saved on the report server (the run uses the saved template), and
 // its Jmix report. A default template is only run (read only). A failure is
 // shown in the popup
+// Typing still going on is finished before the template is saved: a settings
+// field applies its value as it loses the cursor, and a text on the page ends
+// its typing shortly after (TextFieldElement), which is waited for here (at
+// most TYPING_END_WAIT_MS). Clicking Preview PDF already moves the cursor; a
+// shortcut or the AI's check_pdf doesn't
+const TYPING_END_WAIT_MS = 600;
+async function finishTyping(): Promise<void> {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active !== document.body) active.blur();
+  const until = Date.now() + TYPING_END_WAIT_MS;
+  while (selectionStore.editingElement && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
 const prepareReportForPreview = async (): Promise<TemplatePdfRun> => {
+  await finishTyping();
   await Promise.all([ensureChartData(bands.value), ensureBarcodeLibrary(bands.value), ensureMaps(), ensureWatermark(), ensureTemplateProject(reportProjects.value[0]?.id)]);
   updateJRXML();
   const reportId = templateReportId;
