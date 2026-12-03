@@ -6392,9 +6392,15 @@ async function openDefaultTemplate(id: string): Promise<void> {
       openedWithoutJrxml = !!problem;
       // A template just made here holds the create's own template, not a JRXML
       const isNew = madeHere && problem !== TemplateContentProblem.badJrxml;
-      const warning = problem && !isNew
-        ? { type: "warning" as const, text: t(`reportCatalog.defaultTemplates.contentProblems.${problem}`, { name: template.name }) }
-        : undefined;
+      // This template's newer version waits in the browser's working copy (the
+      // server never got it): it is put back below, so the server's content (or
+      // its absence) isn't announced; one message says what happened
+      const restoring = !madeHere && !template.isDefault && workingCopy?.templateId === id && !workingCopy.serverHas;
+      const warning = restoring
+        ? null
+        : problem && !isNew
+          ? { type: "warning" as const, text: t(`reportCatalog.defaultTemplates.contentProblems.${problem}`, { name: template.name }) }
+          : undefined;
       applyJrxml(
         problem ? emptyTemplateJrxml() : template.jrxml,
         template.name,
@@ -6666,7 +6672,8 @@ const applyJrxml = (
   openedFileName?: string,
   from?: "default" | "server",
   serverId?: string,
-  notice?: { type: "warning" | "info"; text: string },
+  // null: no message at all (the caller says what happened instead)
+  notice?: { type: "warning" | "info"; text: string } | null,
 ): void => {
   try {
     // Use our parseJRXMLContent function to parse the JRXML content
@@ -7018,6 +7025,7 @@ const applyJrxml = (
     if (openedFileName !== undefined) {
       // Nothing is saved until it is changed
       saveStatus.value = "saved";
+      if (notice === null) return;
       if (notice) notification[notice.type](notice.text);
       else if (from === "default") notification.info(t("reportCatalog.defaultTemplates.opened"));
       else notification.success(t("fileManager.jrxmlOpened", { name: currentFileName.value }));
