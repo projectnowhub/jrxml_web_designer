@@ -5,18 +5,17 @@
     <span class="eyebrow">{{ t("defaultSettings.page.eyebrow") }}</span>
     <h1>{{ t("defaultSettings.page.title") }}</h1>
     <p>{{ t("defaultSettings.page.subtitle") }}</p>
-    <!-- Drawn again when the settings saved with the account arrive -->
-    <DefaultSettingsEditor :key="userSettings.fromServer" class="editor" />
+    <!-- Shows the settings saved with the account when they arrive (unless
+         they are being changed) -->
+    <DefaultSettingsEditor class="editor" />
   </section>
 </template>
 
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import DefaultSettingsEditor from "@/components/settings/DefaultSettingsEditor.vue";
-import { useUserSettingsStore } from "@/stores/userSettings";
 
 const { t } = useI18n();
-const userSettings = useUserSettingsStore();
 </script>
 
 <style scoped>

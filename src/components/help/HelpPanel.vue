@@ -146,7 +146,7 @@ import { useHelpStore, type HelpPanelTab } from "@/stores/help";
 import { useReportStore } from "@/stores/report";
 import { useSelectionStore } from "@/stores/selection";
 import { getElementIconComponent } from "@/utils/elementUtils";
-import { DOC_PAGES, docPageFor, type DocGroup, type DocPage, type DocPageId } from "@/utils/helpDocs";
+import { LISTED_DOC_PAGES, docPageFor, type DocGroup, type DocPage, type DocPageId } from "@/utils/helpDocs";
 
 const emit = defineEmits<{ (e: "ask-ai"): void }>();
 
@@ -164,7 +164,7 @@ const START_ICONS: Partial<Record<DocPageId, Component>> = {
   pageSettings: SlidersHorizontal,
 };
 
-const pagesIn = (group: DocGroup) => DOC_PAGES.filter((page) => page.group === group);
+const pagesIn = (group: DocGroup) => LISTED_DOC_PAGES.filter((page) => page.group === group);
 const iconOf = (page: DocPage): Component =>
   START_ICONS[page.id] ?? (page.tile ? getElementIconComponent(page.tile) : undefined) ?? CircleHelp;
 
@@ -194,7 +194,7 @@ const lines = (key: string): string[] => {
 const searchable = computed<{ result: SearchResult; text: string }[]>(() => {
   const items: { result: SearchResult; text: string }[] = [];
   const seenSettings = new Set<string>();
-  for (const page of DOC_PAGES) {
+  for (const page of LISTED_DOC_PAGES) {
     const base = `helpDocs.pages.${page.id}`;
     const parts = ["what", "when", "add"].filter((part) => te(`${base}.${part}`)).map((part) => t(`${base}.${part}`));
     const all = [...parts, ...lines(`${base}.work`), ...lines(`${base}.good`)];

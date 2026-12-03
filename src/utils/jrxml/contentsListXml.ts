@@ -37,8 +37,19 @@ interface FieldOptions {
   align: "Left" | "Center" | "Right";
   color: string;
   fill?: string;
-  // The heading's bookmark this row jumps to in the PDF
+  // A Java expression printing the text instead (a heading's linked project
+  // detail: the project's value)
+  expression?: string;
+  // The heading's bookmark this row jumps to in the PDF (a Java expression)
   link?: string;
+}
+
+// Per contents row: the heading it stands for, as Java expressions: its
+// bookmark's name (the row jumps there) and, for a heading holding a linked
+// project detail, its title with the project's value
+export interface ContentsRowTarget {
+  anchor: string;
+  title?: string;
 }
 
 export function generateContentsListXML(
@@ -46,8 +57,9 @@ export function generateContentsListXML(
   reportElementAttrs: string,
   // Where automatic numbers start (a list carrying another one on)
   start?: NumberStart,
-  // Per row: the bookmark of the heading it stands for (clickable in the PDF)
-  links: (string | undefined)[] = [],
+  // Per row: the heading it stands for (clickable in the PDF; a linked
+  // project detail's title printed with the project's value)
+  targets: (ContentsRowTarget | undefined)[] = [],
 ): string {
   const list = element.list;
   const numbers = listNumbers(list, start);
@@ -65,8 +77,8 @@ export function generateContentsListXML(
       `<textField${linked}><reportElement${attrs}/>` +
       `<textElement textAlignment="${o.align}" verticalAlignment="Middle" markup="none">` +
       `<font fontName="${xmlAttr(font)}" size="${xmlAttr(list.fontSize)}"${o.bold ? ' isBold="true"' : ""}/></textElement>` +
-      `<textFieldExpression>${cdata(javaString(o.text))}</textFieldExpression>` +
-      (o.link ? `<hyperlinkAnchorExpression>${cdata(javaString(o.link))}</hyperlinkAnchorExpression>` : "") +
+      `<textFieldExpression>${cdata(o.expression ?? javaString(o.text))}</textFieldExpression>` +
+      (o.link ? `<hyperlinkAnchorExpression>${cdata(o.link)}</hyperlinkAnchorExpression>` : "") +
       `</textField>`
     );
   };
@@ -89,7 +101,9 @@ export function generateContentsListXML(
     const bold = entry.level === 0 && list.boldSections;
     const indent = entry.level === 1 ? SUB_INDENT : 0;
     const number = numbers[i] ?? "";
-    const link = links[i];
+    const target = targets[i];
+    const link = target?.anchor;
+    const leader = list.leader ? LEADER_DOTS : "";
     if (list.numberWidth > 0 && number) {
       const boxed = !!list.numberFill && entry.level === 0;
       xml += field({
@@ -111,7 +125,10 @@ export function generateContentsListXML(
       y: y + top,
       width: width - titleX - list.pageWidth - SIDE_PAD,
       height: lineHeight,
-      text: entry.title + (list.leader ? LEADER_DOTS : ""),
+      text: entry.title + leader,
+      ...(target?.title
+        ? { expression: leader ? `(${target.title}) + ${javaString(leader)}` : `(${target.title})` }
+        : {}),
       bold,
       align: "Left",
       color: list.color,

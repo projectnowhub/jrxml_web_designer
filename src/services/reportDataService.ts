@@ -23,8 +23,9 @@
 //    attributes), A to Z by name, 30 a page; never filtered by search
 //    (searching is done in the browser). A chosen project is taken from the pages.
 // 2. Tables: every CDP entity with its fields, the same for every project.
-// 3. Rows: the entity's records in the project, like the CDP app's lists
-//    (filter = the project condition AND the table's filters; sort = the
+// 3. Rows: the entity's records, like the CDP app's lists (filter = the
+//    project condition, when a project is given, AND the table's filters; the
+//    designer asks without a project for its sample rows; sort = the
 //    table's or newest first). Moving date ranges are turned into dates first;
 //    a backend running a saved report must do the same with that day's date.
 // 4. Chart numbers: the analytics endpoint of the CDP app's dashboards
@@ -95,8 +96,10 @@ export async function getEntities(): Promise<EntityMetadata[]> {
 
 // ---- 3. Table rows ------------------------------------------------------------
 
-// One page of the project's rows of an entity: only the asked columns, newest
-// first unless sorted, at most TABLE_MAX_PAGE_SIZE (100) in one request
+// One page of an entity's rows: a project's (Preview PDF's side panel), or
+// every project's when projectId is "" (the designer's sample rows: a template
+// has no project); only the asked columns, newest first unless sorted, at most
+// TABLE_MAX_PAGE_SIZE (100) in one request
 export async function getTableRows(
   projectId: string,
   sourceId: string,
@@ -109,7 +112,10 @@ export async function getTableRows(
       offset: query.offset ?? 0,
       filter: {
         group: "AND",
-        conditions: [projectCondition(sourceId, projectId), ...tableFilterConditions(resolveFilterDates(query.filters))],
+        conditions: [
+          ...(projectId ? [projectCondition(sourceId, projectId)] : []),
+          ...tableFilterConditions(resolveFilterDates(query.filters)),
+        ],
       },
       sort: query.sort.length
         ? query.sort.map((s) => ({ id: s.column, desc: s.direction === "desc" }))

@@ -70,11 +70,10 @@
       </div>
     </div>
 
-    <!-- Report Data: the report's projects, their details and tables -->
+    <!-- Report Data: the project's fields (sample values), lists and tables -->
     <div class="data-fields-section">
       <ReportDataPanel
         :bands="bands as Band[]"
-        :projects="projects ?? []"
         @add-chart="(source) => emit('add-chart-from-source', source)"
       />
     </div>
@@ -220,6 +219,7 @@
 
 <script setup lang="ts">
 import Collapse from "./common/Collapse.vue";
+import { SHOW_CHARTS, SHOW_LOCATION, SHOW_IMAGE_ELEMENT } from "@/config/appEnvironment";
 import { storeToRefs } from "pinia";
 import { useReportStore } from "@/stores/report";
 import { useHelpStore } from "@/stores/help";
@@ -253,12 +253,12 @@ import type {
   ReportParameter,
   ReportVariable,
 } from "../types";
-import type { ChartType, ReportProject, ReportSourceRef } from "../types/dataSource";
+import type { ChartType, ReportSourceRef } from "../types/dataSource";
 import { CHART_GROUPS, chartTypesInGroup } from "../utils/chart/chartTypes";
 import { BARCODE_GROUPS, BARCODE_TYPES, barcodeTypesInGroup, type BarcodeType } from "../utils/barcode/barcodeTypes";
 import { barcodeSamplePicture, type BarcodePicture } from "../utils/barcode/barcodeImage";
 import { CHART_TYPE_ICONS } from "./elements/chartIcons";
-import { getElementIcon, getElementIconComponent } from "../utils/elementUtils";
+import { containsPicture, getElementIcon, getElementIconComponent } from "../utils/elementUtils";
 
 const { t, te } = useI18n();
 
@@ -266,8 +266,6 @@ const { t, te } = useI18n();
 // Define component props
 interface Props {
   elements: Array<{ type: string; name: string }>;
-  // Projects chosen for the report
-  projects?: ReportProject[];
 }
 
 // Define component events
@@ -312,13 +310,32 @@ const categoryLabels = computed<Record<string, string>>(() => ({
   composite: t("elementLibrary.compositeElements"),
 }));
 
+// Tiles hidden for now (config/appEnvironment.ts); their elements still work
+// where they already are (cover designs' photos, opened templates)
+const HIDDEN_TILES = new Set<string>([
+  ...(SHOW_IMAGE_ELEMENT ? [] : ["image"]),
+  ...(SHOW_CHARTS ? [] : ["chart"]),
+  ...(SHOW_LOCATION ? [] : ["location"]),
+]);
+
+// A preset holding a picture (Photo Box, the Page Footer's logo spot), hidden
+// while pictures are (SHOW_IMAGE_ELEMENT)
+function presetHasPicture(type: string): boolean {
+  if (SHOW_IMAGE_ELEMENT) return false;
+  const ctx = { availableWidth: PREVIEW_BUILD_WIDTH, availableHeight: 500, t };
+  if (isFrameTemplateType(type)) return containsPicture([buildFrameTemplate(type, ctx)]);
+  if (isReportPartType(type)) return containsPicture([buildReportPart(type, ctx)]);
+  return false;
+}
+
 const groupedElements = computed(() => {
   const registry = ElementRegistry.getInstance();
   const categories: Record<string, any[]> = { basic: [], composite: [], frames: [] };
   for (const element of props.elements) {
     const config = registry.getElementConfig(element.type);
     const category = config?.category || "basic";
-    if (category === "hidden") continue;
+    if (category === "hidden" || HIDDEN_TILES.has(element.type)) continue;
+    if (category === "frames" && presetHasPicture(element.type)) continue;
     if (!categories[category]) categories[category] = [];
     categories[category].push(element);
   }

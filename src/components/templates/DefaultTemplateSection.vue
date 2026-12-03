@@ -4,7 +4,7 @@
        user's own templates (kind "default"), following the page's one Grid
        / List switch (top of the Templates page): Open (or a click) shows one in the designer; Duplicate (asked
        first) has the server copy it into Templates (POST /v2/reports/copy) -->
-  <section v-if="shown" class="default-templates" :data-help="isDefault ? 'default-templates' : undefined">
+  <section class="default-templates" :data-help="isDefault ? 'default-templates' : undefined">
     <div class="section-head">
       <div>
         <h2>
@@ -30,6 +30,13 @@
       <button type="button" @click="refetch">{{ t("myTemplates.tryAgain") }}</button>
     </div>
 
+    <!-- None (yet): the section stays, saying so -->
+    <div v-else-if="isEmpty" class="no-records" role="status">
+      <FileX2 :size="20" :stroke-width="1.75" aria-hidden="true" />
+      <strong>{{ t("reportCatalog.noRecords") }}</strong>
+      <span>{{ t(`${textsKey}.empty`) }}</span>
+    </div>
+
     <template v-else-if="view === 'grid'">
       <TemplateGrid
         :kind="isDefault ? 'default' : 'server'"
@@ -48,11 +55,12 @@
     <template v-else>
       <TemplateList
         :kind="isDefault ? 'default' : 'server'"
-        :templates="listItems"
+        :templates="listChanging ? [] : listItems"
         :owner="t('reportCatalog.defaultTemplates.owner')"
         :sort="listSort"
         :dir="listDir"
-        :skeletons="list.isPending.value ? 4 : 0"
+        :skeletons="listSkeletons"
+        :aria-busy="listChanging || list.isPending.value"
         @sort="sortList"
       />
       <PageNavigation
@@ -80,7 +88,7 @@ import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/vue-query";
-import { ChevronDown } from "@lucide/vue";
+import { ChevronDown, FileX2 } from "@lucide/vue";
 import { defaultTemplateGridQuery, defaultTemplatePageQuery } from "@/queries/reportCatalogQueries";
 import {
   DEFAULT_TEMPLATE_PAGE_SIZE,
@@ -122,7 +130,9 @@ const toCard = (item: ReportDefinitionSummary): TemplateCard => ({ ...item, owne
 const grid = useInfiniteQuery(
   computed(() => ({
     ...defaultTemplateGridQuery(
-      { isDefault: props.isDefault, sort: "name", dir: "asc" },
+      props.isDefault
+        ? { isDefault: true, sort: "name", dir: "asc" }
+        : { isDefault: false, sort: SERVER_SORT.lastModified, dir: "desc" },
       DEFAULT_TEMPLATE_PAGE_SIZE,
     ),
     enabled: view.value === "grid",
@@ -142,8 +152,11 @@ const gridSkeletons = computed(() =>
 );
 
 // List: one page, sorted by a heading click
-const listSort = ref<TemplateSort>("name");
-const listDir = ref<TemplateSortDirection>("asc");
+// The user's own templates: the last edited first (the one worked on most
+// recently is usually the next one opened); the default templates, a small
+// fixed set, A to Z
+const listSort = ref<TemplateSort>(props.isDefault ? "name" : "lastModified");
+const listDir = ref<TemplateSortDirection>(props.isDefault ? "asc" : "desc");
 const listPage = ref(1);
 const pageSizeKey = PAGE_SIZE_KEY_PREFIX + (props.isDefault ? "default" : "server");
 const listSize = ref<number>(storedListSize());
@@ -183,6 +196,13 @@ const list = useQuery(
   })),
 );
 const listItems = computed(() => list.data.value?.items.map(toCard) ?? []);
+// Another sort, page or Per page on its way: the last page's rows give way to
+// skeleton rows (as many as were shown, at least 4) until it arrives, so it's
+// clear the list is being fetched; the headings and page bar stay
+const listChanging = computed(() => list.isPlaceholderData.value && list.isFetching.value);
+const listSkeletons = computed(() =>
+  list.isPending.value ? 4 : listChanging.value ? Math.max(4, Math.min(listItems.value.length, listSize.value)) : 0,
+);
 
 function sortList(column: TemplateSort) {
   if (listSort.value === column) listDir.value = listDir.value === "asc" ? "desc" : "asc";
@@ -198,9 +218,12 @@ const total = computed(() => (view.value === "grid" ? gridTotal.value : (list.da
 const isError = computed(() => active.value.isError.value);
 const reason = useReportServerError(computed(() => active.value.error.value));
 const refetch = () => void active.value.refetch();
-// Shown while loading, on a failure, or with templates to show
-const shown = computed(
-  () => active.value.isPending.value || isError.value || (view.value === "grid" ? gridItems.value : listItems.value).length > 0,
+// Loaded, and there are none: "No records found" (the section is always shown)
+const isEmpty = computed(
+  () =>
+    !active.value.isPending.value &&
+    !active.value.isFetching.value &&
+    (view.value === "grid" ? gridItems.value : listItems.value).length === 0,
 );
 </script>
 
@@ -256,6 +279,28 @@ h2 {
   background: #fff7f7;
   color: #9b1c1c;
   font-size: 12px;
+}
+.no-records {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 28px 16px;
+  border: 1px solid rgba(28, 27, 38, 0.09);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(23, 20, 44, 0.04);
+  color: #6e6a80;
+  font-size: 12px;
+  text-align: center;
+}
+.no-records svg {
+  color: #a7a3b8;
+  margin-bottom: 2px;
+}
+.no-records strong {
+  color: #1c1b26;
+  font-size: 13px;
 }
 .load-failed small {
   display: block;

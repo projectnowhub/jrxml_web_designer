@@ -1,4 +1,4 @@
-import type { ChartBinding, ReportProject, TableDataBinding, TableLook } from "./dataSource";
+import type { ChartBinding, TableDataBinding, TableLook } from "./dataSource";
 
 // Element type enum
 export type ElementType =
@@ -205,6 +205,13 @@ export interface FontSettings {
 }
 
 // Report properties interface
+// A page's size and margins (the Paper and Page Margins cards), e.g. as they
+// were before a change, so the content can follow the page (adaptContentToPage)
+export type PageGeometry = Pick<
+  ReportProperties,
+  "pageWidth" | "pageHeight" | "leftMargin" | "rightMargin" | "topMargin" | "bottomMargin"
+>;
+
 export interface ReportProperties {
   name: string;
   pageWidth: number;
@@ -217,8 +224,6 @@ export interface ReportProperties {
   orientation?: "portrait" | "landscape";
   pageCount?: number;
   bandLimits?: Record<string, { min: number; max: number }>;
-  // Projects whose data the report uses (the "Report Data" list)
-  projects?: ReportProject[];
   // Pages at the front with no shared sections (utils/specialPages.ts): a
   // cover (designer page 0) and contents pages after it
   coverPage?: boolean;

@@ -2,7 +2,7 @@ import { HEADING_NUMBERS_PROPERTY, parseHeadingNumbers } from "../headingSync";
 import type { DesignElement, BandType, Band, ReportGroup, TableElement, CustomTableData, CustomTableElement, ContentsListData, ContentsListElement } from "@/types";
 import { CONTENTS_LIST_PROPERTY, CONTENTS_STYLES_PROPERTY, parseContentsList, parseContentsStyles, syncContentsListSize } from "../contentsList";
 import { CUSTOM_TABLE_PART_PROPERTY, CUSTOM_TABLE_PROPERTY, parseCustomTable, syncTableSize } from "../customTable";
-import { TABLE_BINDING_PROPERTY, parseBinding } from "../table/dataBinding";
+import { TABLE_BINDING_PROPERTY, TABLE_DATASET_PROPERTY, parseBinding } from "../table/dataBinding";
 import { TABLE_HEADER_HEIGHT, TABLE_ROW_HEIGHT } from "../table/dataTable";
 import { collectBoundTables } from "./tableXml";
 import {
@@ -17,7 +17,8 @@ import {
 } from "../framePresets";
 import { detectPagination } from "../paginationPresets";
 import { restoreDateElement } from "../dateElement";
-import { PROJECT_PARAM_PREFIX, restoreProjectValue, restoreProjectValueDefaults } from "../projectValue";
+import { isOldProjectParameter, restoreProjectValue } from "../projectValue";
+import { PROJECT_FIELD_PROPERTY } from "@/constants/reportCatalogConstants";
 import {
   CONTENTS_PAGE_PROPERTY,
   parseSpecialPages,
@@ -26,8 +27,7 @@ import {
 } from "../specialPages";
 import { CHART_BINDING_PROPERTY, parseChartBinding } from "../chart/chartTypes";
 import { isWatermark } from "../watermark/watermarkElement";
-import { SAVED_TABLE_STYLES_PROPERTY, parseSavedTableStyles } from "../table/tableThemes";
-import { REPORT_PROJECTS_PROPERTY, parseReportProjects } from "../projectFields";
+import { SAVED_TABLE_STYLES_PROPERTY } from "../table/tableThemes";
 import { BARCODE_TYPE_IDS, BARCODE_VALUES_PROPERTY, parseBarcodeValues } from "../barcode/barcodeTypes";
 import { joinSplitReferences } from "./javaString";
 import {
@@ -36,7 +36,6 @@ import {
   parseSectionLimits,
   parseTemplateFont,
 } from "./templateSettingsXml";
-import type { SavedTableStyle } from "@/types/dataSource";
 import type {
   ReportProperties,
   Field,
@@ -53,7 +52,6 @@ export function parseJRXMLContent(jrxmlContent: string): {
   datasets: SubDataset[];
   variables: Variable[];
   groups: ReportGroup[];
-  tableStyles: SavedTableStyle[];
   reportProperties: Array<{ name: string; value: string }>;
 } {
   const parser = new DOMParser();
@@ -126,7 +124,8 @@ export function parseJRXMLContent(jrxmlContent: string): {
     columnCount: parseInt(jasperReportElem.getAttribute("columnCount") || "1"),
     printOrder: jasperReportElem.getAttribute("printOrder") || "Vertical",
     columnDirection: jasperReportElem.getAttribute("columnDirection") || "LTR",
-    orientation: jasperReportElem.getAttribute("orientation") || "Portrait",
+    // "Portrait" / "Landscape" in the file, "portrait" / "landscape" in the designer
+    orientation: jasperReportElem.getAttribute("orientation")?.toLowerCase() === "landscape" ? "landscape" : "portrait",
     whenNoDataType:
       jasperReportElem.getAttribute("whenNoDataType") || "AllSectionsNoDetail",
     sectionType: jasperReportElem.getAttribute("sectionType") || "Band",
@@ -173,25 +172,21 @@ export function parseJRXMLContent(jrxmlContent: string): {
         if (Object.keys(properties).length > 0) {
           field.properties = properties;
         }
-        fields.push(field);
+        // The project attributes linked details read are written again from the links
+        if (!(PROJECT_FIELD_PROPERTY in properties)) fields.push(field);
       }
     }
   });
 
   const parameters: Parameter[] = [];
-  // The project details' parameters' defaults: the linked texts' values
-  const projectValueDefaults = new Map<string, string>();
   // Only collect parameter elements that are direct children of the root element, excluding parameters inside datasets
   Array.from(jasperReportElem.children).forEach((child) => {
     if (child.tagName === "parameter" || child.localName === "parameter") {
       const name = child.getAttribute("name");
       const className = child.getAttribute("class") || "java.lang.String";
-      // The project details' parameters are written again from the linked texts
-      if (name?.startsWith(PROJECT_PARAM_PREFIX)) {
-        const defaultValue = child.querySelector("defaultValueExpression")?.textContent;
-        if (defaultValue) projectValueDefaults.set(name, defaultValue);
-      }
-      if (name && !name.startsWith(PROJECT_PARAM_PREFIX)) {
+      // Linked project details are fields now (PROJECT_FIELD_PROPERTY); the
+      // designer's own cdp_* parameters are never kept
+      if (name && !isOldProjectParameter(name)) {
         const param: Parameter = { name, class: className };
         // Extract the UUID (if present)
         const uuid = child.getAttribute("uuid");
@@ -453,7 +448,9 @@ export function parseJRXMLContent(jrxmlContent: string): {
   }
 
   // Parse sub-datasets. A data table's own dataset is rebuilt from the
-  // table's setup when the report is written, so it isn't kept here.
+  // table's setup when the report is written, so it isn't kept here (named
+  // after its Jmix band and marked with TABLE_DATASET_PROPERTY; older ones
+  // carry the table's dataset name)
   const tableDatasetNames = new Set(
     collectBoundTables(bands).map((table) => table.binding.datasetName),
   );
@@ -461,7 +458,8 @@ export function parseJRXMLContent(jrxmlContent: string): {
   Array.from(jasperReportElem.children).forEach((child) => {
     if (child.tagName === "subDataset" || child.localName === "subDataset") {
       const dataset = parseSubDataset(child);
-      if (!tableDatasetNames.has(dataset.name)) datasets.push(dataset);
+      const isTableDataset = tableDatasetNames.has(dataset.name) || !!dataset.properties?.[TABLE_DATASET_PROPERTY];
+      if (!isTableDataset) datasets.push(dataset);
     }
   });
 
@@ -623,19 +621,11 @@ export function parseJRXMLContent(jrxmlContent: string): {
     }
   });
 
-  // The projects chosen in the Report Data list
-  const projects = parseReportProjects(
-    reportProperties.find((p) => p.name === REPORT_PROJECTS_PROPERTY)?.value,
-  );
-  if (projects.length) properties.projects = projects;
   // The font new text starts with and the sections' limits (Template Settings)
   const templateFont = parseTemplateFont(reportProperties.find((p) => p.name === TEMPLATE_FONT_PROPERTY)?.value);
   if (templateFont) properties.defaultFont = templateFont;
   const sectionLimits = parseSectionLimits(reportProperties.find((p) => p.name === SECTION_LIMITS_PROPERTY)?.value);
   if (sectionLimits) properties.bandLimits = sectionLimits;
-
-  // Linked project details take their values from their parameters' defaults
-  restoreProjectValueDefaults(bands, projectValueDefaults);
 
   return {
     properties,
@@ -645,15 +635,12 @@ export function parseJRXMLContent(jrxmlContent: string): {
     datasets,
     variables,
     groups,
-    // Report styles are not kept: tables rebuild theirs from their own look,
-    // and saved table styles come from their report property
-    tableStyles: parseSavedTableStyles(
-      reportProperties.find((p) => p.name === SAVED_TABLE_STYLES_PROPERTY)?.value,
-    ),
+    // Report styles are not kept: tables rebuild theirs from their own look;
+    // saved table styles are the user's (Default Settings), an older
+    // template's list is dropped
     reportProperties: reportProperties.filter(
       (p) =>
         p.name !== SAVED_TABLE_STYLES_PROPERTY &&
-        p.name !== REPORT_PROJECTS_PROPERTY &&
         p.name !== SPECIAL_PAGES_PROPERTY &&
         p.name !== HEADING_NUMBERS_PROPERTY &&
         p.name !== CONTENTS_STYLES_PROPERTY &&

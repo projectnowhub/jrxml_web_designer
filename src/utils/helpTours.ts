@@ -33,7 +33,6 @@ export const TOURS: Record<TourId, TourStep[]> = {
   ],
   designer: [
     { key: "welcome" },
-    { key: "projects", target: ".hpp-select", side: "bottom" },
     { key: "library", target: '[data-help="library"]', side: "right" },
     { key: "page", target: ".page-sheet-wrapper", side: "right" },
     { key: "panel", target: '[data-help="side-panel"]', side: "left" },

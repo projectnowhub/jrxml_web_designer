@@ -6,7 +6,6 @@ import type { DesignElement, BandType, Band, ContentsListElement, FrameElement, 
 import type { ReportProperties, Field, Parameter } from "./jrxml/types";
 import type { SavedTableStyle } from "@/types/dataSource";
 import { SAVED_TABLE_STYLES_PROPERTY } from "./table/tableThemes";
-import { REPORT_PROJECTS_PROPERTY } from "./projectFields";
 import { buildJasperReportOpenTag } from "./jrxml/xmlBuilder";
 import {
   SECTION_LIMITS_PROPERTY,
@@ -16,7 +15,7 @@ import {
 } from "./jrxml/templateSettingsXml";
 import { generateUUID } from "./jrxml/uuidGenerator";
 import { generateCustomTableXML } from "./jrxml/customTableXml";
-import { generateContentsListXML } from "./jrxml/contentsListXml";
+import { generateContentsListXML, type ContentsRowTarget } from "./jrxml/contentsListXml";
 import { CONTENTS_STYLES_PROPERTY, headingItems, matchHeadings, numberStarts, serializeContentsStyles, type HeadingItem, type NumberStart } from "./contentsList";
 
 import {
@@ -57,10 +56,17 @@ import {
   generateTableDatasetsXML,
   generateTableXML,
   javaString,
+  tableDataSources,
   tableReportStyles,
+  useTableDataSources,
 } from "./jrxml/tableXml";
 import { splitReferences } from "./jrxml/javaString";
-import { linkForJrxml, projectParameters } from "./projectValue";
+import { linkForJrxml, projectFieldSource, projectFieldSources } from "./projectValue";
+import { PROJECT_FIELD_PROPERTY } from "@/constants/reportCatalogConstants";
+import { PROJECT_ROW_FILTER, PROJECT_ROW_FILTER_FIELDS } from "@/constants/reportBandConstants";
+import { planTemplateRegions } from "./table/templateRegions";
+import { collectBoundTables } from "./table/tableDocument";
+import { cachedEntityMetadata } from "@/queries/dataSourceQueries";
 
 export type { ReportProperties, Field, Parameter } from "./jrxml/types";
 
@@ -73,14 +79,17 @@ let contentsNumberStarts = new Map<string, NumberStart>();
 const pageBreakUuid = (page: number) => `b0b0b0b0-0000-4000-8000-${page.toString(16).padStart(12, "0")}`;
 const contentsPageUuid = (n: number) => `c0c0c0c0-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 // Headings' titles written as PDF bookmarks (utils/headingSync.ts), by uuid
-let bookmarks = new Map<string, { level: number; label: string }>();
+let bookmarks = new Map<string, { level: number; label: string; expression?: string }>();
 // Every heading with a bookmark, for the contents rows that jump to them
 let headingLinks: HeadingItem[] = [];
 
 // Per contents row: the bookmark of the heading with the same title and level
-// (the nth row with a title goes to the nth heading with it)
-const contentsLinks = (element: ContentsListElement): (string | undefined)[] =>
-  matchHeadings(element.list.entries, headingLinks).map((h) => h?.label);
+// (the nth row with a title goes to the nth heading with it), and the
+// heading's title printed with the project's value when it holds a linked detail
+const contentsLinks = (element: ContentsListElement): (ContentsRowTarget | undefined)[] =>
+  matchHeadings(element.list.entries, headingLinks).map((h) =>
+    h ? { anchor: h.labelExpression ?? javaString(h.label), ...(h.titleExpression ? { title: h.titleExpression } : {}) } : undefined,
+  );
 
 // Default font name
 const DEFAULT_FONT = DEFAULT_REPORT_FONT;
@@ -148,7 +157,8 @@ export function generateJRXMLContent(
   fields: Field[],
   parameters: Parameter[] = [],
   subDatasets: any[] = [],
-  tableStyles: SavedTableStyle[] = [],
+  // The user's saved table styles: not written (each table keeps its look)
+  _tableStyles: SavedTableStyle[] = [],
   variables: any[] = [],
   reportProperties: any[] = [],
   groups: ReportGroup[] = [],
@@ -211,8 +221,22 @@ export function generateJRXMLContent(
     }
   });
 
-  // Get the updated field list
-  const updatedFields = Array.from(fieldMap.values());
+  // Get the updated field list (the project's attributes are written on their own).
+  // The project's title and ID are always declared, first: the main dataset's
+  // filter reads them (PROJECT_ROW_FILTER), and so the save always loads them
+  const projectSources = projectFieldSources(bands);
+  const filterSources = Object.entries(PROJECT_ROW_FILTER_FIELDS)
+    .filter(([path]) => !projectSources.some((s) => s.path === path))
+    .map(([, key]) => projectFieldSource(key))
+    .filter((source): source is NonNullable<typeof source> => !!source);
+  projectSources.unshift(...filterSources);
+  // Where each data table's rows come from in the run: its band of the
+  // template's Jmix report (the same plan the save's regions come from)
+  const boundBindings = collectBoundTables(bands).map((table) => table.binding);
+  const regionPlan = planTemplateRegions(projectSources.map((s) => s.path), boundBindings, cachedEntityMetadata());
+  useTableDataSources(tableDataSources(regionPlan, boundBindings));
+  const projectPaths = new Set(projectSources.map((s) => s.path));
+  const updatedFields = Array.from(fieldMap.values()).filter((f) => !projectPaths.has(f.name));
 
   // Build the JRXML, following the strict ordering required by the XSD spec
   let jrxml = buildJasperReportOpenTag(safeProperties);
@@ -220,11 +244,11 @@ export function generateJRXMLContent(
   // ============================================================
   // Order 1: properties (report properties)
   // ============================================================
-  // Saved table styles travel with the report as one JSON property
+  // Saved table styles are the user's (Default Settings), not the template's:
+  // each table keeps its own look, so an older template's list is dropped
   const allProperties = [...(reportProperties || [])].filter(
     (p) =>
       p?.name !== SAVED_TABLE_STYLES_PROPERTY &&
-      p?.name !== REPORT_PROJECTS_PROPERTY &&
       p?.name !== SPECIAL_PAGES_PROPERTY &&
       p?.name !== HEADING_NUMBERS_PROPERTY &&
       p?.name !== CONTENTS_STYLES_PROPERTY &&
@@ -235,22 +259,12 @@ export function generateJRXMLContent(
   const fontValue = serializeTemplateFont(properties.defaultFont);
   if (fontValue) allProperties.push({ name: TEMPLATE_FONT_PROPERTY, value: fontValue });
   allProperties.push({ name: SECTION_LIMITS_PROPERTY, value: serializeSectionLimits(properties.bandLimits) });
-  if (tableStyles.length) {
-    allProperties.push({ name: SAVED_TABLE_STYLES_PROPERTY, value: JSON.stringify(tableStyles) });
-  }
   const specialPagesValue = serializeSpecialPages(properties);
   if (specialPagesValue) allProperties.push({ name: SPECIAL_PAGES_PROPERTY, value: specialPagesValue });
   const headingNumbersValue = serializeHeadingNumbers(properties);
   if (headingNumbersValue) allProperties.push({ name: HEADING_NUMBERS_PROPERTY, value: headingNumbersValue });
   const contentsStylesValue = serializeContentsStyles(properties.contentsStyles);
   if (contentsStylesValue) allProperties.push({ name: CONTENTS_STYLES_PROPERTY, value: contentsStylesValue });
-  // The template's project: only its id (its name always comes from the projects API)
-  if (properties.projects?.length) {
-    allProperties.push({
-      name: REPORT_PROJECTS_PROPERTY,
-      value: JSON.stringify(properties.projects.map(({ id }) => ({ id }))),
-    });
-  }
   if (allProperties.length > 0) {
     jrxml += "<!-- Report properties -->";
     allProperties.forEach((prop) => {
@@ -346,18 +360,17 @@ export function generateJRXMLContent(
       }
     });
   }
-  // The template's project's details its linked texts show: one String
-  // parameter each, its default the value last read (utils/projectValue.ts)
-  for (const param of projectParameters(bands)) {
-    if (parameters.some((p) => p.name === param.name)) continue;
-    jrxml += `<parameter name="${xmlAttr(param.name)}" class="java.lang.String">`;
-    jrxml += `<defaultValueExpression>${cdata(param.value === null ? "null" : javaString(param.value))}</defaultValueExpression>`;
-    jrxml += "</parameter>";
-  }
-
   // Add the main report's query statement
   if (properties.query && properties.query.text) {
     jrxml += `<queryString language="${xmlAttr(properties.query.language || "sql")}">${cdata(properties.query.text)}</queryString>`;
+  }
+
+  // The project attributes the linked details read (utils/projectValue.ts):
+  // filled by the template's Jmix report from the project it runs for; no value here
+  for (const source of projectSources) {
+    jrxml += `<field name="${xmlAttr(source.path)}" class="java.lang.Object">`;
+    jrxml += `<property name="${PROJECT_FIELD_PROPERTY}" value="${xmlAttr(source.kind)}"/>`;
+    jrxml += "</field>";
   }
 
   // Add field definitions
@@ -430,6 +443,11 @@ export function generateJRXMLContent(
       }
     });
   }
+
+  // Only the project row: Jmix's Jasper formatter gives the main dataset every
+  // band's rows (the project's and every table's), each table reads its own
+  // band with $P{REPORTING}.dataset(...)
+  jrxml += `<filterExpression>${cdata(PROJECT_ROW_FILTER)}</filterExpression>`;
 
   // Add report group definitions
   if (groups.length > 0) {
@@ -1036,7 +1054,7 @@ function generateTextFieldXML(element: any): string {
   // A heading's title: a PDF bookmark (worked out each time, never stored)
   const bookmark = element?.uuid ? bookmarks.get(element.uuid) : undefined;
   if (bookmark) {
-    element = { ...element, bookmarkLevel: bookmark.level, anchorNameExpression: javaString(bookmark.label) };
+    element = { ...element, bookmarkLevel: bookmark.level, anchorNameExpression: bookmark.expression ?? javaString(bookmark.label) };
   }
   let xml = `<textField`;
 

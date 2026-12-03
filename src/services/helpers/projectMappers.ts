@@ -3,8 +3,8 @@
 // the requests are in services/reportDataService.ts.
 
 import i18n, { LOCALE_TAGS, type AppLocale } from "@/i18n";
-import { MANAGER_FIELDS } from "@/constants/reportDataConstants";
-import type { ProjectDetails, ProjectField, ProjectLocation, ProjectSummary, ProjectTable, ProjectRecord } from "@/types/dataSource";
+import { HIDDEN_PROJECT_LIST_COLUMNS, HIDDEN_PROJECT_LISTS, MANAGER_FIELDS } from "@/constants/reportDataConstants";
+import type { ProjectDetails, ProjectDetailsInput, ProjectField, ProjectLocation, ProjectSummary, ProjectTable, ProjectRecord } from "@/types/dataSource";
 
 const t = i18n.global.t;
 const te = i18n.global.te;
@@ -13,9 +13,9 @@ const te = i18n.global.te;
 // and in tables' and charts' binding.projectId): its UUID, project.id
 export const projectKey = (project: ProjectRecord): string => project.id;
 
-export const toProjectSummary = (project: ProjectRecord): ProjectSummary => ({
-  id: projectKey(project),
-  name: project.projectTitle || project.projectId || projectKey(project),
+export const toProjectSummary = (project: ProjectDetailsInput): ProjectSummary => ({
+  id: project.id,
+  name: project.projectTitle || project.projectId || project.id,
   code: project.projectId || "",
 });
 
@@ -68,7 +68,7 @@ function formatProjectDate(value: string | null | undefined): string | null {
   return date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-function toProjectLocation(project: ProjectRecord): ProjectLocation | null {
+function toProjectLocation(project: ProjectDetailsInput): ProjectLocation | null {
   const location: ProjectLocation = {
     country: textOrNull(project.country),
     state: textOrNull(project.state),
@@ -92,9 +92,31 @@ function formatAmount(value: number | null | undefined): string {
   return value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// The project's lists Report Data offers: less the lists and the columns
+// hidden for now (HIDDEN_PROJECT_LISTS, HIDDEN_PROJECT_LIST_COLUMNS). The
+// project's details keep every list, so a list table already in a template
+// keeps its rows
+export function toOfferedProjectLists(tables: ProjectTable[]): ProjectTable[] {
+  return tables
+    .filter((table) => !HIDDEN_PROJECT_LISTS.includes(table.key))
+    .map((table) => {
+      const hidden = HIDDEN_PROJECT_LIST_COLUMNS[table.key] ?? [];
+      const keys = table.keys ?? [];
+      if (!hidden.length || !keys.length) return table;
+      const kept = keys.map((key, index) => (hidden.includes(key) ? -1 : index)).filter((index) => index >= 0);
+      return {
+        ...table,
+        columns: kept.map((index) => table.columns[index] ?? ""),
+        keys: kept.map((index) => keys[index] ?? ""),
+        shares: kept.map((index) => table.shares[index] ?? 1),
+        rows: table.rows.map((row) => kept.map((index) => row[index] ?? "")),
+      };
+    });
+}
+
 // The project's lists as tables (headings in the app's language): its manager
 // (one row), team, companies and contracts
-function toProjectLists(project: ProjectRecord): ProjectTable[] {
+function toProjectLists(project: ProjectDetailsInput): ProjectTable[] {
   const col = (key: string) => t(`reportData.columns.${key}`);
   const manager = project.projectManager;
   return [
@@ -167,7 +189,7 @@ const isDynamicAttribute = (key: string): key is `+${string}` => key.startsWith(
 // The project's user-defined fields (dynamic attributes): each by its name and
 // value from dynamicAttr ({ name, code, value }); a project without it gives
 // its "+<tenant>_<id>" keys, then named by their value only
-function toMoreDetails(project: ProjectRecord): { fields: ProjectField[]; values: Record<string, string> } {
+function toMoreDetails(project: ProjectDetailsInput): { fields: ProjectField[]; values: Record<string, string> } {
   const fields: ProjectField[] = [];
   const values: Record<string, string> = {};
   const add = (key: string, label: string, value: unknown) => {
@@ -189,7 +211,7 @@ function toMoreDetails(project: ProjectRecord): { fields: ProjectField[]; values
 
 // A project's details for Report Data, under the key it is known by. Labels
 // are built on each call, so they follow the app's language
-export function toProjectDetails(project: ProjectRecord, key = projectKey(project)): ProjectDetails {
+export function toProjectDetails(project: ProjectDetailsInput, key = project.id): ProjectDetails {
   const values: Record<string, string | null> = {
     name: textOrNull(project.projectTitle),
     code: textOrNull(project.projectId),

@@ -79,7 +79,7 @@ POST /rest/reports/run/code/{reportCode} ─→ ReportRunner → each band's Gro
   `JasperFormatter` fills with `JRBandDataDataSource(rootBand)` as the main
   data source (every band row, depth first, is one record, so the designer's
   pages, written as Detail bands, would print once per row) and passes only
-  `$P{REPORTING}` (no input parameters, so `$P{cdp_project_*}` stays empty).
+  `$P{REPORTING}` (no input parameters). Linked project details don't need parameters: they are main-dataset fields named after their `cdp_Project` path (`$F{projectTitle}`, `$F{+BANK_NAME}`), filled by the region band's `EntityMap` row.
   A template with `custom=true`, `customDefinedBy=CLASS` (100) and
   `customDefinition` = a class implementing
   `CustomReport.createReport(report, rootBand, params)` receives the whole
@@ -106,7 +106,7 @@ the request goes inside the Groovy text instead.)
 
 | Band name | `kind` | One per | Rows | Fills in the JRXML (`fills`) |
 |---|---|---|---|---|
-| `project` | `projectValues` | template, when a detail is linked | 1 | the String parameters `cdp_project_*`, `cdp_location_*`, `cdp_udf_*` |
+| `project` | `projectValues` | template, when a detail is linked | 1 | the main-dataset fields marked `com.cdp.projectField` (named after their cdp_Project path) |
 | the table's `datasetName` (`table_xxxxxx`) | `entityRows` | data table | N (≤ `maxRows`, 5,000) | that table's `<subDataset>` |
 | the table's `datasetName` | `projectList` | list table (manager, team, companies, contracts) | N | that table's `<subDataset>` |
 | `chart_<uuid, - → _>` | `aggregate` | chart (set up) | 1 (the answers) | the chart `<image>` (`chartSvg`) |
@@ -174,11 +174,11 @@ template's real one):
   ],
   "bands": [
     { "name": "project", "kind": "projectValues", "label": "Project details",
-      "fills": { "parameters": ["cdp_project_name", "cdp_project_status"] },
+      "fills": { "fields": ["projectTitle", "status"] },
       "source": { "entity": "cdp_Project", "id": "{{projectId}}", "fetchPlan": "project-details-fp", "dynamicAttributes": true },
       "fields": [
-        { "name": "cdp_project_name", "path": "projectTitle" },
-        { "name": "cdp_project_status", "path": "status", "format": "label", "labels": { "ACTIVE": "Active", "ON_HOLD": "On hold" } } ] },
+        { "name": "projectTitle", "path": "projectTitle" },
+        { "name": "status", "path": "status", "format": "label", "labels": { "ACTIVE": "Active", "ON_HOLD": "On hold" } } ] },
     { "name": "table_3f9a1c", "kind": "entityRows", "label": "Table 1 · Procurement Register",
       "fills": { "subDataset": "table_3f9a1c" },
       "source": { "entity": "cdp_ProcurementRegister", "projectProperty": "project.id", "fetchPlan": "procurementRegister-list-fp", "dynamicAttributes": true },
@@ -287,11 +287,11 @@ whenever the chart or table code changes. It defines one global,
 
 | Function | Arguments | Returns |
 |---|---|---|
-| `ENGINE_VERSION` | – | number (now `11`: `tableQuery` returns `"null"` for a project list table (`"list"`: manager, team, companies or contracts; its rows are the project record's own list, not a backend table); `10`: choice values get the CDP dashboards' colours (`choices[].color`) and date buckets read "Apr 1, 2024", as the CDP app; `9`: every category is shown (no "largest N" / "Other", as the CDP app); `8`: every date on the axis is labelled (slanted when needed) and split lines / bars keep the backend's order, as the CDP app; `7`: charts are drawn like the CDP app's: one colour per series, smooth lines, the description (`note`) under the title; `6`: a chart may carry `colors` (a colour of its own per value) and a `note` printed under it; `5`: a chart grouping may carry `choices` and `yesNo`, so its categories print "Pending" / "Yes" and choice fields keep their own order on bar, line and area charts; `4`: a date range's end was briefly sent as `<` the next day, back to `<=` in 5; `3`: no row limit, columns may be `linked`; `2`: filters may be `contains` or `equals`), bumped when a function's arguments or results change |
+| `ENGINE_VERSION` | – | number (now `14`: `tableQuery` takes the run's project as a third argument, as a template stores no project; `11`: `tableQuery` returns `"null"` for a project list table (`"list"`: manager, team, companies or contracts; its rows are the project record's own list, not a backend table); `10`: choice values get the CDP dashboards' colours (`choices[].color`) and date buckets read "Apr 1, 2024", as the CDP app; `9`: every category is shown (no "largest N" / "Other", as the CDP app); `8`: every date on the axis is labelled (slanted when needed) and split lines / bars keep the backend's order, as the CDP app; `7`: charts are drawn like the CDP app's: one colour per series, smooth lines, the description (`note`) under the title; `6`: a chart may carry `colors` (a colour of its own per value) and a `note` printed under it; `5`: a chart grouping may carry `choices` and `yesNo`, so its categories print "Pending" / "Yes" and choice fields keep their own order on bar, line and area charts; `4`: a date range's end was briefly sent as `<` the next day, back to `<=` in 5; `3`: no row limit, columns may be `linked`; `2`: filters may be `contains` or `equals`), bumped when a function's arguments or results change |
 | `LOCALES` | – | languages charts can print in: `["en", "ms"]` |
 | `chartRequests(bindingJson, todayIso)` | chart setup JSON; run date `"2026-11-15"` | JSON array of `AggregateRequest`s; `"[]"` when the chart isn't set up (it prints nothing) |
 | `chartSvg(bindingJson, resultsJson, width, height, locale, fontName?)` | setup; JSON array of the `AggregateResult`s, **in the same order as the requests**; the image's width and height from `<reportElement>`; `"en"` / `"ms"`; font (default Noto Sans SC) | SVG text; `""` when the chart isn't set up |
-| `tableQuery(bindingJson, todayIso)` | table setup JSON; run date | JSON `{ projectId, sourceId, datasetName, query }`, or `"null"` when the table has no data set up |
+| `tableQuery(bindingJson, todayIso, projectId)` | table setup JSON; run date; the project the report runs for | JSON `{ projectId, sourceId, datasetName, query }`, or `"null"` when the table has no data set up or no project is given |
 
 All arguments and results are strings or numbers. The engine uses no browser
 features, no network and no Java access: Java makes every HTTP call.
@@ -366,7 +366,7 @@ band. Each `<jr:table>` whose `datasetRun subDataset` names a band gets
 dataset run's `dataSourceExpression` (instead of the static
 `SUB_DATASOURCES` map). The `project` band's single row
 (`rootBand.findBandRecursively("project").getData()`) gives the fill's
-`cdp_*` parameters.
+project fields.
 
 ## 5. Fallback
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="pdf-designer" :class="{ 'is-read-only': readOnlyTemplate }">
+  <div class="pdf-designer" :class="{ 'is-read-only': readOnlyTemplate, 'is-template-busy': templateBusy }">
     <!-- Header: as the window narrows, labels turn into icons, then the less
          used tools move into the More menu (headerTier) -->
     <div ref="headerRef" class="designer-header" :class="`tier-${headerTier}`">
@@ -29,7 +29,7 @@
             undoRedo: headerTier >= 5,
             edit: headerTier >= 4,
             view: true,
-            download: SHOW_DEVELOPER_TOOLS && headerTier >= 4,
+            download: SHOW_DOWNLOAD_JRXML && SHOW_DEVELOPER_TOOLS && headerTier >= 4,
           }"
           :zoom-level="zoomLevel"
           :paper-width="reportProperties.pageWidth"
@@ -53,11 +53,17 @@
         <div class="document-title-wrap">
           <!-- As wide as the name (Google Docs style): a hidden copy of it
                sizes the field, which gives way first when the header is full -->
-          <div class="document-title-field" :data-value="headerFileName || t('editorHeader.untitledReport')">
+          <!-- While the template is read or made on the server: a pulsing bar,
+               like the project picker's, instead of a name to edit -->
+          <div v-if="templateBusy" class="document-title-loading" role="status">
+            <SkeletonBlock width="150px" height="12px" />
+            <span class="sr-only">{{ t("editorHeader.loadingTemplate") }}</span>
+          </div>
+          <div v-else class="document-title-field" :data-value="headerFileName || t('editorHeader.untitledReport')">
             <input
               v-model="headerFileName"
               class="document-title-input"
-              :readonly="readOnlyTemplate"
+              :readonly="editLocked"
               @input="limitHeaderTitle"
               data-hint="reportName"
               size="1"
@@ -100,15 +106,6 @@
           </div>
         </div>
 
-        <!-- 3. The report's projects (their details and tables are in Report Data) -->
-        <HeaderProjectPicker
-          class="header-project-picker"
-          :inert="readOnlyTemplate"
-          :projects="reportProjects"
-          :compact="headerTier >= 2"
-          @update-projects="setReportProjects"
-        />
-
         <span v-if="SHOW_DEVELOPER_TOOLS && headerTier < 3" class="toolbar-divider"></span>
 
         <!-- 4. File Manager (developers only: New / Open, a .jrxml from the computer) -->
@@ -124,7 +121,7 @@
         <!-- 5. Undo / Redo -->
         <template v-if="headerTier < 5">
           <span class="toolbar-divider"></span>
-          <div class="header-undo-redo" :inert="readOnlyTemplate">
+          <div class="header-undo-redo" :inert="editLocked">
             <n-button
               data-hint="undo"
               @click="undo"
@@ -151,7 +148,7 @@
         <!-- 6. Delete, Copy, Paste, Add Page -->
         <template v-if="headerTier < 4">
           <span class="toolbar-divider"></span>
-          <div class="header-toolbar-ops" :inert="readOnlyTemplate">
+          <div class="header-toolbar-ops" :inert="editLocked">
             <AddPageMenu
               data-help="add-page"
               data-hint="addPage"
@@ -219,7 +216,7 @@
 
         <!-- 11. Download JRXML (developers only) / Preview PDF -->
         <button
-          v-if="SHOW_DEVELOPER_TOOLS && headerTier < 4"
+          v-if="SHOW_DOWNLOAD_JRXML && SHOW_DEVELOPER_TOOLS && headerTier < 4"
           type="button"
           class="header-btn header-btn-secondary"
           data-hint="download"
@@ -290,9 +287,8 @@
         <template #default="{ toggleCollapse }">
         <ElementLibrary
           class="read-only-lockable"
-          :inert="readOnlyTemplate"
+          :inert="editLocked"
           :elements="elements"
-          :projects="reportProjects"
           @drag-start="handleDragStart"
           @add-element="handleElementDoubleClick"
           @insert-page-number="addPageNumber"
@@ -509,7 +505,7 @@
         <Transition name="right-panel-fade">
         <div v-show="rightPanelTab === 'properties'">
           <!-- A default template: its settings shown, nothing can be changed -->
-          <fieldset class="read-only-fieldset" :disabled="readOnlyTemplate">
+          <fieldset class="read-only-fieldset" :disabled="editLocked">
           <ElementProperties
             @update:bands="bands = $event"
             @delete-element="deleteElement"
@@ -529,6 +525,7 @@
             @table-content="setTableContent"
             @fill-contents-list="fillContentsList"
             @configure-chart="openChartConfigForSelection"
+            @page-setup-change="handlePageSetupChange"
           />
           </fieldset>
         </div>
@@ -537,7 +534,7 @@
 
         <!-- AI Assistant panel -->
         <Transition name="right-panel-fade">
-        <div v-if="SHOW_AI_ASSISTANT" v-show="rightPanelTab === 'ai'" class="ai-panel-container read-only-lockable" :inert="readOnlyTemplate">
+        <div v-if="SHOW_AI_ASSISTANT" v-show="rightPanelTab === 'ai'" class="ai-panel-container read-only-lockable" :inert="editLocked">
           <AIChatPanel
             :visible="rightPanelTab === 'ai'"
             :initial-height="aiChatPanelHeight"
@@ -560,7 +557,6 @@
       :initial-height="bottomPanelHeight"
       @update:visible="showBottomPanel = $event"
       @size-change="handleBottomPanelSizeChange"
-      @page-setup-change="handlePageSetupChange"
       @update:jrxml-content="jrxmlContent = $event"
       @copy-jrxml="copyJRXML"
       @save-jrxml="saveJRXML"
@@ -619,10 +615,14 @@
       @cancel="settleConfirm(false)"
     />
 
+    <!-- Preview PDF first asks which project the report is for -->
+    <ChooseProjectModal v-model:visible="showProjectQuestion" @confirm="showPreviewWindow" />
+
     <!-- PDF preview modal -->
     <PdfPreviewModal
       :visible="showPdfPreview"
       :prepare="prepareReportForPreview"
+      :saves-first="!readOnlyTemplate"
       :bands="bands"
       @update:visible="showPdfPreview = $event"
       @edit-table="openTableConfigByUuid"
@@ -634,8 +634,6 @@
       v-model:visible="tableConfig.visible"
       :table="tableConfigTable"
       :table-width="tableConfigWidth"
-      :projects="reportProjects"
-      :initial-project-id="tableConfig.projectId"
       :initial-source-id="tableConfig.sourceId"
       :initial-column-key="tableConfig.columnKey"
       :existing-table-names="usedTableNames(bands)"
@@ -658,8 +656,6 @@
       v-model:visible="chartConfig.visible"
       :binding="chartConfigElement?.binding"
       :chart-size="{ width: chartConfigElement?.width ?? 320, height: chartConfigElement?.height ?? 200 }"
-      :projects="reportProjects"
-      :initial-project-id="chartConfig.projectId"
       :initial-source-id="chartConfig.sourceId"
       :initial-column-key="chartConfig.columnKey"
       @apply="applyChartConfig"
@@ -769,7 +765,13 @@
 
 <script setup lang="ts">
 import AddPageMenu from "./designer/AddPageMenu.vue";
-import { SHOW_AI_ASSISTANT, SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
+import {
+  SHOW_AI_ASSISTANT,
+  SHOW_CHARTS,
+  SHOW_DEVELOPER_TOOLS,
+  SHOW_DOWNLOAD_JRXML,
+  SHOW_IMAGE_ELEMENT,
+} from "@/config/appEnvironment";
 import ResizablePanel from "./panels/ResizablePanel.vue";
 import DesignerCanvas from "./designer/DesignerCanvas.vue";
 import HelpMenu from "./help/HelpMenu.vue";
@@ -779,6 +781,7 @@ import HelpDockTab from "./help/HelpDockTab.vue";
 import FieldManagementModal from "./modals/FieldManagementModal.vue";
 import PdfPreviewModal from "./modals/PdfPreviewModal.vue";
 import ConfirmModal from "./modals/ConfirmModal.vue";
+import ChooseProjectModal from "./modals/ChooseProjectModal.vue";
 import FillContentsModal, { type FillMode } from "./modals/FillContentsModal.vue";
 import TableConfigModal from "./modals/TableConfigModal.vue";
 import ChartConfigModal from "./modals/ChartConfigModal.vue";
@@ -797,7 +800,6 @@ import ZoomControls from "./designer/controls/ZoomControls.vue";
 import ElementProperties from "./designer/properties/ElementProperties.vue";
 import AccountMenu from "./common/AccountMenu.vue";
 import SnapMenu from "./designer/SnapMenu.vue";
-import HeaderProjectPicker from "./designer/HeaderProjectPicker.vue";
 import HeaderMoreMenu from "./designer/HeaderMoreMenu.vue";
 import MultiSelectToolbar from "./designer/MultiSelectToolbar.vue";
 import AlignmentGuides from "./designer/AlignmentGuides.vue";
@@ -835,6 +837,7 @@ import type {
   DesignElement,
   DraggingInfo,
   FrameElement,
+  PageGeometry,
   ReportField,
   ReportParameter,
   ReportVariable,
@@ -847,7 +850,6 @@ import type {
   DataColumn,
   DataRow,
   ProjectField,
-  ReportProject,
   ReportSourceRef,
   SavedTableStyle,
   TableDataBinding,
@@ -856,19 +858,15 @@ import type {
 import {
   applyProjectValue,
   canTakeProjectField,
-  projectValueProblem,
-  countProjectUsage,
-  moveReportToProject,
+  isHeadingNumberPart,
   projectFieldSize,
 } from "@/utils/projectFields";
 import { buildProjectListTable } from "@/utils/projectTables";
-import { prefetchProjects, projectQuery } from "@/queries/projectQueries";
 import { fetchDefaultTemplate, fetchNewestCopyId, useCopyTemplate } from "@/queries/reportCatalogQueries";
 import { ApiError } from "@/services/apiClient";
 import { reportServerErrorText } from "@/services/helpers/reportCatalogMappers";
 import SkeletonBlock from "@/components/common/SkeletonBlock.vue";
 import { isProjectListSource } from "@/queries/dataSourceQueries";
-import { useQueries } from "@tanstack/vue-query";
 import { loadReportDefaults } from "@/utils/reportDefaults";
 import {
   endDataSourceDrag,
@@ -910,13 +908,14 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useServerTemplateSave } from "@/composables/useServerTemplateSave";
 import { storeToRefs } from "pinia";
+import { useChosenProjectStore } from "@/stores/chosenProject";
 import { useReportStore } from "@/stores/report";
 import { useSelectionStore } from "@/stores/selection";
 import { useEditorStore } from "@/stores/editor";
 import { useFilesStore } from "@/stores/files";
 import { useHelpStore } from "@/stores/help";
 import { useUserSettingsStore } from "@/stores/userSettings";
-import { fitContentToPage, scaleElementsToArea } from "@/utils/pageFit";
+import { adaptContentToPage, fitContentToPage, scaleElementsToArea } from "@/utils/pageFit";
 import { cleanLegacyAutoDateElement } from "@/utils/autoDate";
 import { headingNumberText, headingNumbering, listChain, sectionHeadings, syncFollowingLists } from "@/utils/headingSync";
 import { planBandFit, type BandFitPlan } from "@/utils/bandFit";
@@ -948,7 +947,10 @@ import {
   UI_CONSTANTS,
   TEMPLATE_NAME_MAX_LENGTH,
   getEffectiveDefaultBandConfig,
+  WORKING_COPY_WRITE_DELAY_MS,
 } from "../constants/constants";
+import { clearWorkingCopy, markWorkingCopySaved, readWorkingCopy, writeWorkingCopy } from "@/utils/workingCopy";
+import type { TemplateWorkingCopy } from "@/types/template";
 
 // Import newly created utility functions and constants
 import { getBandDisplayName } from "../utils/bandUtils";
@@ -964,6 +966,7 @@ import {
 import { getOutOfBoundsElements } from "../utils/elementBoundsValidator";
 import {
   calculateTextElementHeight,
+  containsPicture,
   getImageShape,
   measureTextElementWidth,
   refreshUuids,
@@ -997,6 +1000,7 @@ import {
   minContentsListWidth,
   minContentsRowHeight,
   rowsThatFit,
+  sectionHeadingParts,
   SECTION_HEADING_PROPERTY,
   shownCount,
   SUB_HEADING_PROPERTY,
@@ -1064,7 +1068,7 @@ import {
 import { buildDateElement, DATE_ELEMENT_TYPE, isDateElement } from "../utils/dateElement";
 import { isProjectValue } from "../utils/projectValue";
 import { canvasShowsHtml, formatCanvasText } from "../utils/canvasText";
-import { ensureTemplateProject, runTemplatePdf } from "../utils/reportRun";
+import { runTemplatePdf } from "../utils/reportRun";
 import type { TemplatePdfRun } from "@/types/reportCatalog";
 import {
   buildLocationElement,
@@ -1101,6 +1105,8 @@ const reportStore = useReportStore();
 const selectionStore = useSelectionStore();
 const editorStore = useEditorStore();
 const filesStore = useFilesStore();
+// The project chosen in the Preview window this session (a template has none)
+const chosenProject = useChosenProjectStore();
 const helpStore = useHelpStore();
 reportStore.reset();
 selectionStore.reset();
@@ -1133,10 +1139,13 @@ const mcpContext = computed<MCPContext>(() => ({
   selectElement,
   undo: () => undo(),
   redo: () => redo(),
-  onPageSetupChange: () => handlePageSetupChange(),
-  // check_pdf: the same as Preview PDF (saved, then run on the report server)
+  onPageSetupChange: (before) => handlePageSetupChange(before),
+  // check_pdf: the same as Preview PDF (saved, then run on the report server
+  // for the project chosen in the Preview window this session)
   buildPdf: async () => {
-    return runTemplatePdf(await prepareReportForPreview());
+    const projectId = chosenProject.project?.id;
+    if (!projectId) throw new Error(t("pdfPreview.errors.noProject"));
+    return runTemplatePdf({ ...(await prepareReportForPreview()), projectId });
   },
   pageTool: (request) => runPageTool(request),
 }));
@@ -1228,6 +1237,10 @@ const viewingDefaultTemplate = computed(() => {
 // right-click, drops) and the report store puts back anything that slips through
 const readOnlyTemplate = computed(() => viewingDefaultTemplate.value);
 watch(readOnlyTemplate, (locked) => (reportStore.readOnly = locked), { immediate: true });
+// While the template is being read or made on the server nothing can be
+// changed yet (header name, panels, tools are faded and take no clicks)
+const templateBusy = computed(() => openingDefaultTemplate.value || creatingTemplate.value);
+const editLocked = computed(() => readOnlyTemplate.value || templateBusy.value);
 let blockedToastAt = 0;
 watch(
   () => reportStore.blockedChanges,
@@ -1268,8 +1281,44 @@ const serverSave = useServerTemplateSave({
       openedTemplateName = saved.name;
       savedTemplateId = saved.id;
     }
+    // The browser's working copy of it is now on the server too
+    writeWorkingCopyNow();
+    markWorkingCopySaved(saved.id, saved.jrxml, saved.name);
   },
 });
+
+// ---- The open template's working copy in this browser (utils/workingCopy.ts)
+// Every change is kept here too (model, undo / redo steps, JRXML, name), so a
+// refresh or a closed tab loses nothing while the server's edit request is on
+// its way or failed. One template only: opening another one drops it.
+let workingCopyTimer: ReturnType<typeof setTimeout> | null = null;
+// The last write held the current changes (closing then needn't ask)
+let workingCopyHoldsChanges = false;
+function writeWorkingCopyNow(): void {
+  if (workingCopyTimer) clearTimeout(workingCopyTimer);
+  workingCopyTimer = null;
+  const id = currentFileId.value;
+  // Only the tenant's own server templates that were changed (a default is read only)
+  if (isLoadingFile.value || templateBusy.value || !isServerTemplateId(id) || readOnlyTemplate.value) return;
+  if (!changedSinceOpen(id)) return;
+  const name = currentFileName.value.trim() || openedTemplateName;
+  const jrxml = reportStore.jrxmlContent;
+  const before = readWorkingCopy();
+  // Still what the server has (the same JRXML and name as a copy it confirmed)
+  const serverHas = !!before && before.templateId === id && before.serverHas && before.jrxml === jrxml && before.name === name;
+  workingCopyHoldsChanges = writeWorkingCopy({
+    templateId: id,
+    name,
+    jrxml,
+    serverHas,
+    updatedAt: Date.now(),
+    state: reportStore.workingState(),
+  });
+}
+function scheduleWorkingCopy(): void {
+  if (workingCopyTimer) clearTimeout(workingCopyTimer);
+  workingCopyTimer = setTimeout(writeWorkingCopyNow, WORKING_COPY_WRITE_DELAY_MS);
+}
 
 // Every label the save badge can show (it keeps the widest one's room)
 const saveStatusLabels = computed(() => [t("editorHeader.saving"), t("editorHeader.saved"), t("editorHeader.saveFailed")]);
@@ -1290,7 +1339,9 @@ function flushAutoSave(): void {
 // server doesn't have the changes yet (they exist nowhere else)
 function handleBeforeUnload(event: BeforeUnloadEvent) {
   flushAutoSave();
-  if (serverSave.hasUnsaved()) {
+  writeWorkingCopyNow();
+  // Kept in this browser: they come back when the template is opened again
+  if (serverSave.hasUnsaved() && !workingCopyHoldsChanges) {
     event.preventDefault();
     event.returnValue = "";
   }
@@ -1298,15 +1349,19 @@ function handleBeforeUnload(event: BeforeUnloadEvent) {
 
 // The tab hidden (switched away, minimised, closed on a phone): saved at once
 function handleVisibilityChange() {
-  if (document.visibilityState === "hidden") flushAutoSave();
+  if (document.visibilityState !== "hidden") return;
+  flushAutoSave();
+  writeWorkingCopyNow();
 }
 
 // A change: saved on the server once the changes pause (`immediate`: at
-// once, e.g. a rename)
-function scheduleAutoSave(immediate = false) {
+// once, e.g. a rename). `quiet`: a write the designer made by itself (no
+// "Saving…" in the header)
+function scheduleAutoSave(immediate = false, quiet = false) {
   if (isLoadingFile.value) return;
+  scheduleWorkingCopy();
   if (immediate) void serverSave.flush();
-  else serverSave.schedule();
+  else serverSave.schedule(quiet);
 }
 
 // Ctrl+S and the save badge after a failure: saved on the server now
@@ -1608,9 +1663,12 @@ const designContext = (sheet: boolean): FrameTemplateContext =>
 const chooserDesigns = computed(() => {
   if (!designChooser.visible) return [];
   const ctx = designContext(designChooser.kind === "cover" && designChooser.sheet);
-  return designChooser.kind === "cover"
-    ? COVER_DESIGN_TYPES.map((id) => ({ id, elements: buildCoverDesign(id, ctx) }))
-    : CONTENTS_DESIGN_TYPES.map((id) => ({ id, elements: buildContentsDesign(id, ctx) }));
+  const designs =
+    designChooser.kind === "cover"
+      ? COVER_DESIGN_TYPES.map((id) => ({ id, elements: buildCoverDesign(id, ctx) }))
+      : CONTENTS_DESIGN_TYPES.map((id) => ({ id, elements: buildContentsDesign(id, ctx) }));
+  // Designs with a picture (a photo or logo spot) hidden while pictures are
+  return SHOW_IMAGE_ELEMENT ? designs : designs.filter((design) => !containsPicture(design.elements));
 });
 
 const designElements = (id: string, sheet: boolean): DesignElement[] => {
@@ -2076,31 +2134,6 @@ watch(locale, () => nextTick(fitHeader));
 // A longer name can need a more compact header (a shorter one, a roomier one)
 watch(headerFileName, () => nextTick(fitHeader));
 
-// Projects chosen in the header (kept with the report properties,
-// so undo and saving cover them)
-const reportProjects = computed<ReportProject[]>(() => reportProperties.value?.projects ?? []);
-
-// The template's project. A new one is the whole template's: its tables,
-// lists and charts read it from now on, and its linked details and places
-// follow it (one undo step). One project per template for now.
-const setReportProjects = (projects: ReportProject[]) => {
-  // Cleared while tables or charts read it: they would have nothing to show
-  const current = reportProjects.value[0];
-  if (!projects.length && current) {
-    const usage = countProjectUsage(bands.value, current.id);
-    if (usage > 0) {
-      notification.warning(t("reportData.projectInUse", { project: current.name, count: usage }));
-      return;
-    }
-  }
-  saveStateToHistory();
-  reportProperties.value = { ...reportProperties.value, projects };
-  const project = projects[0];
-  if (project && moveReportToProject(bands.value, project) > 0) {
-    notification.info(t("reportData.projectSwitched", { project: project.name }));
-  }
-  updateJRXML();
-};
 
 
 
@@ -3041,7 +3074,7 @@ const addChartFromSource = (source: ReportSourceRef) => {
   const placed = selectedElement.value;
   if (!placed || placed === before) return;
   const location = { bandIndex: placed.bandIndex, elementIndex: placed.elementIndex, parentFrameIndex: placed.parentFrameIndex };
-  if (chartAt(location)) openChartConfig(location, { projectId: source.projectId, sourceId: source.sourceId });
+  if (chartAt(location)) openChartConfig(location, { sourceId: source.sourceId });
 };
 
 // Table tile, kind picked. "Type my own": a typed table in the last clicked band,
@@ -3132,11 +3165,47 @@ const addBarcode = (barcodeType: BarcodeType) => {
   updateJRXML();
 };
 
-// After the paper size or margins change (already one undo step): resize the
-// page border to the new printable area and move elements that no longer fit
-const handlePageSetupChange = () => {
+// A page's size and margins, as they are now (kept before a change)
+const pageGeometryOf = (p: PageGeometry): PageGeometry => ({
+  pageWidth: p.pageWidth,
+  pageHeight: p.pageHeight,
+  leftMargin: p.leftMargin,
+  rightMargin: p.rightMargin,
+  topMargin: p.topMargin,
+  bottomMargin: p.bottomMargin,
+});
+
+// The printable area of a page size and margins
+const printableAreaOf = (p: PageGeometry) => ({
+  width: p.pageWidth - (p.leftMargin || 0) - (p.rightMargin || 0),
+  height: p.pageHeight - (p.topMargin || 0) - (p.bottomMargin || 0),
+});
+
+// After the paper size, orientation or margins change (already one undo
+// step). With the page as it was (`before`), the content follows the page
+// (adaptContentToPage: scaled with the printable width, gaps kept, a cover /
+// contents page scaled as a whole); then the page border takes the new
+// printable area and anything still not fitting is moved in. What reaches
+// past a normal page's bottom carries on to a new page (sectionFit, with
+// its own message)
+const handlePageSetupChange = (before?: PageGeometry) => {
   ensureBandsFitPage();
   const ctx = getFrameTemplateContext();
+  const now = reportProperties.value;
+  let adapted = 0;
+  if (before) {
+    const was = { ...now, ...before };
+    adapted = adaptContentToPage(
+      bands.value,
+      (band, pageIndex) => {
+        const from = band.type === BAND_TYPE_CONSTANTS.DETAIL ? specialPageArea(was, pageIndex) : null;
+        const to = band.type === BAND_TYPE_CONSTANTS.DETAIL ? specialPageArea(now, pageIndex) : null;
+        if (from && to) return { from, to, special: true };
+        return { from: printableAreaOf(was), to: printableAreaOf(now), special: false };
+      },
+      textHeightAt,
+    );
+  }
   const { borderResized, moved } = fitContentToPage(
     bands.value,
     { width: ctx.availableWidth, height: ctx.availableHeight },
@@ -3144,7 +3213,7 @@ const handlePageSetupChange = () => {
   );
   const messages = [
     borderResized ? t("canvas.pageBorderResized") : "",
-    moved > 0 ? t("canvas.elementsMovedToFit", moved) : "",
+    adapted > 0 ? t("canvas.contentFollowedPage") : moved > 0 ? t("canvas.elementsMovedToFit", moved) : "",
   ].filter(Boolean);
   if (messages.length) notification.info(messages.join(" "));
   updateJRXML();
@@ -3254,11 +3323,6 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
     endDataSourceDrag();
     highlightedBandIndex.value = null;
     dropTargetBlocked.value = false;
-    // A detail without a value has nothing to copy
-    if (!dataDrag.value) {
-      notification.info(t("reportData.noValue", { project: dataDrag.projectName, label: dataDrag.field.label }));
-      return;
-    }
     // Onto an existing text or image element: its content becomes the value
     if (fillDroppedProjectValue(event, dataDrag)) return;
     // Elsewhere: a new Text element (or an Image for the logo, a Location for
@@ -3266,7 +3330,6 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
     elementData = dataDrag.field.type === "location" ? { type: LOCATION_ELEMENT_TYPE, place: readPlace(dataDrag.value), fromProject: true } : {
       type: dataDrag.field.type === "image" ? "image" : "textField",
       projectValue: {
-        project: { id: dataDrag.projectId, name: dataDrag.projectName },
         field: dataDrag.field,
         value: dataDrag.value,
       },
@@ -3276,10 +3339,9 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
     highlightedBandIndex.value = null;
     dropTargetBlocked.value = false;
     // A list (manager, team, companies, contracts): a table of the project's
-    // rows (Detail only, like a data table) that follows the template's
-    // project; a list without rows here may have some for another
-    const project = { id: dataDrag.projectId, name: dataDrag.projectName };
-    elementData = { type: "table", projectTable: dataDrag.table, project };
+    // rows (Detail only, like a data table): the sample project's on the
+    // canvas, the run's project's in the PDF
+    elementData = { type: "table", projectTable: dataDrag.table };
   } else if (dataDrag) {
     endDataSourceDrag();
     highlightedBandIndex.value = null;
@@ -3369,7 +3431,7 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
     const baseElement = elementData.place
       ? buildLocation(elementData.place, elementData.fromProject)
       : elementData.projectTable
-      ? buildProjectListTable(elementData.projectTable, dataTableWidth(), elementData.project, {
+      ? buildProjectListTable(elementData.projectTable, dataTableWidth(), {
           datasets: usedDatasetNames(bands.value),
           names: usedTableNames(bands.value),
         })
@@ -3427,28 +3489,23 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
         newElement.height = defaultSize.height;
       }
 
-      // A project detail: its value as the content, sized for what it shows,
-      // centred on the cursor
+      // A project detail, centred on the cursor. It shows its field's name
+      // («Project Name»); the real value is longer or shorter, so a short
+      // detail keeps the usual width (more when the name needs it) and a long
+      // text its width with one line's height (it grows in the PDF)
       if (elementData.projectValue) {
-        const { project, field, value } = elementData.projectValue as {
-          project: ReportProject;
-          field: ProjectField;
-          value: string;
-        };
-        applyProjectValue(newElement, project, field, value);
+        const { field, value } = elementData.projectValue as { field: ProjectField; value: string | null };
+        applyProjectValue(newElement, field, value ?? "");
         const size = projectFieldSize(field);
         newElement.width = Math.min(size.width, Math.round(printableWidth.value));
         newElement.height = size.height;
-        // Already fitted to the words it shows (as Fit to text would), so it
-        // arrives with no Fit badge: a short value gets the width of its words,
-        // a long text keeps its width and gets the height it needs
         if (newElement.type === "textField") {
           const font = reportProperties.value?.defaultFont;
           const measured = { ...(newElement as any), shownText: formatCanvasText(newElement as TextFieldElement) };
           if (field.type !== "longText") {
             // 1px spare so rounding in the browser never wraps the last word
             const natural = measureTextElementWidth(measured, font) + 1;
-            newElement.width = Math.round(Math.min(Math.max(natural, 40), printableWidth.value));
+            newElement.width = Math.round(Math.min(Math.max(natural, size.width), printableWidth.value));
           }
           newElement.height = calculateTextElementHeight({ ...measured, width: newElement.width }, font);
         }
@@ -3716,38 +3773,59 @@ const fillDroppedProjectValue = (
   drag: Extract<DataSourceDragPayload, { kind: "projectField" }>,
 ): boolean => {
   const target = (event.target as HTMLElement)?.closest?.("[data-element-uuid]") as HTMLElement | null;
-  const location = target?.dataset.elementUuid ? findElementByUuid(target.dataset.elementUuid) : null;
-  const element = location ? elementAtLocation(location) : undefined;
+  let location = target?.dataset.elementUuid ? findElementByUuid(target.dataset.elementUuid) : null;
+  let element = location ? elementAtLocation(location) : undefined;
+  // Onto a Heading (its box, not one of its parts): its title takes the detail,
+  // never a new text inside the heading
+  if (location && element?.type === "frame" && hasProperty(element, SECTION_HEADING_PROPERTY)) {
+    const heading = element as FrameElement;
+    const title = sectionHeadingParts(heading).titleParts.find((part) => part.type === "textField");
+    const index = title ? (heading.elements ?? []).indexOf(title) : -1;
+    if (index !== -1 && location.parentFrameIndex === undefined) {
+      location = { bandIndex: location.bandIndex, elementIndex: index, parentFrameIndex: location.elementIndex };
+      element = title;
+    }
+  }
   if (location && element && (isLocationElement(element) || isLocationPart(element))) {
     fillDroppedLocation(location, drag);
     return true;
   }
   // The whole location dropped elsewhere: a new Location there
   if (drag.field.type === "location") return false;
+  // Tables, the Table of Contents and charts don't take a detail: a new text
+  // dropped on top of them would cover their rows
+  if (element && ["table", "customTable", "contentsList", "chart"].includes(element.type)) {
+    notification.warning(
+      t(
+        element.type === "contentsList"
+          ? "reportData.dropNotOnContents"
+          : element.type === "chart"
+            ? "reportData.dropTextOnText"
+            : "reportData.dropNotInTable",
+      ),
+    );
+    return true;
+  }
   if (!location || !element || !["textField", "image", "barcode"].includes(element.type)) return false;
 
-  // A barcode takes a text detail whose value its type can hold
-  if (element.type === "barcode" && drag.field.type !== "image") {
-    const problem = projectValueProblem(element, drag.value ?? "");
-    if (problem) {
-      notification.warning(
-        t("reportData.dropNotForBarcode", {
-          value: drag.value ?? "",
-          type: t(`barcode.types.${element.barcodeType}`),
-          problem: t(`barcode.problems.${problem.key}`, problem.params ?? {}),
-        }),
-      );
-      return true;
-    }
+  // A barcode holds a fixed code its type must accept: a detail has no value
+  // until the report runs (a template has no project), so it is refused
+  if (element.type === "barcode") {
+    notification.warning(t("reportData.dropNotOnBarcode"));
+    return true;
   }
 
-  if (!canTakeProjectField(element, drag.field, drag.value)) {
+  if (!canTakeProjectField(element, drag.field)) {
     notification.warning(
       t(
         drag.field.type === "image"
           ? "reportData.dropImageOnImage"
           : isPagination(element)
             ? "reportData.dropNotOnPageNumber"
+            : isHeadingNumberPart(element)
+            ? "reportData.dropNotOnHeadingNumber"
+            : isWatermark(element)
+            ? "reportData.dropTextOnText"
             : isDateElement(element)
             ? "reportData.dropNotOnDate"
             : "reportData.dropTextOnText",
@@ -3756,7 +3834,7 @@ const fillDroppedProjectValue = (
     return true;
   }
   saveStateToHistory();
-  applyProjectValue(element, { id: drag.projectId, name: drag.projectName }, drag.field, drag.value ?? "");
+  applyProjectValue(element, drag.field, drag.value ?? "");
   selectElement(location.bandIndex, location.elementIndex, false, location.parentFrameIndex);
   updateJRXML();
   return true;
@@ -3870,8 +3948,7 @@ const tableConfig = ref<{
   visible: boolean;
   target: TableLocation | null;
   newAt: { bandIndex: number; y: number; pageIndex?: number } | null;
-  // Project and source dragged onto the table, if it was opened by a drop
-  projectId?: string;
+  // Source dragged onto the table, if it was opened by a drop
   sourceId?: string;
   columnKey?: string;
 }>({ visible: false, target: null, newAt: null });
@@ -3888,7 +3965,6 @@ const openTableConfig = (
   target: TableLocation | null,
   options: {
     newAt?: { bandIndex: number; y: number; pageIndex?: number };
-    projectId?: string;
     sourceId?: string;
     columnKey?: string;
   } = {},
@@ -3904,7 +3980,6 @@ const openTableConfig = (
     visible: true,
     target,
     newAt: options.newAt ?? null,
-    projectId: options.projectId,
     sourceId: options.sourceId,
     columnKey: options.columnKey,
   };
@@ -3987,8 +4062,7 @@ const chartAt = (location: TableLocation | null): ChartElement | null => {
 const chartConfig = ref<{
   visible: boolean;
   target: TableLocation | null;
-  // Project and source dragged onto the chart, if it was opened by a drop
-  projectId?: string;
+  // Source dragged onto the chart, if it was opened by a drop
   sourceId?: string;
   columnKey?: string;
 }>({ visible: false, target: null });
@@ -3997,7 +4071,7 @@ const chartConfigElement = computed(() => chartAt(chartConfig.value.target));
 
 const openChartConfig = (
   target: TableLocation,
-  options: { projectId?: string; sourceId?: string; columnKey?: string } = {},
+  options: { sourceId?: string; columnKey?: string } = {},
 ) => {
   chartConfig.value = { visible: true, target, ...options };
 };
@@ -4030,20 +4104,6 @@ const applyChartConfig = (binding: ChartBinding) => {
 
 // A chart's numbers arrived: its picture in the JRXML is redrawn
 watch(chartDataVersion, () => updateJRXML());
-// The template's project arrived (or changed): its name comes from the API
-// (the JRXML keeps only its id), and its linked details, lists and place show
-// its values (written with the JRXML, no undo step of its own)
-const templateProjectQueries = useQueries({
-  queries: computed(() => reportProjects.value.slice(0, 1).map((p) => projectQuery(p.id))),
-});
-watch(
-  () => templateProjectQueries.value[0]?.data,
-  (project) => {
-    const chosen = reportProjects.value[0];
-    if (chosen && project?.projectTitle && chosen.name !== project.projectTitle) chosen.name = project.projectTitle;
-    updateJRXML();
-  },
-);
 // Barcodes are sized once their drawing library is in
 watch(barcodeLibraryLoaded, () => updateJRXML());
 
@@ -4060,7 +4120,7 @@ const handleDataSourceDrop = (
   const chartLocation = chartEl ? findElementByUuid(chartEl.dataset.chartUuid || "") : null;
   if (chartLocation && chartAt(chartLocation)) {
     selectElement(chartLocation.bandIndex, chartLocation.elementIndex, false, chartLocation.parentFrameIndex);
-    openChartConfig(chartLocation, { projectId: drag.projectId, sourceId: drag.sourceId, columnKey });
+    openChartConfig(chartLocation, { sourceId: drag.sourceId, columnKey });
     return;
   }
 
@@ -4078,13 +4138,12 @@ const handleDataSourceDrop = (
     // One more column of the source the table already shows: added directly
     if (
       drag.kind === "column" &&
-      table.binding?.projectId === drag.projectId &&
       table.binding?.sourceId === drag.sourceId
     ) {
       addColumnToTable(table, drag.column);
       return;
     }
-    openTableConfig(location, { projectId: drag.projectId, sourceId: drag.sourceId, columnKey });
+    openTableConfig(location, { sourceId: drag.sourceId, columnKey });
     return;
   }
 
@@ -4104,10 +4163,15 @@ const handleDataSourceDrop = (
   const y = bandEl ? Math.max(0, Math.round((event.clientY - bandEl.getBoundingClientRect().top) / zoomLevel.value)) : 0;
   // A table is what a dropped source usually becomes: no question when it can go here
   if (!tableProblem) {
-    openTableConfig(null, { newAt: { bandIndex, y, pageIndex: sheetPage ?? pageIndex }, projectId: drag.projectId, sourceId: drag.sourceId, columnKey });
+    openTableConfig(null, { newAt: { bandIndex, y, pageIndex: sheetPage ?? pageIndex }, sourceId: drag.sourceId, columnKey });
     return;
   }
   // Where a table can't go: the choice says why, and offers a chart instead
+  // (charts hidden for now: only why)
+  if (!SHOW_CHARTS) {
+    notification.warning(t("reportData.dropChoice.tableNotHere", { reason: tableProblem }));
+    return;
+  }
   dataDropChoice.value = {
     x: event.clientX,
     y: event.clientY,
@@ -4139,7 +4203,7 @@ const chooseDataDropKind = (kind: DataDropKind) => {
   if (kind === "table") {
     // The table is made when its setup popup is applied
     if (!choice.tableAt) return;
-    openTableConfig(null, { newAt: choice.tableAt, projectId: drag.projectId, sourceId: drag.sourceId, columnKey });
+    openTableConfig(null, { newAt: choice.tableAt, sourceId: drag.sourceId, columnKey });
     return;
   }
   placeChartFromSource(choice.event, choice.pageIndex, drag);
@@ -4158,7 +4222,7 @@ const placeChartFromSource = (
   const placed = selectedElement.value;
   if (!placed || placed === before) return;
   const location = { bandIndex: placed.bandIndex, elementIndex: placed.elementIndex, parentFrameIndex: placed.parentFrameIndex };
-  if (chartAt(location)) openChartConfig(location, { projectId: drag.projectId, sourceId: drag.sourceId, columnKey });
+  if (chartAt(location)) openChartConfig(location, { sourceId: drag.sourceId, columnKey });
 };
 
 const addColumnToTable = (table: TableElement, column: DataColumn) => {
@@ -5312,7 +5376,7 @@ const initBox = (element: DesignElement) => {
 
 // Download the JRXML file (charts drawn with their numbers, barcodes sized, first)
 const downloadJRXML = async () => {
-  await Promise.all([ensureChartData(bands.value), ensureBarcodeLibrary(bands.value), ensureMaps(), ensureWatermark(), ensureTemplateProject(reportProjects.value[0]?.id)]);
+  await Promise.all([ensureChartData(bands.value), ensureBarcodeLibrary(bands.value), ensureMaps(), ensureWatermark()]);
   const content = generateJRXMLContent(
     reportStore.propertiesForJrxml(),
     bands.value,
@@ -5422,7 +5486,19 @@ const updateJRXML = () => reportStore.updateJrxml();
 
 // Auto-save each JRXML the store writes, right away
 // Every new JRXML: saved on the server once the changes pause
-watch(() => reportStore.jrxmlVersion, () => scheduleAutoSave(false));
+// A JRXML write is the user's when a step was taken since the last one (a
+// change recorded for undo, an undo, a redo); otherwise it is the designer's
+// own (a new template taking the Default Settings, syncs after opening, a
+// library loaded, the project's name read) and is saved quietly
+let autoSaveSteps = 0;
+watch(
+  () => reportStore.jrxmlVersion,
+  () => {
+    const byUser = reportStore.userSteps !== autoSaveSteps;
+    autoSaveSteps = reportStore.userSteps;
+    scheduleAutoSave(false, !byUser);
+  },
+);
 
 // Location maps: a picture drawn when a Location's place, zoom or map size
 // changed; it goes into the same undo step as that change
@@ -5433,98 +5509,48 @@ const ensureMaps = () => ensureLocationMaps(() => bands.value, updateJRXML);
 // changed, in the same undo step as that change
 watch(() => reportStore.jrxmlVersion, () => refreshWatermarks(() => bands.value, updateJRXML));
 const ensureWatermark = () => ensureWatermarks(() => bands.value, updateJRXML);
+// The user's saved table styles read again when their settings arrive from
+// the server (changed on another device or in Default Settings): the open
+// template's tables follow them (a style gone: its tables keep their colours)
+watch(() => userSettings.fromServer, () => reportStore.refreshTableStyles());
 
-// Copy an element to the clipboard
+// Copy an element to the clipboard (and to this tab's sessionStorage, so
+// Ctrl+V still works where the browser won't let the page read the clipboard)
 const copyElement = async () => {
-  if (selectedElement.value) {
-    const { bandIndex, elementIndex } = selectedElement.value;
-    const band = bands.value[bandIndex];
-    if (band && band.elements && band.elements[elementIndex]) {
-      try {
-        // Deep-clone the element data
-        let elementData = JSON.parse(
-          JSON.stringify(band.elements[elementIndex]),
-        );
-
-        // Generate a new UUID rather than duplicating the original
-        elementData.uuid = crypto.randomUUID();
-
-        // Process border properties, keeping only borders with a width greater than 0
-        if (elementData.box) {
-          // Handle the new border model
-          if (elementData.box.pen && elementData.box.pen.lineWidth <= 0) {
-            delete elementData.box.pen;
-          }
-
-          // Handle borders on each side
-          ["topPen", "leftPen", "bottomPen", "rightPen"].forEach((penType) => {
-            if (
-              elementData.box[penType] &&
-              elementData.box[penType].lineWidth <= 0
-            ) {
-              delete elementData.box[penType];
-            }
-          });
-
-          // If the box object is empty, remove the entire box property
-          if (Object.keys(elementData.box).length === 0) {
-            delete elementData.box;
-          }
-        }
-
-        // Build the data object to copy, including a metadata marker to identify it as a PDF Designer element
-        const clipboardData = {
-          type: "PDF_DESIGNER_ELEMENT",
-          version: "1.0",
-          elementData: elementData,
-          // Ctrl+V pastes back into the section it was copied from
-          sourceBandType: band.type,
-        };
-        // Convert the data to a JSON string and write it to the clipboard
-        await navigator.clipboard.writeText(JSON.stringify(clipboardData));
-        console.log("Element copied to clipboard:", elementData);
-        // Optional: show a "copied successfully" notification
-      } catch (err) {
-        console.error("Failed to copy to clipboard:", err);
-        // Fallback: use the legacy in-memory storage approach as a backup
-        let elementData = JSON.parse(
-          JSON.stringify(band.elements[elementIndex]),
-        );
-
-        // Process border properties, keeping only borders with a width greater than 0
-        if (elementData.box) {
-          // Handle the new border model
-          if (elementData.box.pen && elementData.box.pen.lineWidth <= 0) {
-            delete elementData.box.pen;
-          }
-
-          // Handle borders on each side
-          ["topPen", "leftPen", "bottomPen", "rightPen"].forEach((penType) => {
-            if (
-              elementData.box[penType] &&
-              elementData.box[penType].lineWidth <= 0
-            ) {
-              delete elementData.box[penType];
-            }
-          });
-
-          // If the box object is empty, remove the entire box property
-          if (Object.keys(elementData.box).length === 0) {
-            delete elementData.box;
-          }
-        }
-
-        sessionStorage.setItem(
-          "pdfDesignerCopiedElement",
-          JSON.stringify({
-            type: "PDF_DESIGNER_ELEMENT",
-            version: "1.0",
-            elementData: elementData,
-            sourceBandType: band.type,
-          }),
-        );
-      }
-    }
+  if (!selectedElement.value) return;
+  const { bandIndex, elementIndex, parentFrameIndex } = selectedElement.value;
+  const band = bands.value[bandIndex];
+  const box =
+    parentFrameIndex !== undefined ? (band?.elements?.[parentFrameIndex] as FrameElement | undefined) : undefined;
+  const source = box ? box.elements?.[elementIndex] : band?.elements?.[elementIndex];
+  if (!band || !source) return;
+  const elementData = JSON.parse(JSON.stringify(source));
+  // An item copied out of a box is pasted on the page: its place in the band
+  if (box) {
+    elementData.x = (elementData.x || 0) + box.x;
+    elementData.y = (elementData.y || 0) + box.y;
+    if (box.pageIndex !== undefined) elementData.pageIndex = box.pageIndex;
+  }
+  // Keep only borders with a width greater than 0
+  if (elementData.box) {
+    if (elementData.box.pen && elementData.box.pen.lineWidth <= 0) delete elementData.box.pen;
+    ["topPen", "leftPen", "bottomPen", "rightPen"].forEach((penType) => {
+      if (elementData.box[penType] && elementData.box[penType].lineWidth <= 0) delete elementData.box[penType];
+    });
+    if (Object.keys(elementData.box).length === 0) delete elementData.box;
+  }
+  const clipboardData = JSON.stringify({
+    type: "PDF_DESIGNER_ELEMENT",
+    version: "1.0",
+    elementData,
+    // Ctrl+V pastes back into the section it was copied from
+    sourceBandType: band.type,
+  });
+  sessionStorage.setItem("pdfDesignerCopiedElement", clipboardData);
+  try {
+    await navigator.clipboard.writeText(clipboardData);
+  } catch (err) {
+    console.error("Failed to copy to clipboard:", err);
   }
 };
 
@@ -5802,6 +5828,28 @@ const processPastedElement = (
 // The File menu, for the Open shortcut
 const fileManagerRef = ref<InstanceType<typeof FileManager> | null>(null);
 
+// A click on the page takes the keyboard back from a field outside it (a
+// settings field, the search box): until now the field kept the focus and any
+// text selected in it, so Ctrl+C / Ctrl+V / Delete went to the field and the
+// selected element was not copied, pasted or deleted. A click inside a text
+// being typed in, or on a field on the page, keeps it.
+const takeKeyboardForPage = (event: PointerEvent) => {
+  const target = event.target as HTMLElement | null;
+  if (!target?.closest?.(".designer-canvas")) return;
+  if (target.closest("input, textarea, select, [contenteditable='true']")) return;
+  const active = document.activeElement as HTMLElement | null;
+  const typing = (el: Element | null) =>
+    !!el && (["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || (el as HTMLElement).isContentEditable);
+  if (active && typing(active) && !active.closest(".designer-canvas")) active.blur();
+  // Text selected outside a field on the page (a word in a panel) is let go
+  const selection = window.getSelection();
+  const anchor = selection?.anchorNode;
+  const anchorEl = anchor instanceof Element ? anchor : anchor?.parentElement ?? null;
+  if (selection && !selection.isCollapsed && !anchorEl?.closest("[contenteditable='true'], input, textarea")) {
+    selection.removeAllRanges();
+  }
+};
+
 // Define the handleKeyDown function at the top level of the component
 const handleKeyDown = (event: KeyboardEvent) => {
   // Get the currently active element, used to determine focus state
@@ -5819,6 +5867,9 @@ const handleKeyDown = (event: KeyboardEvent) => {
 
   // Detect whether the Ctrl key (Windows) or Meta key (Mac) is pressed
   const isCtrlOrMetaPressed = event.ctrlKey || event.metaKey;
+  // The letter pressed, the same with Caps Lock or Shift on ("C" → "c"), and
+  // on a keyboard whose letters aren't Latin (the key's place: KeyC → "c")
+  const letter = /^Key[A-Z]$/.test(event.code) ? event.code.slice(3).toLowerCase() : event.key.toLowerCase();
 
   // CTRL/CMD+0 resets the zoom level
   if (isCtrlOrMetaPressed && event.key === "0") {
@@ -5844,8 +5895,12 @@ const handleKeyDown = (event: KeyboardEvent) => {
   // Alt+N starts a new template (the browser keeps Ctrl+N for a new window)
   // Not while typing: on a Mac, Option+N types accents (ñ)
   const isTyping = isInputFocused || (activeEl as HTMLElement | null)?.isContentEditable;
-  // (developers only, with the File menu)
-  if (SHOW_DEVELOPER_TOOLS && event.altKey && !isCtrlOrMetaPressed && event.code === "KeyN" && !isTyping) {
+  // (every user; not while a template is being opened or made)
+  if (event.altKey && !event.shiftKey && !isCtrlOrMetaPressed && event.code === "KeyN" && !isTyping) {
+    if (templateBusy.value) {
+      event.preventDefault();
+      return;
+    }
     event.preventDefault();
     createNewFile();
     return;
@@ -5863,14 +5918,14 @@ const handleKeyDown = (event: KeyboardEvent) => {
   if (readOnlyTemplate.value) return;
 
   // CTRL/CMD+S saves the template on the report server now
-  if (isCtrlOrMetaPressed && event.key === "s") {
+  if (isCtrlOrMetaPressed && letter === "s") {
     event.preventDefault();
     void saveNow();
     return;
   }
 
   // CTRL/CMD+B toggles the bottom panel (developers only)
-  if (SHOW_DEVELOPER_TOOLS && isCtrlOrMetaPressed && event.key === "b") {
+  if (SHOW_DEVELOPER_TOOLS && isCtrlOrMetaPressed && letter === "b" && !isTyping) {
     event.preventDefault();
     toggleBottomPanel();
     return;
@@ -5882,23 +5937,23 @@ const handleKeyDown = (event: KeyboardEvent) => {
     activeEl?.tagName === "TEXTAREA" ||
     (activeEl as HTMLElement | null)?.isContentEditable ||
     (activeEl instanceof HTMLInputElement && ["text", "search", "email", "url", "tel", "password"].includes(activeEl.type));
-  if (isCtrlOrMetaPressed && event.key === "z" && !isTypingText) {
+  if (isCtrlOrMetaPressed && letter === "z" && !event.shiftKey && !isTypingText) {
     event.preventDefault();
     undo();
     return;
   }
 
-  // CTRL/CMD+Y redoes an action
-  if (isCtrlOrMetaPressed && event.key === "y" && !isTypingText) {
+  // CTRL/CMD+Y (or CTRL/CMD+Shift+Z) redoes an action
+  if (isCtrlOrMetaPressed && (letter === "y" || (letter === "z" && event.shiftKey)) && !isTypingText) {
     event.preventDefault();
     redo();
     return;
   }
 
   // CTRL/CMD+C handling: first check whether an input is focused, and if so, fall back to the browser's default copy behavior
-  if (isCtrlOrMetaPressed && event.key === "c") {
-    // If an input is focused, use the browser's default copy behavior
-    if (isInputFocused) {
+  if (isCtrlOrMetaPressed && letter === "c" && !event.shiftKey && !event.altKey) {
+    // If an input is focused (or a text on the page is being typed in), use the browser's default copy behavior
+    if (isInputFocused || isTyping) {
       // Don't prevent the default behavior; let the browser perform its default text copy
       return;
     }
@@ -5925,15 +5980,15 @@ const handleKeyDown = (event: KeyboardEvent) => {
   }
 
   // CTRL/CMD+V handling: first check whether an input is focused, and if so, fall back to the browser's default paste behavior
-  if (isCtrlOrMetaPressed && event.key === "v") {
+  if (isCtrlOrMetaPressed && letter === "v" && !event.shiftKey && !event.altKey) {
     // If an input is focused, use the browser's default paste behavior
     if (isInputFocused) {
       // Don't prevent the default behavior; let the browser perform its default text paste
       return;
     }
 
-    // Paste an element (custom paste only runs while the design area is focused and we're not in a textarea)
-    if (isDesignAreaFocused.value && !isTextareaFocused) {
+    // Paste an element (not while typing in a text or table cell on the page)
+    if (isDesignAreaFocused.value && !isTextareaFocused && !isTyping) {
       event.preventDefault();
       pasteElement();
       return;
@@ -5946,7 +6001,8 @@ const handleKeyDown = (event: KeyboardEvent) => {
     (selectedElement.value ||
       (selectedElements.value && selectedElements.value.length > 0)) &&
     !editingElement.value &&
-    !isInputFocused
+    !isInputFocused &&
+    !isTyping
   ) {
     event.preventDefault();
     deleteElement();
@@ -5955,8 +6011,8 @@ const handleKeyDown = (event: KeyboardEvent) => {
 
   // Arrow key handling: Shift+Arrow nudges the element's position, Arrow alone selects a neighboring component
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
-    // If an input is focused, use the default behavior (move the cursor)
-    if (isInputFocused) {
+    // If an input is focused (or a text is typed in), use the default behavior (move the cursor)
+    if (isInputFocused || isTyping) {
       return;
     }
 
@@ -6199,6 +6255,7 @@ function canParseJrxml(text: string): boolean {
 function giveTemplateUserDefaults(): void {
   const defaults = loadReportDefaults();
   const page = reportProperties.value;
+  const before = pageGeometryOf(page);
   page.pageWidth = defaults.pageWidth;
   page.pageHeight = defaults.pageHeight;
   page.orientation = defaults.pageWidth > defaults.pageHeight ? "landscape" : "portrait";
@@ -6215,8 +6272,8 @@ function giveTemplateUserDefaults(): void {
     const height = config[band.type]?.defaultHeight;
     if (typeof height === "number") band.height = height;
   }
-  // Detail takes the rest of the page; the content is refitted (JRXML written)
-  handlePageSetupChange();
+  // Detail takes the rest of the page; the content follows it (JRXML written)
+  handlePageSetupChange(before);
 }
 
 // The JRXML of an empty template with the user's default settings
@@ -6259,6 +6316,29 @@ function duplicateOpenedTemplate(): void {
 // JRXML, else an empty layout with a warning. A default stays read only; one of
 // the tenant's own keeps the server's id. Fails with a message, leaving the
 // template that was open
+// A template's working copy put back when it opens: changes the server never
+// confirmed come back and are saved again (they win over the server's
+// content); a copy the server has comes back only for its undo steps, when
+// the server still holds exactly that content (else the server's newer
+// content wins and the copy goes)
+function restoreWorkingCopy(copy: TemplateWorkingCopy, serverJrxml: string): void {
+  const sameOnServer = serverJrxml.trim() === copy.jrxml.trim() || reportStore.jrxmlContent === copy.jrxml;
+  if (copy.serverHas && !sameOnServer) {
+    clearWorkingCopy();
+    return;
+  }
+  reportStore.restoreWorkingState(copy.state);
+  if (!copy.serverHas) {
+    currentFileName.value = copy.name;
+    saveAnywayId = copy.templateId;
+    notification.info(t("workingCopy.restored"));
+  } else {
+    // The server has it: only the steps came back
+    savedTemplateId = copy.templateId;
+    openedTemplateName = copy.name;
+  }
+}
+
 let openingTemplateId = "";
 async function openDefaultTemplate(id: string): Promise<void> {
   // Asked twice for the same template (mount and address): opened once
@@ -6297,6 +6377,9 @@ async function openDefaultTemplate(id: string): Promise<void> {
     templateReportParameters = template.reportParameters ?? [];
     openedWithoutJrxml = false;
     serverSave.startTemplate();
+    // The browser keeps one template's working copy: another template's goes
+    const workingCopy = readWorkingCopy();
+    if (workingCopy && (workingCopy.templateId !== id || template.isDefault)) clearWorkingCopy();
     if (uploaded) {
       applyJrxml(uploaded, template.name, "server", id);
       // Saved on the server at once (below), so the server holds the JRXML
@@ -6327,8 +6410,14 @@ async function openDefaultTemplate(id: string): Promise<void> {
         saveAnywayId = id;
       }
     }
+    // This template's working copy in the browser: its changes and undo steps
+    // come back (changes the server never got are sent again)
+    if (!uploaded && !madeHere && !template.isDefault && workingCopy?.templateId === id) {
+      restoreWorkingCopy(workingCopy, template.jrxml);
+    }
     // Saved on the server at once, so the template holds those settings
-    if (saveAnywayId === id) void serverSave.flush();
+    // (quietly for a template just made here: the badge stays Saved)
+    if (saveAnywayId === id) void serverSave.flush(false, madeHere && !uploaded);
   } catch (error) {
     console.error("Failed to open the default template:", error);
     const unknown = t("reportCatalog.defaultTemplates.errors.unknown");
@@ -6352,8 +6441,6 @@ watch(
 
 // Load data when the component mounts
 onMounted(() => {
-  // The project list, so the header's picker has it before it is opened
-  prefetchProjects();
   isLoadingFile.value = true;
   // /designer/<id>: that template, always read from the report server
   // (default or the tenant's own; its changes kept in this browser come back);
@@ -6387,6 +6474,7 @@ onMounted(() => {
 
   // Add the keyboard event listener
   document.addEventListener("keydown", handleKeyDown);
+  document.addEventListener("pointerdown", takeKeyboardForPage, true);
 
   // Add a mouse wheel event listener, used for the zoom feature
   const handleWheel = (event: Event) => {
@@ -6421,6 +6509,7 @@ onUnmounted(() => {
   document.removeEventListener("visibilitychange", handleVisibilityChange);
 
   // Remove the keyboard event listener
+  document.removeEventListener("pointerdown", takeKeyboardForPage, true);
   const keydownListener = (window as any).pdfDesignerKeydownListener;
   if (keydownListener) {
     document.removeEventListener("keydown", keydownListener);
@@ -6484,11 +6573,18 @@ const regenerateJRXML = (): void => {
   notification.info(t("editor.jrxmlRegenerated"));
 };
 
-// Open the PDF preview at once; the popup waits for the report (prepareReportForPreview)
-// while it shows that the PDF is being made
+// Preview PDF: first a short question, which project the report is for (a
+// template has none; the session's last choice is filled in), then the
+// preview window
 const openPdfPreview = (): void => {
-  helpStore.noteGuideAction("preview");
   flushAutoSave();
+  showProjectQuestion.value = true;
+};
+
+// The project chosen: the preview opens at once and waits for the report
+// (prepareReportForPreview) while it shows that the PDF is being made
+const showPreviewWindow = (): void => {
+  helpStore.noteGuideAction("preview");
   showPdfPreview.value = false;
   nextTick(() => {
     showPdfPreview.value = true;
@@ -6500,20 +6596,40 @@ const openPdfPreview = (): void => {
 // read), saved on the report server (the run uses the saved template), and
 // its Jmix report. A default template is only run (read only). A failure is
 // shown in the popup
+// Typing still going on is finished before the template is saved: a settings
+// field applies its value as it loses the cursor, and a text on the page ends
+// its typing shortly after (TextFieldElement), which is waited for here (at
+// most TYPING_END_WAIT_MS). Clicking Preview PDF already moves the cursor; a
+// shortcut or the AI's check_pdf doesn't
+const TYPING_END_WAIT_MS = 600;
+async function finishTyping(): Promise<void> {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active !== document.body) active.blur();
+  const until = Date.now() + TYPING_END_WAIT_MS;
+  while (selectionStore.editingElement && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
 const prepareReportForPreview = async (): Promise<TemplatePdfRun> => {
-  await Promise.all([ensureChartData(bands.value), ensureBarcodeLibrary(bands.value), ensureMaps(), ensureWatermark(), ensureTemplateProject(reportProjects.value[0]?.id)]);
+  await finishTyping();
+  await Promise.all([ensureChartData(bands.value), ensureBarcodeLibrary(bands.value), ensureMaps(), ensureWatermark()]);
   updateJRXML();
   const reportId = templateReportId;
   if (!reportId) throw new Error(t("pdfPreview.errors.notOnServer"));
   if (!readOnlyTemplate.value) {
     const id = currentFileId.value;
     if (!isServerTemplateId(id)) throw new Error(t("pdfPreview.errors.notOnServer"));
-    // The server holds no JRXML for it yet: this one is sent even unchanged
-    if (openedWithoutJrxml) saveAnywayId = id;
+    // Sent even unchanged, so the server runs what the designer shows: a
+    // template opened as an empty layout, or one whose JRXML the designer now
+    // writes differently (a newer format, texts made one line tall); the save
+    // sends nothing when it is what was sent last
+    saveAnywayId = id;
     if (!(await serverSave.flush())) throw new Error(t("pdfPreview.errors.notSaved"));
     openedWithoutJrxml = false;
   }
-  return { reportId, parameters: templateReportParameters, projectId: reportProjects.value[0]?.id };
+  // The project is the one chosen in the Preview window (the popup adds it)
+  return { reportId, parameters: templateReportParameters };
 };
 
 // Save the edited JRXML content
@@ -6595,7 +6711,6 @@ const applyJrxml = (
         reportParameters: parsedData.parameters,
         reportVariables: parsedData.variables,
         reportGroups: parsedData.groups,
-        tableStyles: parsedData.tableStyles,
         subDatasets: (parsedData.datasets ?? []).map((dataset) => ({
           uuid: crypto.randomUUID(),
           name: dataset.name,
@@ -6894,8 +7009,11 @@ const applyJrxml = (
       band.height = Math.max(band.height, minHeight);
     });
 
-    // Regenerate the JRXML content, ensuring parameters are included
+    // Regenerate the JRXML content, ensuring parameters are included (it also
+    // moves anything reaching past its section back inside, sectionFit)
     updateJRXML();
+    // The outlines follow the template just opened, never the one before it
+    updateOutOfBoundsElements();
 
     if (openedFileName !== undefined) {
       // Nothing is saved until it is changed
@@ -8052,6 +8170,29 @@ const startResizingElement = (
 // Properties button): static one-line text gets the width of its text, keeping
 // its alignment edge and staying within its band or box; everything gets the
 // height its text needs. The band grows to fit, up to its maximum.
+// A text as it is measured: the words the canvas shows (a linked value, a
+// date, a page number on the last page), not the expression; formatted text
+// as its HTML
+const measuredText = (element: TextFieldElement) => {
+  const numberPageCount = Math.max(
+    1,
+    totalPages.value - (reportStore.special.countPages ? 0 : reportStore.special.count),
+  );
+  return {
+    ...(element as any),
+    ...(canvasShowsHtml(element)
+      ? {}
+      : { shownText: formatCanvasText(element, { numberPage: numberPageCount, numberPageCount }) }),
+  };
+};
+
+// The height a text needs at a width, in the font the canvas uses (as Fit to
+// text measures it); none for a Location's address (its layout sizes it)
+const textHeightAt = (element: TextFieldElement, width: number): number | null =>
+  isLocationAddress(element)
+    ? null
+    : calculateTextElementHeight({ ...measuredText(element), width }, reportProperties.value?.defaultFont);
+
 const autoFitElementHeight = (
   bandIndex: number,
   elementIndex: number,
@@ -8073,23 +8214,7 @@ const autoFitElementHeight = (
   if (isLocationAddress(element)) return;
 
   const font = reportProperties.value?.defaultFont;
-  // Measure the words the canvas shows (a linked value, a date, a page number
-  // on the last page), not the expression; formatted text as its HTML
-  const numberPageCount = Math.max(
-    1,
-    totalPages.value - (reportStore.special.countPages ? 0 : reportStore.special.count),
-  );
-  const measured = {
-    ...(element as any),
-    ...(canvasShowsHtml(element as TextFieldElement)
-      ? {}
-      : {
-          shownText: formatCanvasText(element as TextFieldElement, {
-            numberPage: numberPageCount,
-            numberPageCount,
-          }),
-        }),
-  };
+  const measured = measuredText(element as TextFieldElement);
   const sideways = (element as any).rotation === "Left" || (element as any).rotation === "Right";
   if (sideways) {
     // Sideways text runs along the height: the lines stack across the width
@@ -8208,6 +8333,7 @@ onUnmounted(() => {
 
 // PDF preview related state
 const showPdfPreview = ref(false);
+const showProjectQuestion = ref(false);
 
 // Field management related state
 const showFieldModal = ref(false);
@@ -8412,7 +8538,7 @@ const saveTableStyle = (name: string): void => {
     name,
     look: copyLook(resolveLook(binding)),
   };
-  tableStyles.value = [...tableStyles.value, style];
+  reportStore.setTableStyles([...tableStyles.value, style]);
   binding.theme = style.id;
   binding.look = copyLook(style.look);
   binding.customized = undefined;
@@ -8427,7 +8553,7 @@ const updateTableStyle = (id: string): void => {
   if (!binding || !style) return;
   saveStateToHistory();
   const look = copyLook(resolveLook(binding));
-  tableStyles.value = tableStyles.value.map((s) => (s.id === id ? { ...s, look } : s));
+  reportStore.setTableStyles(tableStyles.value.map((s) => (s.id === id ? { ...s, look } : s)));
   for (const holder of tablesUsingStyle(id)) holder.look = copyLook(look);
   binding.theme = id;
   binding.look = copyLook(look);
@@ -8436,17 +8562,18 @@ const updateTableStyle = (id: string): void => {
   updateJRXML();
 };
 
+// A style's name is the user's (Default Settings), not part of the template:
+// no undo step, nothing written to the JRXML
 const renameTableStyle = (id: string, name: string): void => {
-  saveStateToHistory();
-  tableStyles.value = tableStyles.value.map((s) => (s.id === id ? { ...s, name } : s));
-  updateJRXML();
+  reportStore.setTableStyles(tableStyles.value.map((s) => (s.id === id ? { ...s, name } : s)));
 };
 
-// Tables using a deleted style keep their look, as changes of their own
+// Tables using a deleted style keep their look, as changes of their own (in
+// other templates too, when they are next opened)
 const deleteTableStyle = (id: string): void => {
   saveStateToHistory();
   for (const holder of tablesUsingStyle(id)) holder.customized = true;
-  tableStyles.value = tableStyles.value.filter((s) => s.id !== id);
+  reportStore.setTableStyles(tableStyles.value.filter((s) => s.id !== id));
   updateJRXML();
 };
 
@@ -9017,6 +9144,25 @@ const moveElementZOrder = (direction: "front" | "back") => {
   flex: 0 1 auto;
 }
 
+.document-title-loading {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #e6e5ee;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.document-title-loading .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .document-title-field {
   --title-floor: 64px;
   --title-keep: 360px;
@@ -9410,7 +9556,6 @@ const moveElementZOrder = (direction: "front" | "back") => {
   pointer-events: none;
 }
 .is-read-only .read-only-lockable,
-.is-read-only .header-project-picker,
 .is-read-only .header-undo-redo,
 .is-read-only .header-toolbar-ops {
   opacity: 0.45;
@@ -9420,6 +9565,15 @@ const moveElementZOrder = (direction: "front" | "back") => {
 }
 .is-read-only .read-only-fieldset :deep(:is(input, select, textarea)) {
   opacity: 0.7;
+}
+/* The template is being read or made on the server: nothing to edit yet */
+.is-template-busy .read-only-lockable,
+.is-template-busy .header-undo-redo,
+.is-template-busy .header-toolbar-ops,
+.is-template-busy .read-only-fieldset {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
 }
 
 .default-template-bar {

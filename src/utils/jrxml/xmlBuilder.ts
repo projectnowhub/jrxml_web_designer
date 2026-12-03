@@ -10,10 +10,16 @@ export function buildJasperReportOpenTag(properties: ReportProperties): string {
     bottomMargin: properties.bottomMargin || 0
   };
 
+  // Written once (a second columnWidth attribute is not well-formed XML):
+  // the printable width, shared by the columns when there are several
+  const printableWidth = safeProperties.pageWidth - safeProperties.leftMargin - safeProperties.rightMargin;
+  const columns = Math.max(1, safeProperties.columnCount || 1);
+  const columnWidth = Math.floor((printableWidth - (columns - 1) * (safeProperties.columnSpacing || 0)) / columns);
+
   let attrs = `    name="${xmlAttr(safeProperties.name)}"
     pageWidth="${xmlAttr(safeProperties.pageWidth)}"
     pageHeight="${xmlAttr(safeProperties.pageHeight)}"
-    columnWidth="${xmlAttr(safeProperties.pageWidth - safeProperties.leftMargin - safeProperties.rightMargin)}"
+    columnWidth="${xmlAttr(columnWidth)}"
     leftMargin="${xmlAttr(safeProperties.leftMargin)}"
     rightMargin="${xmlAttr(safeProperties.rightMargin)}"
     topMargin="${xmlAttr(safeProperties.topMargin)}"
@@ -32,17 +38,15 @@ export function buildJasperReportOpenTag(properties: ReportProperties): string {
   if (safeProperties.columnDirection && safeProperties.columnDirection !== "LTR") {
     attrs += `\n    columnDirection="${xmlAttr(safeProperties.columnDirection)}"`;
   }
-  if (safeProperties.orientation && safeProperties.orientation !== "Portrait") {
-    attrs += `\n    orientation="${xmlAttr(safeProperties.orientation)}"`;
-  }
+  // The orientation follows the page's own size (the Paper card changes the
+  // width and height, never a separate setting), in the schema's spelling
+  // "Portrait" / "Landscape" (the report server refuses anything else)
+  attrs += `\n    orientation="${safeProperties.pageWidth > safeProperties.pageHeight ? "Landscape" : "Portrait"}"`;
   if (safeProperties.whenNoDataType && safeProperties.whenNoDataType !== "AllSectionsNoDetail") {
     attrs += `\n    whenNoDataType="${xmlAttr(safeProperties.whenNoDataType)}"`;
   }
   if (safeProperties.sectionType && safeProperties.sectionType !== "Band") {
     attrs += `\n    sectionType="${xmlAttr(safeProperties.sectionType)}"`;
-  }
-  if (safeProperties.columnWidth && safeProperties.columnWidth !== 555) {
-    attrs += `\n    columnWidth="${xmlAttr(safeProperties.columnWidth)}"`;
   }
   if (safeProperties.columnSpacing && safeProperties.columnSpacing !== 0) {
     attrs += `\n    columnSpacing="${xmlAttr(safeProperties.columnSpacing)}"`;

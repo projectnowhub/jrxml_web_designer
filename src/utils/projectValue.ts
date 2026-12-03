@@ -1,24 +1,34 @@
-// A project detail linked to the template's project: a Text element that
-// shows the project's value (name, status, a user-defined field…) and follows
-// it, so the same template prints the right value for another project. The
+// A project detail linked to the project's field: a Text element that shows
+// a project's value (name, status, a user-defined field…), so the same
+// template prints the right value for whichever project it is run for. The
 // link is kept as JSON in the `com.cdp.projectValue` property: which detail
-// (its Report Data key), its label, and in the designer the value last read
-// from the project (so the canvas and undo agree; syncProjectValues refreshes it).
+// (its Report Data key), its label, and in the designer the sample project's
+// value (a template has no project; so the canvas and undo agree,
+// syncProjectValues refreshes it).
 //
-// In the JRXML the text is `$P{cdp_project_status}`, a String parameter whose
-// default is that value, so the file prints on its own; a backend running the
-// template passes the project's value for the parameter, which replaces the
-// default. The value is written once, as that default: the property in the
-// JRXML holds only key, label and long (linkForJrxml), and the parser reads
-// the value back from the default (restoreProjectValueDefaults).
-// "Type my own text instead" turns it into plain text (unlinkProjectValue).
+// In the JRXML the text reads the project record's attribute: `$F{projectTitle}`,
+// `$F{projectManager.name}`, `$F{+BANK_NAME}` (a user-defined field), each a
+// main-dataset <field> named after its cdp_Project path and marked
+// `com.cdp.projectField`. No value is written: the template's Jmix report
+// (SINGLE_ENTITY on cdp_Project) loads those paths for the project it runs
+// for (the edit request's `regions`, toEditTemplateRegions) and its band row
+// fills the fields. The property in the JRXML holds only key, label, long and
+// the date look (linkForJrxml); the designer reads the values from the
+// sample project (syncProjectValues). "Type my own text instead" turns it into plain
+// text (unlinkProjectValue).
 
+import i18n from "@/i18n";
 import type { Band, DesignElement, FrameElement, TextFieldElement } from "@/types";
 import type { ProjectDetails, ProjectField } from "@/types/dataSource";
-import { javaString, readJavaString } from "./jrxml/javaString";
-import { formatIsoDay } from "./dateElement";
+import { PROJECT_STATUS } from "@/types/entities";
+import { javaString } from "./jrxml/javaString";
+import { dayFormatPattern, formatIsoDay } from "./dateElement";
+import { cellExpression } from "./table/dataTable";
 
 export const PROJECT_VALUE_PROPERTY = "com.cdp.projectValue";
+// The designer's own parameter names before details became fields: never read back
+const OLD_PROJECT_PARAM_PREFIX = "cdp_";
+export const isOldProjectParameter = (name: string | null | undefined) => !!name?.startsWith(OLD_PROJECT_PARAM_PREFIX);
 
 export interface ProjectValueLink {
   // Report Data's key: name, code, status, manager, startDate, finishDate,
@@ -26,7 +36,7 @@ export interface ProjectValueLink {
   key: string;
   // The detail's name as Report Data showed it ("Status", "BANK NAME")
   label: string;
-  // The value last read from the project; null when it has none
+  // The sample project's value (designer only); null when it has none
   value: string | null;
   // Long texts (introductions, scope) grow downwards
   long?: boolean;
@@ -38,9 +48,6 @@ export interface ProjectValueLink {
 
 type WithProperties = { type?: string; properties?: Array<{ name?: string; value?: string }> };
 
-// Every parameter name starts with this; the parser drops them (the generator writes them again)
-export const PROJECT_PARAM_PREFIX = "cdp_";
-
 const PROJECT_KEYS = ["name", "code", "status", "manager", "startDate", "finishDate", "description", "scope", "milestones"];
 
 // The project's dates: shown in a look the user picks, like the Date element
@@ -49,36 +56,120 @@ export const isProjectDateKey = (key: string) => PROJECT_DATE_KEYS.includes(key)
 // The look a linked date starts with ("22 May 2026")
 export const PROJECT_DATE_FORMAT = "dayShortMonthYear";
 
-// The JRXML parameter holding a detail ("cdp_project_status", "cdp_udf_BANK_NAME",
-// "cdp_location_city"); only letters, digits and "_"
-export function projectParamName(key: string): string {
-  const safe = (s: string) => s.replace(/[^A-Za-z0-9_]/g, "_");
-  if (key.startsWith("more.")) return `${PROJECT_PARAM_PREFIX}udf_${safe(key.slice(5))}`;
-  if (key.startsWith("location.")) return `${PROJECT_PARAM_PREFIX}location_${safe(key.slice(9))}`;
-  return `${PROJECT_PARAM_PREFIX}project_${safe(key)}`;
+// How a detail's attribute is printed: as it is (trimmed), any value (a
+// user-defined field: yes / no in words), HTML as plain text, the status's
+// words, a day in the text's look, a coordinate (0 = not set)
+export type ProjectFieldKind = "plain" | "value" | "html" | "status" | "date" | "coordinate";
+
+export interface ProjectFieldSource {
+  // The cdp_Project attribute path, as Jmix reads it ("projectManager.name",
+  // "+BANK_NAME" for a user-defined field): the JRXML field's name and the
+  // template region's attribute
+  path: string;
+  kind: ProjectFieldKind;
 }
 
-// The parameter of one linked text: a date in another look than the first one
-// gets its own ("cdp_project_startDate_numeric"), since the value is the
-// date written in that look
-export function linkParamName(link: Pick<ProjectValueLink, "key" | "format">): string {
-  const base = projectParamName(link.key);
-  return isProjectDateKey(link.key) && link.format && link.format !== PROJECT_DATE_FORMAT ? `${base}_${link.format}` : base;
+// Where each detail is on the project record (the CDP Project entity)
+export function projectFieldSource(key: string): ProjectFieldSource | null {
+  switch (key) {
+    case "name":
+      return { path: "projectTitle", kind: "plain" };
+    case "code":
+      return { path: "projectId", kind: "plain" };
+    case "status":
+      return { path: "status", kind: "status" };
+    case "manager":
+      return { path: "projectManager.name", kind: "plain" };
+    case "startDate":
+    case "finishDate":
+      return { path: key, kind: "date" };
+    case "description":
+      return { path: "description", kind: "html" };
+    case "scope":
+      return { path: "projectScope", kind: "html" };
+    case "milestones":
+      return { path: "contractualMilestones", kind: "html" };
+    case "location.address":
+      return { path: "projectLocation", kind: "plain" };
+    case "location.latitude":
+    case "location.longitude":
+      return { path: key.slice(9), kind: "coordinate" };
+  }
+  if (/^location\.\w+$/.test(key)) return { path: key.slice(9), kind: "plain" };
+  // A user-defined field (Jmix dynamic attribute): "+" and its code
+  const code = /^more\.(\+?[A-Za-z_][\w.-]*)$/.exec(key)?.[1];
+  if (code) return { path: code.startsWith("+") ? code : `+${code}`, kind: "value" };
+  return null;
 }
 
-// The expression of a linked text: its parameter, with the words before it
-// (nothing at all when the project has no value)
+// The status as the CDP app shows it, by stored value ("ON_HOLD" → "On Hold")
+export function projectStatusLabels(): Record<string, string> {
+  const t = i18n.global.t;
+  return Object.fromEntries(Object.values(PROJECT_STATUS).map((s) => [s, t(`reportData.projectStatus.${s.toLowerCase()}`)]));
+}
+
+const yesNoWords = () => ({ yes: i18n.global.t("dataTable.yes"), no: i18n.global.t("dataTable.no") });
+
+// A day in a Java pattern: a java.time value, a java.util / java.sql Date or
+// an ISO text ("2025-01-15…"); any other text as it is
+function dayExpression(field: string, pattern: string): string {
+  const day =
+    `(${field} instanceof java.time.temporal.TemporalAccessor ? (java.time.temporal.TemporalAccessor) ${field} : ` +
+    `${field} instanceof java.util.Date ? new java.sql.Date(((java.util.Date) ${field}).getTime()).toLocalDate() : ` +
+    `java.time.LocalDate.parse(String.valueOf(${field}).substring(0, 10)))`;
+  const isDay =
+    `${field} instanceof java.time.temporal.TemporalAccessor || ${field} instanceof java.util.Date || ` +
+    `String.valueOf(${field}).matches(${javaString("\\d{4}-\\d{2}-\\d{2}.*")})`;
+  return (
+    `${field} == null ? null : (${isDay} ? java.time.format.DateTimeFormatter.ofPattern(${javaString(pattern)}, ` +
+    `java.util.Locale.ENGLISH).format(${day}) : String.valueOf(${field}))`
+  );
+}
+
+// What a linked text prints, read from its field (null when the project has none)
+function fieldExpression(source: ProjectFieldSource, link: ProjectValueLink): string {
+  const f = `$F{${source.path}}`;
+  const text = `String.valueOf(${f}).trim()`;
+  switch (source.kind) {
+    case "html":
+      return cellExpression({ key: source.path, type: "text" }, yesNoWords());
+    case "status": {
+      const choices = Object.entries(projectStatusLabels()).map(([value, label]) => ({ value, label }));
+      return cellExpression({ key: source.path, type: "text", choices }, yesNoWords());
+    }
+    case "value": {
+      const { yes, no } = yesNoWords();
+      return `${f} == null ? null : (${f} instanceof Boolean ? (((Boolean) ${f}).booleanValue() ? ${javaString(yes)} : ${javaString(no)}) : ${text})`;
+    }
+    case "date":
+      return dayExpression(f, dayFormatPattern(link.format ?? PROJECT_DATE_FORMAT));
+    case "coordinate":
+      return `${f} == null || ${text}.matches(${javaString("-?0*(\\.0*)?")}) ? null : ${text}`;
+    default:
+      return `${f} == null ? null : ${text}`;
+  }
+}
+
+// The expression of a linked text: its field, with the words before it
+// (nothing at all when the project has no value). A detail the designer
+// can't place on the record prints nothing
 function linkExpression(link: ProjectValueLink): string {
-  const param = `$P{${linkParamName(link)}}`;
+  const source = projectFieldSource(link.key);
+  if (!source) return "null";
+  const value = `(${fieldExpression(source, link)})`;
   const before = link.before?.trim();
-  return before ? `(${param} == null ? null : ${javaString(`${before} `)} + ${param})` : param;
+  return before ? `(${value} == null ? null : ${javaString(`${before} `)} + ${value})` : value;
 }
 
 // What a linked text shows: the words before it and the value (null when none)
-export function linkShownText(link: ProjectValueLink): string | null {
-  if (!link.value) return null;
+// What the canvas shows for a linked detail: its field name in « » (like a
+// mail-merge field: a template has no project, the report fills it in), after
+// the words before a date
+export const fieldMark = (label: string) => `«${label}»`;
+export function linkShownText(link: ProjectValueLink): string {
+  const shown = link.value || fieldMark(link.label);
   const before = link.before?.trim();
-  return before ? `${before} ${link.value}` : link.value;
+  return before ? `${before} ${shown}` : shown;
 }
 
 // Whether a detail can be linked (a text detail; not the logo, nor the whole place)
@@ -150,7 +241,7 @@ export function linkProjectValue(element: TextFieldElement, field: ProjectField,
 }
 
 // The element's properties as written to the JRXML: a link without its value
-// (the value is the parameter's default, written once)
+// (the report server fills it in from the project when the report runs)
 export function linkForJrxml<T extends { name?: string; value?: string }>(properties: T[]): T[] {
   return properties.map((p) => {
     if (p?.name !== PROJECT_VALUE_PROPERTY || !p.value) return p;
@@ -161,18 +252,6 @@ export function linkForJrxml<T extends { name?: string; value?: string }>(proper
   });
 }
 
-// On import: each linked text's value from its parameter's default (`defaults`
-// = parameter name → default expression)
-export function restoreProjectValueDefaults(bands: Band[], defaults: Map<string, string>): void {
-  for (const element of projectValueElements(bands)) {
-    const link = getProjectValueLink(element);
-    const expression = link ? defaults.get(linkParamName(link)) : undefined;
-    if (!link || expression === undefined) continue;
-    const value = readJavaString(expression);
-    setProjectValueLink(element, { ...link, value: value?.trim() ? value : null });
-  }
-}
-
 // On import: rebuild the expression from the stored link
 export function restoreProjectValue(element: DesignElement): boolean {
   const link = isProjectValue(element) ? getProjectValueLink(element as WithProperties) : null;
@@ -181,12 +260,14 @@ export function restoreProjectValue(element: DesignElement): boolean {
   return true;
 }
 
-// "Type my own text instead": plain text showing the value it shows now
+// "Type my own text instead": plain text, starting with the field's name
+// (and the words before a date) to type over
 export function unlinkProjectValue(element: TextFieldElement): void {
   const link = getProjectValueLink(element);
   element.properties = (element.properties ?? []).filter((p) => p?.name !== PROJECT_VALUE_PROPERTY);
   if (element.properties.length === 0) delete element.properties;
-  element.expression = `"${((link && linkShownText(link)) ?? "").replace(/\r\n|\r|\n/g, "\\n")}"`;
+  const words = link ? [link.before?.trim(), link.value || link.label].filter(Boolean).join(" ") : "";
+  element.expression = `"${words.replace(/\r\n|\r|\n/g, "\\n")}"`;
   element.markup = "none";
 }
 
@@ -204,8 +285,8 @@ export function* projectValueElements(bands: Band[]): Generator<TextFieldElement
   }
 }
 
-// The values of the template's project into its linked texts. Returns whether
-// anything changed. Nothing changes while the project isn't loaded.
+// The sample project's values into the linked texts. Returns whether
+// anything changed.
 export function syncProjectValues(bands: Band[], details: ProjectDetails | null | undefined): boolean {
   if (!details) return false;
   let changed = false;
@@ -221,15 +302,14 @@ export function syncProjectValues(bands: Band[], details: ProjectDetails | null 
   return changed;
 }
 
-// The report's parameters: one String per detail used, its default the value
-// last read (so the JRXML also prints on its own), in order of first use
-export function projectParameters(bands: Band[]): { name: string; value: string | null }[] {
-  const seen = new Map<string, string | null>();
+// The project attributes the linked texts read, in order of first use: the
+// JRXML's project <field>s and the template region's attributes
+export function projectFieldSources(bands: Band[]): ProjectFieldSource[] {
+  const seen = new Map<string, ProjectFieldSource>();
   for (const element of projectValueElements(bands)) {
     const link = getProjectValueLink(element);
-    if (!link) continue;
-    const name = linkParamName(link);
-    if (!seen.has(name)) seen.set(name, link.value);
+    const source = link ? projectFieldSource(link.key) : null;
+    if (source && !seen.has(source.path)) seen.set(source.path, source);
   }
-  return [...seen].map(([name, value]) => ({ name, value }));
+  return [...seen.values()];
 }

@@ -315,8 +315,9 @@
               <PictureChooserModal v-model:visible="pictureChooserOpen" @choose="applyChosenPicture" />
             </div>
             <!-- Shape: preset corner looks, cards like the box border presets
-                 (custom corners are in Style Settings) -->
-            <div class="box-section compact">
+                 (custom corners are in Style Settings; hidden for now with
+                 Corner Radius, SHOW_CORNER_RADIUS) -->
+            <div v-if="showCornerRadius" class="box-section compact">
               <div class="shape-card-head">
                 <h5>{{ t("properties.imageShape") }}<SettingHelpButton id="imageShape" /></h5>
                 <span v-if="!currentImageShape" class="shape-custom-badge">{{ t("properties.imageShapeCustom") }}</span>
@@ -626,7 +627,7 @@
                         class="swatch-fill"
                       />
                     </div>
-                    <label v-if="currentElement.type === 'rectangle'" class="field">
+                    <label v-if="showCornerRadius && currentElement.type === 'rectangle'" class="field">
                       <span class="field-label">{{ t("properties.cornerRadius") }}</span>
                       <span class="unit-input">
                         <input v-live-change
@@ -708,7 +709,7 @@
                   <!-- Images, boxes and text: corner radius for all corners at once, or each corner -->
                   <!-- (not a Location: its square map would stick out of round corners;
                        the map's own shape is in its panel) -->
-                  <div v-if="cornerRadii && !locationBox" class="corner-designer">
+                  <div v-if="showCornerRadius && cornerRadii && !locationBox" class="corner-designer">
                     <div class="pad-head">
                       <span class="pad-title">{{ t("properties.cornerRadius") }}</span>
                       <label class="pad-all">
@@ -1008,7 +1009,7 @@ import { useI18n } from "vue-i18n";
 import { NButton, NRadioGroup, NRadioButton } from "naive-ui";
 import notification from "@/utils/notification";
 import { pageKind } from "@/utils/specialPages";
-import type { Band, BarcodeElement, ChartElement, ContentsListElement, CustomTableElement, DesignElement, FrameElement, ImageElement, SelectedElementInfo, TableElement } from "../../../types";
+import type { Band, BarcodeElement, ChartElement, ContentsListElement, CustomTableElement, DesignElement, FrameElement, ImageElement, PageGeometry, SelectedElementInfo, TableElement } from "../../../types";
 import type { SavedTableStyle } from "@/types/dataSource";
 import { getAvailableFonts } from "../../../utils/fontUtils";
 import {
@@ -1079,6 +1080,7 @@ import { STATUS_COLORS } from "../../../utils/reportParts";
 import TableDataPanel from "./TableDataPanel.vue";
 import { useLivePreview } from "@/composables/useLivePreview";
 import SwitchControl from "./common/SwitchControl.vue";
+import { SHOW_CORNER_RADIUS, SHOW_DOUBLE_LINES } from "@/config/appEnvironment";
 
 const { t } = useI18n();
 
@@ -1101,7 +1103,8 @@ interface Emits {
   (e: "fill-contents-list"): void;
   (e: "configure-chart"): void;
   // Paper or margins changed: the designer fits the page's content to it
-  (e: "page-setup-change"): void;
+  // The page as it was before the change, so the content can follow the page
+  (e: "page-setup-change", before: PageGeometry): void;
   // Template Settings' Watermark card: add one
 }
 
@@ -1761,13 +1764,16 @@ const BORDER_ROWS: BorderRow[] = ["all", "top", "right", "bottom", "left"];
 const borderRowLabel = (row: BorderRow) =>
   row === "all" ? t("properties.all") : t(`properties.${row}Side`);
 
+// (Double hidden for now: SHOW_DOUBLE_LINES)
 const LINE_STYLES = [
   { value: "", labelKey: "properties.none" },
   { value: "Solid", labelKey: "properties.solid" },
   { value: "Dashed", labelKey: "properties.dashed" },
   { value: "Dotted", labelKey: "properties.dotted" },
   { value: "Double", labelKey: "properties.double" },
-];
+].filter((line) => SHOW_DOUBLE_LINES || line.value !== "Double");
+// Corner Radius cards (hidden for now: SHOW_CORNER_RADIUS)
+const showCornerRadius = SHOW_CORNER_RADIUS;
 
 // Line-style sample drawn with a CSS border of that style
 const penSwatchClass = (value: string) => `is-${(value || "Solid").toLowerCase()}`;
@@ -1863,6 +1869,12 @@ const templateSetup = computed<PageSetupValue>(() => {
 
 const PAGE_KEYS = ["pageWidth", "pageHeight", "leftMargin", "rightMargin", "topMargin", "bottomMargin"] as const;
 
+// The page's size and margins as they are now (kept before a change)
+const currentPageGeometry = (): PageGeometry => {
+  const page = reportProperties.value;
+  return Object.fromEntries(PAGE_KEYS.map((key) => [key, page[key]])) as PageGeometry;
+};
+
 // One card from Default Settings (never the original settings)
 type SetupSection = (typeof TEMPLATE_CARDS)[number]["section"];
 function defaultsFor(section: SetupSection): Partial<PageSetupValue> {
@@ -1885,12 +1897,13 @@ function useDefault(section: SetupSection) {
 function resetAllToDefault() {
   const defaults = loadReportDefaults();
   report.saveStateToHistory();
+  const before = currentPageGeometry();
   const page = reportProperties.value;
   for (const key of PAGE_KEYS) page[key] = defaults[key];
   page.defaultFont = { ...defaults.font };
   report.setBandTypes(defaults.bandTypes, { record: false });
   resetTemplateBandLimitsToDefault(false);
-  emit("page-setup-change");
+  emit("page-setup-change", before);
   notification.success(t("templateSettings.resetAllDone"));
 }
 function changeTemplate(patch: Partial<PageSetupValue>) {
@@ -1899,6 +1912,7 @@ function changeTemplate(patch: Partial<PageSetupValue>) {
     return;
   }
   report.saveStateToHistory();
+  const before = currentPageGeometry();
   const page = reportProperties.value;
   if (patch.font) page.defaultFont = { ...patch.font };
   const pageChanged = PAGE_KEYS.some((key) => patch[key] !== undefined);
@@ -1906,7 +1920,7 @@ function changeTemplate(patch: Partial<PageSetupValue>) {
     const value = patch[key];
     if (value !== undefined) page[key] = value;
   }
-  if (pageChanged) emit("page-setup-change");
+  if (pageChanged) emit("page-setup-change", before);
   else report.updateJrxml();
 }
 
@@ -3068,7 +3082,8 @@ function addPropertyExpression() {
 
 .line-style-picker {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 2px;
   padding: 2px;
   border-radius: 7px;
@@ -3109,7 +3124,8 @@ function addPropertyExpression() {
 
 .border-table-head > .line-style-names {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 2px;
   padding: 0 2px 6px;
   overflow: visible;
@@ -3506,7 +3522,8 @@ function addPropertyExpression() {
 /* Line style names above an icon picker outside the border table */
 .box-section > .line-style-names {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 2px;
   padding: 0 2px 4px;
 }

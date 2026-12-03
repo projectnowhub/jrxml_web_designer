@@ -7,7 +7,8 @@
 // - loadFromServer (sign-in / app start, App.vue): the server's settings go
 //   into this browser; a user with none yet gets this browser's sent
 // - every change (noteChange) is saved USER_SETTINGS_SAVE_DELAY_MS after the
-//   last one, the whole JSON each time
+//   last one, the whole JSON each time; Default Settings' Save sends at once
+//   (saveNow): that page changes nothing until Save
 // `changes` goes up with every change (the User Defaults JSON tab follows it),
 // `fromServer` when the server's settings arrived (the Default Settings page
 // shows them).
@@ -17,6 +18,7 @@ import { getEffectiveDefaultBandConfig, USER_SETTINGS_SAVE_DELAY_MS } from "@/co
 import { useAuthStore } from "@/stores/auth";
 import { loadReportDefaults } from "@/utils/reportDefaults";
 import { loadSnapSettings } from "@/composables/useSnapAlignment";
+import { loadUserTableStyles } from "@/utils/userTableStyles";
 import { defaultsToSettingsBody, parseUserSettings, storeUserSettings } from "@/utils/defaultSettingsJson";
 import { fetchUserTemplateSettings, saveUserTemplateSettings } from "@/queries/userSettingsQueries";
 import { getAccessToken } from "@/services/apiClient";
@@ -32,6 +34,7 @@ export function collectUserSettings(): UserDefaultSettings {
     userId: auth.user.id ?? "",
     userName: auth.fullName,
     ...defaultsToSettingsBody(loadReportDefaults(), getEffectiveDefaultBandConfig(), loadSnapSettings()),
+    tableStyles: loadUserTableStyles(),
   };
 }
 
@@ -62,22 +65,37 @@ export const useUserSettingsStore = defineStore("userSettings", () => {
     }, USER_SETTINGS_SAVE_DELAY_MS);
   }
 
-  // Sends the whole settings JSON (when it differs from what the server has)
-  async function saveToServer(): Promise<void> {
-    if (!rowId || !getAccessToken()) return;
+  // Sends the whole settings JSON (when it differs from what the server has);
+  // false when the server couldn't take it
+  async function saveToServer(): Promise<boolean> {
+    if (!rowId || !getAccessToken()) return true;
     const value = JSON.stringify(collectUserSettings());
-    if (value === lastSaved) return;
+    if (value === lastSaved) return true;
     try {
       await saveUserTemplateSettings(rowId, value);
       lastSaved = value;
       failureShown = false;
+      return true;
     } catch (error) {
       console.error("Couldn't save the default settings:", error);
       if (!failureShown) {
         failureShown = true;
         notification.error(i18n.global.t("defaultSettings.saveFailed"));
       }
+      return false;
     }
+  }
+
+  // Default Settings' Save: everything kept in this browser is sent now
+  // (not after the pause); false when the server couldn't take it
+  async function saveNow(): Promise<boolean> {
+    changes.value++;
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    failureShown = false;
+    return saveToServer();
   }
 
   // The user's row read from the server: its settings go into this browser
@@ -134,5 +152,5 @@ export const useUserSettingsStore = defineStore("userSettings", () => {
     }
   }
 
-  return { changes, fromServer, noteChange, loadFromServer, refreshFromServer };
+  return { changes, fromServer, noteChange, saveNow, loadFromServer, refreshFromServer };
 });

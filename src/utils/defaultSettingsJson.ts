@@ -12,6 +12,8 @@ import {
 } from "@/constants/constants";
 import { builtInReportDefaults, saveReportDefaults, type ReportDefaults } from "@/utils/reportDefaults";
 import { paperOf } from "@/utils/pageSetup";
+import { storeUserTableStyles } from "@/utils/userTableStyles";
+import { parseSavedTableStyles } from "@/utils/table/tableThemes";
 import type { BandType } from "@/types";
 import type {
   DeveloperDefaultSettings,
@@ -84,7 +86,11 @@ export function parseUserSettings(text: string | null | undefined): Partial<User
 // Puts settings read from the server into this browser's keys (Default
 // Settings, Section Heights, Snap & grid); a missing or broken part keeps what
 // is there (loadReportDefaults fills and checks every value)
-export function storeUserSettings(settings: Partial<SettingsBody>): void {
+export function storeUserSettings(settings: Partial<SettingsBody> & { tableStyles?: unknown }): void {
+  // The saved table styles (each checked; none = an empty list)
+  if (settings.tableStyles !== undefined) {
+    storeUserTableStyles(Array.isArray(settings.tableStyles) ? parseSavedTableStyles(JSON.stringify(settings.tableStyles)) : []);
+  }
   const defaults = builtInReportDefaults();
   const font = settings.font;
   saveReportDefaults({

@@ -7,6 +7,7 @@ import { createElement } from "@/components/elements/ElementRegistry";
 import { DEFAULT_REPORT_FONT } from "@/config/fonts.config";
 import { CORNER_NAMES, getElementBoxPadding, type CornerRadii } from "@/utils/elementUtils";
 import { minContentsListWidth } from "@/utils/contentsList";
+import { SHOW_DOUBLE_LINES } from "@/config/appEnvironment";
 
 // Palette tuned for formal project/government reports: soft tints, thin rules
 export const FRAME_COLORS = {
@@ -205,6 +206,12 @@ export const BORDER_PRESETS: BorderPreset[] = [
   preset("bottomAccent", () => ({ bottomPen: pen(3, FRAME_COLORS.accent) })),
   preset("underline", () => ({ bottomPen: pen(1.5, FRAME_COLORS.accent) })),
 ];
+
+// The presets offered in the panels (the Double rule hidden for now:
+// SHOW_DOUBLE_LINES); a box that has one still shows it as chosen
+export const OFFERED_BORDER_PRESETS: BorderPreset[] = BORDER_PRESETS.filter(
+  (preset) => SHOW_DOUBLE_LINES || preset.id !== "doubleRule",
+);
 
 // Replace the border with a preset's lines, keeping any padding
 export function applyBorderPreset(box: Box | undefined, id: BorderPresetId): Box | undefined {

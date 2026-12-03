@@ -644,8 +644,7 @@ export function designStateText(selectedUuid?: string): string {
       .map((b) => `${b.type} ${b.height} px${b.type === "detail" ? " (page body)" : ` (may grow to ${r.bandMaxHeight(r.bands.indexOf(b))})`}`)
       .join(", ")}.`,
   );
-  const projects = p.projects ?? [];
-  lines.push(projects.length ? `Report data projects: ${projects.map((x) => `${x.name} (${x.id})`).join(", ")} (a template uses one project for now: use this one).` : "Report data: no project chosen yet (get_report_data lists them; a template uses one project for now).");
+  lines.push("Report data: a template has no project (every project has the same details, lists and tables; the designer shows each detail as its name in « » and the report prints the project chosen when it is made). get_report_data lists them.");
   if (selectedUuid) {
     const sel = findElement(selectedUuid);
     if (sel) lines.push(`Selected element ("this"): ${line(sel, "").slice(2)}`);

@@ -13,19 +13,9 @@
            filters, the title -->
       <div class="ccm-settings">
         <section class="ccm-box">
-          <!-- Project, then one of its sources -->
+          <!-- The table (every project has the same ones; the numbers shown
+               here are every project's, the PDF's the chosen project's) -->
           <div class="ccm-field">
-            <label class="ccm-label">{{ t("dataTable.config.project") }}</label>
-            <p v-if="!projectOptions.length" class="ccm-hint">{{ t("dataTable.config.noProjects") }}</p>
-            <div v-else class="ccm-select-wrap">
-              <select class="ccm-select" :value="projectId" @change="changeProject(($event.target as HTMLSelectElement).value)">
-                <option value="" disabled>{{ t("dataTable.config.chooseProject") }}</option>
-                <option v-for="p in projectOptions" :key="p.id" :value="p.id">{{ p.name }}</option>
-              </select>
-              <ChevronDown class="ccm-chevron" :size="14" aria-hidden="true" />
-            </div>
-          </div>
-          <div v-if="projectId" class="ccm-field">
             <label class="ccm-label">{{ t("dataTable.config.source") }}</label>
             <SkeletonBlock v-if="sourcesLoading" height="36px" radius="6px" />
             <div v-else class="ccm-select-wrap">
@@ -386,7 +376,6 @@ import type {
   DataSourceSchema,
   DataSourceSummary,
   DateGranularity,
-  ReportProject,
   SourceFacets,
 } from "@/types/dataSource";
 
@@ -395,10 +384,7 @@ const props = defineProps<{
   // The chart's current setup and size
   binding: ChartBinding | undefined;
   chartSize: { width: number; height: number };
-  // The report's projects (the Report Data list)
-  projects: ReportProject[];
-  // Project, source (and column) dragged onto the chart, if it was opened by a drop
-  initialProjectId?: string;
+  // Source (and column) dragged onto the chart, if it was opened by a drop
   initialSourceId?: string;
   initialColumnKey?: string;
 }>();
@@ -420,36 +406,22 @@ const shownPreview = shallowRef<EChartsCoreOption | null>(null);
 const info = computed(() => chartTypeInfo(draft.value.chartType));
 
 const sources = ref<DataSourceSummary[]>([]);
-const projectId = ref("");
 const sourceId = ref("");
 const schema = ref<DataSourceSchema | null>(null);
 const facets = ref<SourceFacets | null>(null);
 const loadError = ref(false);
-// Waiting for the project's tables, or for the chosen table's fields
-const sourcesLoading = computed(() => !!projectId.value && !sources.value.length && !loadError.value);
+// Waiting for the tables, or for the chosen table's fields
+const sourcesLoading = computed(() => !sources.value.length && !loadError.value);
 const schemaLoading = computed(() => !!sourceId.value && !schema.value && !loadError.value);
 // The chart skeleton's bars (% of its height)
 const SKELETON_BARS = [45, 70, 55, 85, 40, 65, 75];
-
-// The report's projects, plus the chart's own if it was removed from the list
-const projectOptions = computed<ReportProject[]>(() => {
-  const list = [...props.projects];
-  const own = props.binding;
-  if (own?.projectId && !list.some((p) => p.id === own.projectId)) {
-    list.push({ id: own.projectId, name: own.projectName ?? own.projectId });
-  }
-  return list;
-});
-const projectName = computed(
-  () => projectOptions.value.find((p) => p.id === projectId.value)?.name ?? projectId.value,
-);
 
 // Another source than the chart shows: Apply replaces its data
 const replacedSource = computed(() => {
   const current = props.binding;
   return current?.sourceId &&
     sourceId.value &&
-    (sourceId.value !== current.sourceId || projectId.value !== current.projectId)
+    sourceId.value !== current.sourceId
     ? (current.sourceName ?? current.sourceId)
     : "";
 });
@@ -722,24 +694,19 @@ function resetColors(rows: ColorRow[]) {
   draft.value.colors = Object.keys(colors).length ? colors : undefined;
 }
 
-// ── Loading the project's sources and the chosen source ──
-function loadSources(project: string) {
-  sources.value = [];
-  if (!project) return;
-  fetchSources(project)
-    .then((list) => {
-      if (projectId.value === project) sources.value = list;
-    })
+// ── Loading the tables and the chosen one ──
+function loadSources() {
+  fetchSources()
+    .then((list) => (sources.value = list))
     .catch(() => (loadError.value = true));
 }
 
 async function useSource(id: string, fresh: boolean) {
   loadError.value = false;
   facets.value = null;
-  const project = projectId.value;
-  const stillCurrent = () => projectId.value === project && sourceId.value === id;
+  const stillCurrent = () => sourceId.value === id;
   try {
-    const loaded = await fetchSchema(project, id);
+    const loaded = await fetchSchema(id);
     if (!stillCurrent()) return;
     schema.value = loaded;
     if (fresh) {
@@ -762,7 +729,7 @@ async function useSource(id: string, fresh: boolean) {
     }
     // The filter choices also tell which columns group well
     try {
-      const loadedFacets = await fetchFacets(project, id);
+      const loadedFacets = await fetchFacets(id);
       if (!stillCurrent()) return;
       facets.value = loadedFacets;
     } catch {
@@ -772,14 +739,6 @@ async function useSource(id: string, fresh: boolean) {
   } catch {
     if (stillCurrent()) loadError.value = true;
   }
-}
-
-function changeProject(id: string) {
-  projectId.value = id;
-  sourceId.value = "";
-  schema.value = null;
-  loadError.value = false;
-  loadSources(id);
 }
 
 function changeSource(id: string) {
@@ -800,16 +759,11 @@ watch(
     shownPreview.value = null;
     schema.value = null;
     loadError.value = false;
-    // A dropped source, the chart's own, or the only project there is
-    const project =
-      props.initialProjectId ??
-      current.projectId ??
-      (projectOptions.value.length === 1 ? projectOptions.value[0]!.id : "");
-    const id = props.initialSourceId ?? (project === current.projectId ? current.sourceId : "") ?? "";
-    projectId.value = project;
-    sourceId.value = id ?? "";
-    loadSources(project);
-    if (project && id) await useSource(id, id !== current.sourceId || project !== current.projectId);
+    // A dropped source, else the chart's own
+    const id = props.initialSourceId ?? current.sourceId ?? "";
+    sourceId.value = id;
+    loadSources();
+    if (id) await useSource(id, id !== current.sourceId);
   },
   { immediate: true },
 );
@@ -818,8 +772,7 @@ watch(
 const draftBinding = computed<ChartBinding>(() => {
   const binding = normalizeChartBinding({
     ...copy(draft.value),
-    projectId: projectId.value || undefined,
-    projectName: projectName.value || undefined,
+    projectId: undefined,
     sourceId: schema.value ? sourceId.value : undefined,
     sourceName: schema.value ? cdpTableName(schema.value.entityName ?? sourceId.value, schema.value.name) : undefined,
     entityName: schema.value?.entityName,

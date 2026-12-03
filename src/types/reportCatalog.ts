@@ -97,14 +97,20 @@ export interface ReportDefinitionPage {
 // The body of POST /v2/reports/copy: the template (rptadn_TenantReport) to duplicate
 // The body of POST /v2/reports/create: the name and code typed in the Create
 // template popup, the rest fixed for now (CREATE_TEMPLATE_FIXED)
-export interface CreateTemplateRequest {
+export interface CreateTemplateRequest extends TemplateReportSetup {
   name: string;
   code: string;
+  regions: CreateTemplateRegion[];
+}
+
+// What kind of Jmix report a template is (TEMPLATE_REPORT_SETUP): the entity
+// it reports on, its template and output types, how it loads its data. Sent
+// with the create and every edit
+export interface TemplateReportSetup {
   entityName: string;
   templateFileType: ReportOutputTypeName;
   reportTypeGenerate: string;
   outputFileType: ReportOutputTypeName;
-  regions: CreateTemplateRegion[];
 }
 
 // One region (band) of a template: the entity's attributes it loads, as a
@@ -117,9 +123,10 @@ export interface CreateTemplateRegion {
 }
 
 // The body of PUT /v2/reports/{id}/edit: the template's name (its code is
-// sent the same), its data regions and its JRXML as base64 (of its UTF-8
-// bytes, toTemplateContentBase64)
-export interface EditTemplateRequest {
+// sent the same), its data regions, its JRXML as base64 (of its UTF-8 bytes,
+// toTemplateContentBase64) and what kind of report it is (the server rebuilds
+// the report's bands from the regions with it)
+export interface EditTemplateRequest extends TemplateReportSetup {
   name: string;
   code: string;
   regions: CreateTemplateRegion[];
@@ -160,7 +167,8 @@ export interface DefaultTemplate extends TenantReportTemplateContent {
 }
 
 // What Preview PDF runs on the report server: the template's Jmix report (as
-// saved there) with its run parameters, for the template's project
+// saved there) with its run parameters, for the project chosen in Preview
+// PDF (a template has none)
 export interface TemplatePdfRun {
   reportId: string;
   parameters: JmixReportParameterInfo[];

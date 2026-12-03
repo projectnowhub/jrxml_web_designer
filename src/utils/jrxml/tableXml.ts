@@ -1,14 +1,19 @@
 // Data tables → JRXML. Everything here is derived from each table's
 // TableDataBinding: its own <subDataset> (fields + total variables), the
 // <jr:table> with one column per chosen source column, and the
-// com.cdp.table.binding property the backend reads to fetch the rows.
-// Rows themselves are never written; they are passed in by dataset name.
+// com.cdp.table.binding property (the designer's setup).
+// Rows are never written: the template's Jmix report loads them into one
+// band per region (utils/table/templateRegions.ts) and the table reads its
+// band with $P{REPORTING}.dataset("<band>") (Jmix's Jasper formatter adds the
+// REPORTING parameter); its subDataset is named after that band and its
+// fields after the attributes of one row, as the backend's format (2026-12-02).
 
 import i18n from "@/i18n";
 import { cdata, xmlAttr } from "./xmlEscape";
 import type { Band, DesignElement, ReportStyle, TableElement } from "@/types";
 import type { TableColumnBinding, TableDataBinding } from "@/types/dataSource";
-import { TABLE_BINDING_PROPERTY, serializeBinding } from "@/utils/table/dataBinding";
+import { TABLE_BINDING_PROPERTY, TABLE_DATASET_PROPERTY, serializeBinding } from "@/utils/table/dataBinding";
+import { dataColumnPath, listColumnSource, sourcePaths, type TemplateRegionPlan } from "@/utils/table/templateRegions";
 import {
   TABLE_HEADER_HEIGHT,
   TABLE_ROW_HEIGHT,
@@ -36,8 +41,17 @@ import {
 } from "@/utils/table/columnLook";
 import { tableColumnBarcode, type TableBarcodeType } from "@/utils/barcode/barcodeTypes";
 import { javaString } from "./javaString";
+import type { BandValueSource } from "@/types/reportBands";
 
 export { collectBoundTables };
+
+// Where a table's rows come from when the report runs: its band of the Jmix
+// report (none: the project record has no collection for it, it prints its
+// "no rows" cell) and the name of its <subDataset>
+export interface TableDataSource {
+  band?: string;
+  subDataset: string;
+}
 
 const t = i18n.global.t;
 
@@ -72,6 +86,110 @@ const yesNoWords = () => ({ yes: t("dataTable.yes"), no: t("dataTable.no") });
 // Typed text as a Java string (other writers import it from here)
 export { javaString };
 
+// The data sources of the report being written (tableDataSources), set by the
+// generator for one write (useTableDataSources); a table missing from it keeps
+// its own dataset name and has no band
+let currentSources = new Map<string, TableDataSource>();
+
+// Each table's data source from the template's region plan: its subDataset
+// is named after its band, as the backend's format. Every collection table has
+// a band of its own; only tables of the project record share its band, and a
+// second one gets "<band>_2" (subDataset names are unique in a JRXML)
+export function tableDataSources(plan: TemplateRegionPlan, bindings: TableDataBinding[]): Map<string, TableDataSource> {
+  const sources = new Map<string, TableDataSource>();
+  const taken = new Map<string, number>();
+  for (const binding of bindings) {
+    const band = plan.bandOf.get(binding.datasetName);
+    if (!band) {
+      sources.set(binding.datasetName, { subDataset: binding.datasetName });
+      continue;
+    }
+    const count = (taken.get(band) ?? 0) + 1;
+    taken.set(band, count);
+    sources.set(binding.datasetName, { band, subDataset: count === 1 ? band : `${band}_${count}` });
+  }
+  return sources;
+}
+
+export function useTableDataSources(sources: Map<string, TableDataSource>): void {
+  currentSources = sources;
+}
+
+const sourceOf = (binding: TableDataBinding): TableDataSource =>
+  currentSources.get(binding.datasetName) ?? { subDataset: binding.datasetName };
+
+// A table's rows in the run: its band, else no rows
+function dataSourceExpression(source: TableDataSource): string {
+  return source.band
+    ? `$P{REPORTING}.dataset(${javaString(source.band)})`
+    : "new net.sf.jasperreports.engine.JREmptyDataSource(0)";
+}
+
+// One <field> of a table's subDataset
+interface TableFieldXml {
+  name: string;
+  className: string;
+}
+
+// The fields of a table's subDataset: a list table's are the attributes of one
+// row each column reads ("contractName", "dialCode" + "mobileNo",
+// "projectManager.name" on the project row), a data table's its column keys
+function tableFields(binding: TableDataBinding): TableFieldXml[] {
+  const fields = new Map<string, TableFieldXml>();
+  for (const col of binding.columns) {
+    if (!binding.list) {
+      // A linked record's attribute (dataColumnPath) is whatever it holds
+      const path = dataColumnPath(binding, col.key);
+      fields.set(path, { name: path, className: path === col.key ? fieldClassFor(col.type) : "java.lang.Object" });
+      continue;
+    }
+    for (const path of listFieldPaths(binding, col)) fields.set(path, { name: path, className: "java.lang.Object" });
+  }
+  return [...fields.values()];
+}
+
+// A data table cell: a linked column read through its record's attribute
+// (dataColumnPath) prints that attribute as text
+function dataCellExpression(binding: TableDataBinding, col: TableColumnBinding): string {
+  const path = dataColumnPath(binding, col.key);
+  return path === col.key
+    ? cellExpression(col, yesNoWords())
+    : cellExpression({ ...col, key: path, linked: false }, yesNoWords());
+}
+
+// A list table column's field names (the manager's are on the project row)
+function listFieldPaths(binding: TableDataBinding, col: TableColumnBinding): string[] {
+  const paths = sourcePaths(listColumnSource(binding, col));
+  return binding.list === "manager" ? paths.map((path) => `projectManager.${path}`) : paths;
+}
+
+// A list table cell: its row's value written as Report Data writes it
+// (PROJECT_LIST_COLUMNS: amounts with their decimals, dates in their pattern,
+// a phone's two parts joined, a list's names joined)
+function listCellExpression(binding: TableDataBinding, col: TableColumnBinding): string {
+  const source: BandValueSource = listColumnSource(binding, col);
+  const fields = listFieldPaths(binding, col).map((path) => `$F{${path}}`);
+  if (fields.length > 1) {
+    const separator = javaString(source.separator ?? " ");
+    return `(${fields.map((f) => `String.valueOf(${f} == null ? "" : ${f})`).join(` + ${separator} + `)}).trim()`;
+  }
+  const f = fields[0] ?? '""';
+  if (source.format === "amount") {
+    const pattern = `#,##0${source.decimals ? "." + "0".repeat(source.decimals) : ""}`;
+    return `${f} == null ? null : (${f} instanceof Number ? new java.text.DecimalFormat(${javaString(pattern)}).format(((Number) ${f}).doubleValue()) : String.valueOf(${f}))`;
+  }
+  if (source.format === "date") {
+    const fmt = `new java.text.SimpleDateFormat(${javaString(source.pattern ?? "MMM d, yyyy")}, java.util.Locale.ENGLISH)`;
+    return (
+      `${f} == null ? null : (${f} instanceof java.util.Date ? ${fmt}.format((java.util.Date) ${f}) : ` +
+      `(String.valueOf(${f}).length() >= 10 ? ${fmt}.format(java.sql.Date.valueOf(String.valueOf(${f}).substring(0, 10))) : String.valueOf(${f})))`
+    );
+  }
+  // A list's names ("businessTypes[].name"): Jmix gives the list, printed "[A, B]"
+  if (source.path?.includes("[]")) return `${f} == null ? null : String.valueOf(${f}).replaceAll("^\\\\[|\\\\]$", "")`;
+  return cellExpression({ ...col, key: listFieldPaths(binding, col)[0] ?? col.key }, yesNoWords());
+}
+
 // The report styles every table needs: three per look (header, row, totals),
 // written once per built-in or saved style and once per customised table; and
 // a body cell style for each column with its own look or highlight rules
@@ -93,13 +211,16 @@ export function tableReportStyles(bands: Band[]): ReportStyle[] {
   return [...[...byPrefix.values()].flat(), ...columnStyles];
 }
 
-// One <subDataset> per bound table
+// One <subDataset> per bound table, named after its band (tableDataSources)
+// and marked with its table's dataset name (the parser drops it: the table's
+// setup rebuilds it)
 export function generateTableDatasetsXML(bands: Band[]): string {
   return collectBoundTables(bands)
     .map(({ binding }) => {
-      let xml = `<subDataset name="${xmlAttr(binding.datasetName)}" uuid="${xmlAttr(tablePartUuid(binding.datasetName, -1))}">`;
-      binding.columns.forEach((col) => {
-        xml += `<field name="${xmlAttr(col.key)}" class="${fieldClassFor(col.type)}"/>`;
+      let xml = `<subDataset name="${xmlAttr(sourceOf(binding).subDataset)}" uuid="${xmlAttr(tablePartUuid(binding.datasetName, -1))}">`;
+      xml += `<property name="${TABLE_DATASET_PROPERTY}" value="${xmlAttr(binding.datasetName)}"/>`;
+      tableFields(binding).forEach((field) => {
+        xml += `<field name="${xmlAttr(field.name)}" class="${field.className}"/>`;
       });
       if (hasTotalsRow(binding)) {
         binding.columns.forEach((col, i) => {
@@ -227,7 +348,7 @@ function columnXML(
         width,
         height: rowHeight,
         style: bodyStyle,
-        expression: cellExpression(col, yesNoWords()),
+        expression: binding.list ? listCellExpression(binding, col) : dataCellExpression(binding, col),
         alignment,
         pattern: cellPatternFor(col.type),
         stretch: true,
@@ -256,8 +377,9 @@ export function generateTableXML(table: TableElement, reportElementAttrs: string
     `xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" ` +
     `whenNoDataType="NoDataCell">`;
   const uuid = tableUuids(binding.datasetName);
-  xml += `<datasetRun subDataset="${xmlAttr(binding.datasetName)}" uuid="${xmlAttr(uuid())}">`;
-  xml += `<connectionExpression>${cdata("$P{REPORT_CONNECTION}")}</connectionExpression>`;
+  const source = sourceOf(binding);
+  xml += `<datasetRun subDataset="${xmlAttr(source.subDataset)}" uuid="${xmlAttr(uuid())}">`;
+  xml += `<dataSourceExpression>${cdata(dataSourceExpression(source))}</dataSourceExpression>`;
   xml += `</datasetRun>`;
   binding.columns.forEach((col, i) => {
     xml += columnXML(uuid, col, i, binding, headerHeight, rowHeight);

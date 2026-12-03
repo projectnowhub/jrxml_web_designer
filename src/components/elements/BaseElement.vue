@@ -518,13 +518,15 @@ const handleDoubleClick = () => {
 
 // ---- Project details (Report Data) ------------------------------------------
 
-// While a project detail is dragged over this item: can it take it? Only text,
-// image and barcode items react; the drop itself is handled by the designer.
+// While a project detail is dragged over this item: can it take it? Text,
+// image and barcode items react, and tables / the Table of Contents show red
+// (they never take one); the drop itself is handled by the designer.
 const projectDrop = ref<'ok' | 'blocked' | null>(null);
+const REFUSING_TYPES = ['table', 'customTable', 'contentsList', 'chart'];
 
 const handleProjectDragOver = (event: DragEvent) => {
   const isLocation = isLocationElement(props.element) || isLocationPart(props.element);
-  if (!isLocation && !['textField', 'image', 'barcode'].includes(props.element.type)) return;
+  if (!isLocation && !['textField', 'image', 'barcode', ...REFUSING_TYPES].includes(props.element.type)) return;
   const drag = readDataSourceDrag(event);
   if (drag?.kind !== 'projectField') return;
   // A whole location dropped elsewhere becomes a new Location there
@@ -532,7 +534,7 @@ const handleProjectDragOver = (event: DragEvent) => {
   // The innermost item under the pointer decides (an item inside a box)
   event.stopPropagation();
   event.preventDefault();
-  const ok = canTakeProjectField(props.element, drag.field, drag.value);
+  const ok = canTakeProjectField(props.element, drag.field);
   projectDrop.value = ok ? 'ok' : 'blocked';
   // A refused drop still reaches the designer, which says why
   if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';

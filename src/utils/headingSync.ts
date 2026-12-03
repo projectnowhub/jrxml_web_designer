@@ -468,10 +468,21 @@ export function syncHeadings(bands: Band[], props: SyncProps): boolean {
 // PDF bookmarks: each heading's title is a bookmark (sections level 1,
 // sub-sections level 2), so PDF viewers list them in their sidebar
 
-export function headingBookmarks(bands: Band[], props: SyncProps): Map<string, { level: number; label: string }> {
-  const marks = new Map<string, { level: number; label: string }>();
+export function headingBookmarks(
+  bands: Band[],
+  props: SyncProps,
+): Map<string, { level: number; label: string; expression?: string }> {
+  const marks = new Map<string, { level: number; label: string; expression?: string }>();
   for (const h of headingItems(bands, props)) {
-    if (h.target?.uuid && h.label) marks.set(h.target.uuid, { level: h.entry.level + 1, label: h.label });
+    // A heading holding a linked project detail: its bookmark is named with the
+    // project's value (an expression, the same one its contents row jumps to)
+    if (h.target?.uuid && h.label) {
+      marks.set(h.target.uuid, {
+        level: h.entry.level + 1,
+        label: h.label,
+        ...(h.labelExpression ? { expression: h.labelExpression } : {}),
+      });
+    }
   }
   return marks;
 }

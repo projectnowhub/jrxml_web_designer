@@ -63,11 +63,11 @@
           class="page-number-text"
           :title="isDate ? t('dateElement.lockedHint') : pageNumberTitle"
         >{{ displayText }}</span>
-        <!-- A linked project detail: the project's value, or the detail's name (faded) when it has none -->
+        <!-- A linked project detail: its field's name in « » (a template has no
+             project; the report fills it in), tinted on the canvas only -->
         <span
           v-else-if="projectLink"
-          class="page-number-text"
-          :class="{ 'is-unset': !projectLink.value }"
+          class="page-number-text is-field"
           :title="t('projectValue.lockedHint', { detail: projectLink.label })"
         >{{ displayText }}</span>
         <span v-else-if="hasRichMarkup" class="rich-html-span" v-html="renderedHtmlContent"></span>
@@ -200,6 +200,7 @@ import {
   getElementBoxInsets,
   hasHtmlTags,
   pasteTextOnly,
+  PDF_TEXT_LINE_HEIGHT,
   refuseFileDrop,
   rgbToHex,
   textExpressionToHtml,
@@ -895,9 +896,9 @@ const typographyStyle = computed(() => {
         : 'none',
     color: props.element.forecolor || 'inherit',
     textAlign: textAlign as any,
-    // A Location's address: the line spacing the PDF prints with this font
-    // (its box is sized for it), so the canvas shows its real height
-    lineHeight: isAddress.value ? '1.45' : '1.3',
+    // The line spacing the PDF prints with this font, so the canvas shows the
+    // text's real height (a box too short for its lines gets the Fit badge)
+    lineHeight: String(PDF_TEXT_LINE_HEIGHT),
   };
 });
 
@@ -1598,10 +1599,11 @@ const handleStartEditing = () => {
   cursor: not-allowed;
 }
 
-/* A linked detail the project has no value for: its name, faded (canvas only) */
-.page-number-text.is-unset {
-  opacity: 0.45;
-  font-style: italic;
+/* A linked project detail (canvas only: the PDF prints the value plainly) */
+.page-number-text.is-field {
+  border-radius: 2px;
+  background: rgba(100, 64, 244, 0.09);
+  box-shadow: 0 0 0 1px rgba(100, 64, 244, 0.09);
 }
 
 

@@ -6,7 +6,7 @@
   <Teleport to="body">
     <div v-if="hint" ref="cardRef" class="hint-card" role="tooltip" :style="{ left: `${hint.x}px`, top: `${hint.y}px` }">
       <strong>{{ t(`helpDocs.tools.${hint.id}.title`) }}</strong>
-      <span>{{ t(`helpDocs.tools.${hint.id}.text`) }}</span>
+      <span class="hint-text">{{ t(`helpDocs.tools.${hint.id}.text`) }}</span>
       <span v-for="part in tool?.parts ?? []" :key="part" class="hint-part">
         <strong>{{ t(`helpDocs.tools.${hint.id}.parts.${part}.title`) }}</strong>
         <span>{{ t(`helpDocs.tools.${hint.id}.parts.${part}.text`) }}</span>
@@ -115,6 +115,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* A tool text may be a few short lines */
+.hint-text {
+  white-space: pre-line;
+}
+
 .hint-card {
   position: fixed;
   z-index: 2600;

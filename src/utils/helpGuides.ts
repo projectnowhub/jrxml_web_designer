@@ -2,6 +2,7 @@
 // themselves off as the user works, read from the report itself. Each step
 // says when it is done and what "Show me" points at (the first selector on
 // screen). Texts: help.guides.<guide>.steps.<key>Title / <key>Text.
+import { SHOW_CHARTS, SHOW_LOCATION, SHOW_IMAGE_ELEMENT } from "@/config/appEnvironment";
 import type { Band, DesignElement, ReportProperties } from "@/types";
 import { hasProperty, SECTION_HEADING_PROPERTY } from "@/utils/contentsList";
 import { isPagination } from "@/utils/paginationPresets";
@@ -10,6 +11,7 @@ import { isChartComplete, normalizeChartBinding } from "@/utils/chart/chartTypes
 import { SUB_HEADING_PROPERTY } from "@/utils/contentsList";
 import { DATE_PROPERTY } from "@/utils/dateElement";
 import { findPageBorder, isBoxPart } from "@/utils/framePresets";
+import { presetTypeOf, SIGNATURE_PART_TYPES, TEXT_PART_TYPES } from "@/utils/reportParts";
 import { getLocationSetup, isLocationElement, placePoint } from "@/utils/location/locationElement";
 import { getWatermark, isWatermark } from "@/utils/watermark/watermarkElement";
 
@@ -40,6 +42,7 @@ export type GuideId =
   // Element Presets
   | "presetBoxes"
   | "presetHeaderFooter"
+  | "presetText"
   | "presetStatus"
   | "presetSignOff"
   | "presetTables";
@@ -98,7 +101,6 @@ const tile = (type: string) => [`.element-item[data-tile="${type}"]`, '[data-hel
 const PAGE_MENU = ['[data-help="add-page"]', ".more-menu"];
 const PREVIEW = ['[data-help="preview"]'];
 
-const hasProject = (ctx: GuideContext) => (ctx.properties.projects?.length ?? 0) > 0;
 const hasCover = (ctx: GuideContext) => !!ctx.properties.coverPage;
 const coverDesigned = (ctx: GuideContext) =>
   hasCover(ctx) &&
@@ -121,7 +123,6 @@ const contentsToc = (ctx: GuideContext) =>
       el.type === "contentsList" && band.type === "detail" && pageKind(ctx.properties, page) === "contents",
   )?.el ?? null;
 
-const PROJECT: GuideStep = { key: "project", done: hasProject, target: () => [".hpp-select"] };
 const PREVIEW_STEP: GuideStep = { key: "preview", done: previewed, target: () => PREVIEW };
 const ADD_COVER: GuideStep = { key: "cover", done: hasCover, target: () => PAGE_MENU };
 const COVER_DESIGN: GuideStep = {
@@ -148,11 +149,15 @@ const inHeaderFooter = (band: Band) => band.type === "pageHeader" || band.type =
 // A plain text the user added (not a page number, date, heading or a box's part)
 const isPlainText = (el: DesignElement) =>
   el.type === "textField" && !isPagination(el) && !isDate(el) && !isSubHeading(el) && !isBoxPart(el);
-// Sign-off: a box with a signature spot and its name / role / date lines
+// Sign-off: a Signature Block / Approval Signatures, or the Sign-off (a box
+// with a signature spot and its name / role / date lines)
 const isSignOff = (el: DesignElement) =>
   el.type === "frame" &&
-  (el.elements ?? []).some((child) => child.type === "image") &&
-  (el.elements ?? []).filter((child) => child.type === "textField").length >= 3;
+  (SIGNATURE_PART_TYPES.includes(presetTypeOf(el) ?? "") ||
+    ((el.elements ?? []).some((child) => child.type === "image") &&
+      (el.elements ?? []).filter((child) => child.type === "textField").length >= 3));
+// A text preset (Executive Summary, Key Points, Quote, Disclaimer, Section Divider)
+const isTextPreset = (el: DesignElement) => el.type === "frame" && TEXT_PART_TYPES.includes(presetTypeOf(el) ?? "");
 // A ready-made box (Number Box, Alert Box…): a box whose items are its parts
 const isPresetBox: Test = (el, band) =>
   el.type === "frame" &&
@@ -160,6 +165,7 @@ const isPresetBox: Test = (el, band) =>
   !inHeaderFooter(band) &&
   !isHeading(el) &&
   !isSignOff(el) &&
+  !isTextPreset(el) &&
   (el.elements ?? []).some(isBoxPart);
 const isUserBox: Test = (el, band) => el.type === "frame" && band.type !== "background" && !isHeading(el);
 
@@ -273,7 +279,8 @@ const ELEMENT_GUIDES: Guide[] = [
   elementGuide("presetStatus", (el) => el.type === "ellipse", "partStatusDot", [
     settingsStep((el) => el.type === "ellipse"),
   ]),
-  elementGuide("presetSignOff", isSignOff, "partSignOff", [
+  elementGuide("presetText", isTextPreset, "partExecutiveSummary", [typeStep((el) => isBoxPart(el))]),
+  elementGuide("presetSignOff", isSignOff, "partSignatureBlock", [
     {
       ...typeStep((el) => el.type === "textField"),
       done: (ctx) => ctx.editing?.type === "textField" && !!findIn(ctx, isSignOff),
@@ -351,12 +358,12 @@ const JOB_GUIDES: Guide[] = [
   {
     id: "dataTable",
     steps: [
-      PROJECT,
       { key: "table", done: (ctx) => !!dataTable(ctx), target: () => tile("table") },
       {
         key: "tableData",
         done: (ctx) => !!find(ctx, (el) => el.type === "table" && !!el.binding?.sourceId),
-        target: (ctx) => onPage(dataTable(ctx)?.uuid),
+        // The table's Edit data button while it is selected, else the table
+        target: (ctx) => ['[data-help="table-edit-data"]', ...onPage(dataTable(ctx)?.uuid)],
       },
       PREVIEW_STEP,
     ],
@@ -364,7 +371,6 @@ const JOB_GUIDES: Guide[] = [
   {
     id: "chart",
     steps: [
-      PROJECT,
       { key: "chart", done: (ctx) => !!chart(ctx), target: () => tile("chart") },
       {
         key: "chartData",
@@ -381,7 +387,14 @@ export const GUIDES: Guide[] = [...JOB_GUIDES, ...ELEMENT_GUIDES];
 
 // The list as shown: the jobs, then one guide per element under the Element
 // Library's headings, in its order (Table of Contents is a job above)
-export const GUIDE_SECTIONS: { id: GuideSectionId; guides: GuideId[] }[] = [
+// (the guides of tiles hidden for now are left out, config/appEnvironment.ts)
+const HIDDEN_GUIDES = new Set<GuideId>([
+  // (the Sign-off preset holds a signature picture, hidden with pictures)
+  ...(SHOW_IMAGE_ELEMENT ? [] : ["image" as const]),
+  ...(SHOW_CHARTS ? [] : ["chart" as const]),
+  ...(SHOW_LOCATION ? [] : ["location" as const]),
+]);
+export const GUIDE_SECTIONS: { id: GuideSectionId; guides: GuideId[] }[] = ([
   { id: "jobs", guides: ["monthlyReport", "coverPage", "tableOfContents"] },
   {
     id: "basic",
@@ -401,8 +414,11 @@ export const GUIDE_SECTIONS: { id: GuideSectionId; guides: GuideId[] }[] = [
     ],
   },
   { id: "composite", guides: ["pageBorder", "watermark", "pageNumbers", "date", "location"] },
-  { id: "presets", guides: ["presetBoxes", "presetHeaderFooter", "presetStatus", "presetSignOff", "presetTables"] },
-];
+  { id: "presets", guides: ["presetBoxes", "presetHeaderFooter", "presetText", "presetStatus", "presetSignOff", "presetTables"] },
+] satisfies { id: GuideSectionId; guides: GuideId[] }[]).map((section) => ({
+  ...section,
+  guides: section.guides.filter((guide) => !HIDDEN_GUIDES.has(guide)),
+}));
 
 export const guideById = (id: GuideId) => GUIDES.find((guide) => guide.id === id)!;
 

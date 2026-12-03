@@ -1,9 +1,10 @@
 // A project's list (manager, team, companies, contracts) from Report Data, on
 // the page: a data table filled with the project's rows (binding.list), in the
-// Corporate Blue style, as wide as a data table. It follows the template's project.
+// Corporate Blue style, as wide as a data table. The canvas shows the sample
+// project's rows; the PDF prints the run's project's.
 
 import type { TableElement } from "@/types";
-import type { ProjectListKey, ProjectTable, ReportProject } from "@/types/dataSource";
+import type { ProjectListKey, ProjectTable } from "@/types/dataSource";
 import { MIN_COLUMN_WIDTH, scaleSizes } from "./customTable";
 import { createDatasetName, nextTableName } from "./table/dataBinding";
 import { TABLE_HEADER_HEIGHT, TABLE_ROW_HEIGHT } from "./table/dataTable";
@@ -16,7 +17,6 @@ const SHOWN_ROWS = 5;
 export function buildProjectListTable(
   source: ProjectTable,
   width: number,
-  project: ReportProject,
   taken: { datasets: string[]; names: string[] },
 ): TableElement {
   const keys = source.keys ?? [];
@@ -32,8 +32,6 @@ export function buildProjectListTable(
     binding: {
       tableName: nextTableName(taken.names, source.label),
       datasetName: createDatasetName(taken.datasets),
-      projectId: project.id,
-      projectName: project.name,
       list: source.key as ProjectListKey,
       sourceId: source.key,
       sourceName: source.label,

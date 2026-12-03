@@ -136,6 +136,7 @@
               @dragover="handleDragOver"
               @dragleave="handleDragLeave"
               @mousedown="notePageClicked"
+              @mousedown.capture="pointerPage = pIndex - 1"
             >
               <!-- Floating Page Sheet Header / Badge in margin -->
               <div
@@ -403,7 +404,7 @@
                         :element-index="index"
                         :selected-element="selectedElement"
                         :selected-elements="selectedElements"
-                        :editing-element="editingElement"
+                        :editing-element="pageEditingElement(pIndex - 1, bItem.bandIndex)"
                         :is-dragging="isDraggingOrResizing"
                         :report-font-family="reportProperties.defaultFont?.name"
                         :report-font-size="reportProperties.defaultFont?.size"
@@ -547,7 +548,7 @@ import {
   Trash2,
 } from "@lucide/vue";
 import { pageKind, specialPageArea } from "@/utils/specialPages";
-import { onMounted, onBeforeUnmount, ref, computed } from "vue";
+import { onMounted, onBeforeUnmount, ref, computed, watch } from "vue";
 import ElementFactory from "../elements/ElementFactory.vue";
 import DragFeedbackLayer from "./DragFeedbackLayer.vue";
 import WatermarkLayer from "./WatermarkLayer.vue";
@@ -1038,12 +1039,41 @@ const handleAutoFitHeight = (
   emit("auto-fit-height", bandIndex, elementIndex, parentFrameIndex);
 };
 
+// The page the pointer last went down on (an element's own mousedown stops
+// there, so it is noted in the capture phase)
+const pointerPage = ref<number | null>(null);
+// A page header / footer / column section is drawn on every page: only the
+// copy on the page where typing started is opened for typing. With every copy
+// open at once, the cursor went to a copy on another page and the text the
+// user double-clicked could not be typed in.
+const editingPage = ref<number | null>(null);
+const pageEditingElement = (pageIndex: number, bandIndex: number) => {
+  const editing = editingElement.value;
+  if (!editing || editing.bandIndex !== bandIndex) return null;
+  const pages = Array.from({ length: totalPages.value }, (_, i) => i).filter((i) =>
+    getBandsForPage(i + 1).some((b) => b.bandIndex === bandIndex),
+  );
+  const page = editingPage.value !== null && pages.includes(editingPage.value) ? editingPage.value : pages[0];
+  return page === pageIndex ? editing : null;
+};
+// Typing started elsewhere (a panel button, a new text open for typing): the
+// page last clicked or worked on
+watch(editingElement, (editing, before) => {
+  if (editing && !before && editingPage.value === null) {
+    editingPage.value = pointerPage.value ?? selectionStore.lastClickedPageIndex;
+  }
+  if (!editing) editingPage.value = null;
+});
+
 const startEditing = (
   bandIndex: number,
   elementIndex: number,
   parentFrameIndex?: number,
 ) => {
+  editingPage.value = pointerPage.value;
   emit("start-editing", bandIndex, elementIndex, parentFrameIndex);
+  // Refused (a page number, a linked detail…): nothing is being typed
+  if (!editingElement.value) editingPage.value = null;
 };
 
 const finishEditing = () => {

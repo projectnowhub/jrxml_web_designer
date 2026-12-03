@@ -22,8 +22,7 @@ import {
   setProjectValueLink,
   unlinkProjectValue,
 } from "@/utils/projectValue";
-import { cachedProjectDetails } from "@/queries/projectQueries";
-import { useReportStore } from "@/stores/report";
+import { projectFieldCatalog } from "@/utils/projectFieldCatalog";
 import type { ProjectField } from "@/types/dataSource";
 import { ELEMENT_DEFAULT_SIZES } from "@/constants/constants";
 import {
@@ -99,7 +98,8 @@ const TEXT_PROPS = {
   ...CORNER_PROPS,
 };
 
-// A linked project detail (projectValue): its key checked against the template's project
+// A linked project detail (projectValue): its key checked against the project's
+// details (the designer shows the sample project's value)
 function applyProjectLink(element: TextFieldElement, key: string): void {
   if (!key) {
     if (isProjectValue(element)) unlinkProjectValue(element);
@@ -107,9 +107,9 @@ function applyProjectLink(element: TextFieldElement, key: string): void {
   }
   const field = linkableField(key);
   if (!field) {
-    throw new SpecError(`projectValue: "${key}" is not a project detail; use a details[].key or moreDetails[].key from get_report_data with projectId`);
+    throw new SpecError(`projectValue: "${key}" is not a project detail; use a details[].key from get_report_data`);
   }
-  linkProjectValue(element, field, projectValueOf(cachedProjectDetails(useReportStore().reportProperties.projects?.[0]?.id), key));
+  linkProjectValue(element, field, projectValueOf(projectFieldCatalog(), key));
 }
 
 // A linked start / finish date's look and words before it, as its panel sets them
@@ -126,7 +126,7 @@ function applyProjectDate(element: TextFieldElement, spec: ElementSpec): void {
   const { format: _f, before: _b, ...rest } = link;
   setProjectValueLink(element, {
     ...rest,
-    value: projectValueOf(cachedProjectDetails(useReportStore().reportProperties.projects?.[0]?.id), link.key, format) ?? link.value,
+    value: projectValueOf(projectFieldCatalog(), link.key, format) ?? link.value,
     ...(format && format !== PROJECT_DATE_FORMAT ? { format } : {}),
     ...(before?.trim() ? { before } : {}),
   });
@@ -134,8 +134,8 @@ function applyProjectDate(element: TextFieldElement, spec: ElementSpec): void {
 
 // The detail behind a key, named as Report Data names it
 function linkableField(key: string): ProjectField | null {
-  const details = cachedProjectDetails(useReportStore().reportProperties.projects?.[0]?.id);
-  const known = [...(details?.fields ?? []), ...(details?.moreDetails ?? [])].find((f) => f.key === key);
+  const details = projectFieldCatalog();
+  const known = [...details.fields, ...(details.moreDetails ?? [])].find((f) => f.key === key);
   const field: ProjectField = known ?? { key, label: key.replace(/^(more|location)\./, ""), type: "text" };
   return isLinkableField(field) ? field : null;
 }

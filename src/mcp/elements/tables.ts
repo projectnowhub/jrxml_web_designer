@@ -46,7 +46,7 @@ import {
   toDataQuery,
   RELATIVE_PERIODS,
 } from "@/utils/table/dataBinding";
-import { TABLE_ROWS_LIMIT } from "@/constants/reportDataConstants";
+import { SAMPLE_ROWS_LIMIT } from "@/constants/reportDataConstants";
 import { tableHeight, TABLE_HEADER_HEIGHT, TABLE_ROW_HEIGHT } from "@/utils/table/dataTable";
 import { usedDatasetNames, usedTableNames } from "@/utils/table/tableDocument";
 import { buildChartElement } from "@/utils/chart/chartElement";
@@ -58,20 +58,20 @@ import {
   chartTypeInfo,
   DATE_GRANULARITIES,
   DEFAULT_GRANULARITY,
+  isChartBound,
   isChartComplete,
   normalizeChartBinding,
 } from "@/utils/chart/chartTypes";
 import { fetchFacets, fetchRows, fetchSchema, isProjectListSource } from "@/queries/dataSourceQueries";
-import { getProject, getProjectSummary } from "@/queries/projectQueries";
+import { projectFieldCatalog } from "@/utils/projectFieldCatalog";
 import { useReportStore } from "@/stores/report";
-import { MAX_REPORT_PROJECTS } from "@/constants/constants";
-import { countProjectUsage } from "@/utils/projectFields";
 import { chartFieldLists } from "@/utils/chart/chartFields";
 import { suggestChartTitle } from "@/utils/chart/chartQuery";
 import i18n from "@/i18n";
 import { applyGeometry } from "./basic";
 import { color, defined, has, readColor, textHeightFor } from "./common";
 import { SpecError, type ElementKind, type ElementSpec, type JsonSchema, type KindContext } from "./types";
+import { toOfferedProjectLists } from "@/services/helpers/projectMappers";
 
 const uuid = () => crypto.randomUUID();
 
@@ -333,49 +333,19 @@ export const typedTableKind: ElementKind = {
 // Report data: the projects and sources a data table or chart reads
 // ---------------------------------------------------------------------------
 
-async function projectName(projectId: string): Promise<string> {
-  const report = useReportStore();
-  const chosen = report.reportProperties.projects?.find((p) => p.id === projectId);
-  if (chosen) return chosen.name;
-  const found = await getProjectSummary(projectId);
-  if (!found) throw new SpecError(`projectId: no project "${projectId}"; call get_report_data to see the projects`);
-  return found.name;
-}
-
-// The report uses the project from now on (the header's project list). One
-// project per template for now (MAX_REPORT_PROJECTS): another one replaces
-// the report's project, unless that one already feeds tables or charts:
-// switching moves the whole template (in the header), which the user decides
-function useProject(projectId: string, name: string): void {
-  const report = useReportStore();
-  const props = report.reportProperties;
-  const chosen = props.projects ?? [];
-  if (chosen.some((p) => p.id === projectId)) return;
-  if (chosen.length >= MAX_REPORT_PROJECTS) {
-    const inUse = chosen.find((p) => countProjectUsage(report.bands, p.id) > 0);
-    if (inUse) {
-      throw new SpecError(
-        `projectId: this template uses ${inUse.name} (${inUse.id}), and a template uses one project; use that project. Changing it moves every table, chart and linked detail to the new project: only the user does that, with the project picker at the top`,
-      );
-    }
-    props.projects = [{ id: projectId, name }];
-    return;
-  }
-  props.projects = [...chosen, { id: projectId, name }];
-}
-
-// A project list as a source: its columns as Report Data shows them (text)
-async function listSchema(projectId: string, list: ProjectListKey): Promise<DataSourceSchema> {
-  const table = (await getProject(projectId).catch(() => null))?.tables?.find((t) => t.key === list);
-  if (!table) throw new SpecError(`sourceId: project "${projectId}" has no list "${list}"; call get_report_data with the projectId`);
+// A project list as a source: its columns as Report Data shows them (text).
+// Every project has the same lists: the PDF prints the run's project's rows
+function listSchema(list: ProjectListKey): DataSourceSchema {
+  const table = toOfferedProjectLists(projectFieldCatalog().tables ?? []).find((t) => t.key === list);
+  if (!table) throw new SpecError(`sourceId: there is no project list "${list}"; call get_report_data to see the lists`);
   return { id: list, name: table.label, columns: (table.keys ?? []).map((key, i) => ({ key, label: table.columns[i] ?? key, type: "text" })) };
 }
 
-async function sourceSchema(projectId: string, sourceId: string): Promise<DataSourceSchema> {
+async function sourceSchema(sourceId: string): Promise<DataSourceSchema> {
   try {
-    return await fetchSchema(projectId, sourceId);
+    return await fetchSchema(sourceId);
   } catch {
-    throw new SpecError(`sourceId: project "${projectId}" has no source "${sourceId}"; call get_report_data with the projectId to see its sources`);
+    throw new SpecError(`sourceId: there is no source "${sourceId}"; call get_report_data to see the sources`);
   }
 }
 
@@ -413,7 +383,7 @@ export const FILTERS_PROP: JsonSchema = {
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-async function readFilters(projectId: string, sourceId: string, schema: DataSourceSchema, raw: FilterSpec[], field: string): Promise<TableFilter[]> {
+async function readFilters(sourceId: string, schema: DataSourceSchema, raw: FilterSpec[], field: string): Promise<TableFilter[]> {
   let facets: Awaited<ReturnType<typeof fetchFacets>> | null = null;
   const out: TableFilter[] = [];
   for (const [i, f] of raw.entries()) {
@@ -425,7 +395,7 @@ async function readFilters(projectId: string, sourceId: string, schema: DataSour
       throw new SpecError(`${at}: give exactly one of values, contains, is, from / to, or period`);
     }
     if (f.is !== undefined) {
-      facets ??= await fetchFacets(projectId, sourceId).catch(() => ({}));
+      facets ??= await fetchFacets(sourceId).catch(() => ({}));
       if (facets?.[c.key]?.kind !== "boolean") throw new SpecError(`${at}.is: only for yes / no columns; ${c.key} is not one`);
       out.push({ ...base, operator: "equals", value: f.is ? "true" : "false" });
     } else if (f.contains !== undefined) {
@@ -433,7 +403,7 @@ async function readFilters(projectId: string, sourceId: string, schema: DataSour
       if (c.type !== "text") throw new SpecError(`${at}.contains: only for text columns; ${c.key} is ${c.type}`);
       out.push({ ...base, operator: "contains", value: f.contains.trim() });
     } else if (f.values) {
-      facets ??= await fetchFacets(projectId, sourceId).catch(() => ({}));
+      facets ??= await fetchFacets(sourceId).catch(() => ({}));
       const facet = facets?.[c.key];
       const known = facet?.kind === "values" ? facet.values.map((v) => v.value) : null;
       const unknown = known ? f.values.filter((v) => !known.includes(v)) : [];
@@ -553,9 +523,8 @@ function readHighlightRules(raw: any[], columns: TableColumnBinding[], field: st
 async function applyDataTable(element: TableElement, spec: ElementSpec, ctx: KindContext): Promise<void> {
   applyGeometry(element, spec);
   const current = element.binding;
-  const projectId = spec.projectId ?? current?.projectId;
   const sourceId = spec.sourceId ?? current?.sourceId;
-  if (!projectId || !sourceId) throw new SpecError("projectId and sourceId are required (see get_report_data)");
+  if (!sourceId) throw new SpecError("sourceId is required (see get_report_data)");
   // One of the project's own lists (sourceId team / companies / contracts):
   // its rows come from the project, with no filters, sort, totals or rules
   const list = isProjectListSource(sourceId) ? (sourceId as ProjectListKey) : undefined;
@@ -567,8 +536,7 @@ async function applyDataTable(element: TableElement, spec: ElementSpec, ctx: Kin
     }
     if ((spec.columns ?? []).some((c: { total?: string }) => c.total)) throw new SpecError("columns[].total: a project list has no totals");
   }
-  const schema = list ? await listSchema(projectId, list) : await sourceSchema(projectId, sourceId);
-  const name = current && current.projectId === projectId ? current.projectName : await projectName(projectId);
+  const schema = list ? listSchema(list) : await sourceSchema(sourceId);
   let width = element.width;
 
   // The table's setup for the same source, kept where the AI changes nothing
@@ -613,13 +581,11 @@ async function applyDataTable(element: TableElement, spec: ElementSpec, ctx: Kin
   const binding: TableDataBinding = {
     tableName: spec.tableName ?? current?.tableName ?? nextTableName(usedTableNames(bands)),
     datasetName: current?.datasetName ?? createDatasetName(usedDatasetNames(bands)),
-    projectId,
-    projectName: name,
     ...(list ? { list } : {}),
     sourceId,
     sourceName: schema.name,
     columns,
-    filters: has(spec, "filters") ? await readFilters(projectId, sourceId, schema, spec.filters, "filters") : same?.filters ?? [],
+    filters: has(spec, "filters") ? await readFilters(sourceId, schema, spec.filters, "filters") : same?.filters ?? [],
     sort,
     showTotals: columns.some((c) => c.total),
     theme: spec.theme ?? current?.theme ?? "corporateBlue",
@@ -632,26 +598,24 @@ async function applyDataTable(element: TableElement, spec: ElementSpec, ctx: Kin
   if (rules.length) binding.highlights = rules;
   if (has(spec, "textStyle")) applyTextStyle(binding, spec.textStyle);
   element.binding = binding;
-  useProject(projectId, name);
 
   // As tall as the canvas shows it (header, up to 5 sample rows, totals)
   let rowCount = 1;
   try {
-    rowCount = (await fetchRows(projectId, sourceId, toDataQuery(binding, TABLE_ROWS_LIMIT))).totalCount;
+    rowCount = (await fetchRows("", sourceId, toDataQuery(binding, SAMPLE_ROWS_LIMIT))).rows.length;
   } catch {
-    ctx.notes.push("rows could not be fetched now; they are fetched again on the page and in the PDF");
+    ctx.notes.push("sample rows could not be fetched now; they are fetched again on the page");
   }
   element.height = tableHeight(binding, rowCount, element.headerHeight, element.rowHeight);
-  ctx.notes.push(`${rowCount} row(s) in ${schema.name}; the PDF prints them all, growing onto more pages`);
+  ctx.notes.push(`the page shows sample rows of ${schema.name}; the PDF prints every row of the project the report is made for, growing onto more pages`);
 }
 
 export const dataTableKind: ElementKind = {
   kind: "dataTable",
   tool: "create_data_table",
   description:
-    "Add a table showing the rows of a project's data source (Procurement, Materials…), fetched each time the report runs; it grows onto more pages. Call get_report_data first for the project, source and column ids. A project's own list (lists[].list: manager, team, companies, contracts) is a table too: sourceId = that key, its columns the list's keys; it follows the template's project. Only in the detail band of a normal page, never in a box. Any number of columns: each column is at least 10 px, and the table widens past the page when they don't fit, so show only the columns that matter.",
+    "Add a table showing the rows of a data source (Procurement, Materials…) for the project the report is made for (a template has no project; the page shows sample rows); it grows onto more pages. Call get_report_data first for the source and column ids. A project's own list (lists[].list: manager, team, companies) is a table too: sourceId = that key, its columns the list's keys. Only in the detail band of a normal page, never in a box. Any number of columns: each column is at least 10 px, and the table widens past the page when they don't fit, so show only the columns that matter.",
   properties: {
-    projectId: { type: "string" },
     sourceId: { type: "string" },
     columns: {
       type: "array",
@@ -705,7 +669,7 @@ export const dataTableKind: ElementKind = {
       },
     },
   },
-  required: ["projectId", "sourceId"],
+  required: ["sourceId"],
   inBox: false,
   defaultBand: () => "detail",
   matches: (e) => e.type === "table",
@@ -735,7 +699,6 @@ export const dataTableKind: ElementKind = {
     const b = (e as TableElement).binding;
     if (!b) return { empty: true };
     return defined({
-      projectId: b.projectId,
       sourceId: b.sourceId,
       list: b.list ? true : undefined,
       source: b.sourceName,
@@ -815,11 +778,9 @@ async function applyChart(element: ChartElement, spec: ElementSpec, ctx: KindCon
 
   const data = spec.data as Record<string, any> | undefined;
   if (data) {
-    const projectId = data.projectId ?? binding.projectId;
     const sourceId = data.sourceId ?? binding.sourceId;
-    if (!projectId || !sourceId) throw new SpecError("data.projectId and data.sourceId are required (see get_report_data)");
-    const schema = await sourceSchema(projectId, sourceId);
-    const name = await projectName(projectId);
+    if (!sourceId) throw new SpecError("data.sourceId is required (see get_report_data)");
+    const schema = await sourceSchema(sourceId);
     const info = chartTypeInfo(binding.chartType);
     const measure = data.measure ? measureOf(schema, data.measure, "data.measure") : binding.measure ?? binding.series?.[0]?.measure;
     const dimension = data.dimension ? dimensionOf(schema, data.dimension, "data.dimension") : binding.dimension;
@@ -828,8 +789,6 @@ async function applyChart(element: ChartElement, spec: ElementSpec, ctx: KindCon
     }
     binding = {
       ...binding,
-      projectId,
-      projectName: name,
       sourceId,
       sourceName: schema.name,
       ...(schema.entityName ? { entityName: schema.entityName } : {}),
@@ -856,18 +815,17 @@ async function applyChart(element: ChartElement, spec: ElementSpec, ctx: KindCon
       (Array.isArray(data.filters) ? data.filters : []).forEach((f: { column?: string }, i: number) =>
         chartColumnOf(schema, String(f?.column ?? ""), "filterable", `data.filters[${i}].column`),
       );
-      binding.filters = await readFilters(projectId, sourceId, schema, data.filters, "data.filters");
+      binding.filters = await readFilters(sourceId, schema, data.filters, "data.filters");
     }
-    useProject(projectId, name);
   }
   element.binding = normalizeChartBinding(binding);
   // No title given: the CDP app's suggested one, as the setup popup gives a new chart
   if (!has(spec, "title") && !element.binding.title && isChartComplete(element.binding)) {
     element.binding.title = suggestChartTitle(element.binding);
   }
-  if (element.binding.projectId && !isChartComplete(element.binding)) {
+  if (isChartBound(element.binding) && !isChartComplete(element.binding)) {
     ctx.notes.push(`the ${element.binding.chartType} chart is linked but not complete (it needs ${chartNeeds(element.binding.chartType)}); it shows sample numbers and prints nothing until then`);
-  } else if (!element.binding.projectId) {
+  } else if (!isChartBound(element.binding)) {
     ctx.notes.push("the chart shows sample numbers until it is linked to data (give data, or the user sets it up)");
   }
 }
@@ -904,7 +862,6 @@ export const chartKind: ElementKind = {
       type: "object",
       description: "What it shows",
       properties: {
-        projectId: { type: "string" },
         sourceId: { type: "string" },
         measure: {
           type: "object",
@@ -950,9 +907,8 @@ export const chartKind: ElementKind = {
       palette: b.palette,
       colors: b.colors,
       note: b.note,
-      data: b.projectId
+      data: b.sourceId
         ? defined({
-            projectId: b.projectId,
             sourceId: b.sourceId,
             measure,
             dimension: b.dimension ? defined({ column: b.dimension.column, granularity: b.dimension.granularity }) : undefined,

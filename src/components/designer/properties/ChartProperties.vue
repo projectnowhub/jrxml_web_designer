@@ -8,7 +8,7 @@
         <template v-if="isChartBound(binding)">
           <p class="data-source">
             <Database :size="13" aria-hidden="true" />
-            <span>{{ t("chart.dataFrom", { source: binding.sourceName, project: binding.projectName }) }}</span>
+            <span>{{ binding.sourceName }}</span>
           </p>
           <ul v-if="filterSummary.length" class="data-filters">
             <li v-for="line in filterSummary" :key="line">{{ line }}</li>

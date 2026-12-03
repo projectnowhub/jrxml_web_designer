@@ -18,8 +18,11 @@ import type {
   FrameElement,
   ReportProperties,
   SavedContentsStyle,
+  TextFieldElement,
 } from "@/types";
 import { styleNumber } from "./paginationPresets";
+import { getProjectValueLink, isProjectValue, linkShownText } from "./projectValue";
+import { javaString } from "./jrxml/javaString";
 import { pageKind, specialPages } from "./specialPages";
 
 export const CONTENTS_LIST_PROPERTY = "com.cdp.contentsList";
@@ -367,12 +370,43 @@ export function textOf(el: DesignElement | undefined): string {
     .trim();
 }
 
+// What a heading's text shows on the canvas and, for a linked project detail
+// (dropped onto a Heading or Sub-heading), the Java expression that prints its
+// value: the canvas shows «Project Name», never the expression
+interface HeadingText {
+  text: string;
+  expression?: string;
+}
+function headingTextOf(el: DesignElement | undefined): HeadingText {
+  if (el && isProjectValue(el)) {
+    const link = getProjectValueLink(el as TextFieldElement);
+    if (link) return { text: linkShownText({ ...link, value: null }), expression: (el as TextFieldElement).expression };
+  }
+  return { text: textOf(el) };
+}
+// Texts side by side (a heading's number and title parts) as one: the words
+// shown, and a Java expression printing them when one of them is linked
+function joinHeadingTexts(parts: HeadingText[]): HeadingText {
+  const used = parts.filter((p) => p.text || p.expression);
+  const text = used.map((p) => p.text).join(" ").replace(/\s+/g, " ").trim();
+  if (!used.some((p) => p.expression)) return { text };
+  const expression = used
+    .map((p) => (p.expression ? `(${p.expression} == null ? "" : String.valueOf(${p.expression}))` : javaString(p.text)))
+    .join(' + " " + ');
+  return { text, expression: `(${expression}).trim()` };
+}
+
 // One heading on the pages: its contents row, the text field carrying its
 // PDF bookmark (the title), and the bookmark's name (number and title)
 export interface HeadingItem {
   entry: ContentsEntry;
   target?: DesignElement;
   label: string;
+  // A heading holding a linked project detail: Java expressions printing its
+  // title and its bookmark's name with the project's value (the report fills
+  // them in; `entry.title` / `label` show «field name»)
+  titleExpression?: string;
+  labelExpression?: string;
   // The heading itself, as selected on the page (the Section Heading box, or
   // the Sub-heading text)
   element: DesignElement;
@@ -407,17 +441,27 @@ export function headingItems(
       const page = String(index + 1 - (countPages ? 0 : count));
       if (hasProperty(el, SECTION_HEADING_PROPERTY) && el.type === "frame") {
         const { numberPart, titleParts } = sectionHeadingParts(el as FrameElement);
-        const number = textOf(numberPart ?? undefined);
-        const title = titleParts.map(textOf).join(" ").replace(/\s+/g, " ").trim();
+        const numberText = headingTextOf(numberPart ?? undefined);
+        const number = numberText.text;
+        const title = joinHeadingTexts(titleParts.map(headingTextOf));
+        const label = joinHeadingTexts([numberText, title]);
         return {
-          entry: { number, title, page, level: 0 },
+          entry: { number, title: title.text, page, level: 0 },
           target: titleParts.find((p) => p.type === "textField"),
-          label: [number, title].filter(Boolean).join(" "),
+          label: label.text,
+          ...(title.expression ? { titleExpression: title.expression } : {}),
+          ...(label.expression ? { labelExpression: label.expression } : {}),
           element: el,
         };
       }
-      const title = textOf(el);
-      return { entry: { number: "", title, page, level: 1 }, target: el, label: title, element: el };
+      const title = headingTextOf(el);
+      return {
+        entry: { number: "", title: title.text, page, level: 1 },
+        target: el,
+        label: title.text,
+        ...(title.expression ? { titleExpression: title.expression, labelExpression: title.expression } : {}),
+        element: el,
+      };
     })
     .filter((h) => h.entry.title || h.entry.number);
 }

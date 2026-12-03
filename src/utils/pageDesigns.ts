@@ -29,6 +29,17 @@ export const DESIGN_COLORS = {
 
 export const COVER_DESIGN_TYPES = [
   "coverClassic",
+  // Text, colour and lines only (2026-12-02: shown while pictures are hidden)
+  "coverNavyPage",
+  "coverSplit",
+  "coverTopBar",
+  "coverBottomPanel",
+  "coverGoldLines",
+  "coverBurgundyBand",
+  "coverBigNumber",
+  "coverDetailsBox",
+  "coverSteps",
+  "coverCentrePanel",
   "coverPhotoPanel",
   "coverFullPhoto",
   "coverMinimal",
@@ -427,8 +438,246 @@ function photoStrip(ctx: FrameTemplateContext): DesignElement[] {
   ]);
 }
 
+// ---- Covers of text, colour and lines only (no pictures, no rounded corners) ----
+
+// The page's size, the margin text keeps from the edges (more on a whole-sheet
+// cover: ctx.inset) and the width between those margins
+function coverArea(ctx: FrameTemplateContext, least = 28) {
+  const W = ctx.availableWidth;
+  const H = ctx.availableHeight;
+  const P = Math.max(ctx.inset ?? 0, least);
+  return { W, H, P, tw: W - 2 * P };
+}
+
+const CENTER = { textAlignment: "Center" as const };
+const RIGHT = { textAlignment: "Right" as const };
+// Light text on dark panels
+const ON_DARK = "#C9D3E3";
+// Room for n lines of a text at this size (labels are one line tall by default)
+const lines = (n: number, fontSize: number) => Math.ceil(n * fontSize * 1.45) + 2;
+
+// A navy page, everything centred in white with a gold rule
+function navyPage(ctx: FrameTemplateContext): DesignElement[] {
+  const { W, H, P, tw } = coverArea(ctx);
+  const top = Math.round(H * 0.36);
+  const white = { forecolor: DESIGN_COLORS.white };
+  return page(ctx, [
+    block(0, 0, W, H, DESIGN_COLORS.navy),
+    label(ctx, "reportType", { x: P, y: H * 0.14, width: tw, fontSize: 11, isBold: true, forecolor: DESIGN_COLORS.accent, ...CENTER }),
+    label(ctx, "reportTitle", { x: P, y: top, width: tw, fontSize: 26, isBold: true, height: lines(2, 26), ...white, ...CENTER }),
+    block(W / 2 - 40, top + 84, 80, 3, DESIGN_COLORS.accent),
+    label(ctx, "projectName", { x: P, y: top + 102, width: tw, fontSize: 16, ...white, ...CENTER }),
+    label(ctx, "period", { x: P, y: top + 132, width: tw, fontSize: 12, forecolor: DESIGN_COLORS.accent, ...CENTER }),
+    label(ctx, "preparedFor", { x: P, y: H - P - 60, width: tw, fontSize: 10, forecolor: ON_DARK, ...CENTER }),
+    label(ctx, "preparedBy", { x: P, y: H - P - 38, width: tw, fontSize: 10, forecolor: ON_DARK, ...CENTER }),
+  ]);
+}
+
+// A navy panel down the left with the report number and month, the title beside it
+function split(ctx: FrameTemplateContext): DesignElement[] {
+  const { W, H, P } = coverArea(ctx);
+  const side = Math.round(W * 0.38);
+  const sx = P;
+  const sw = side - P - 16;
+  const rx = side + 28;
+  const rw = W - rx - P;
+  const white = { forecolor: DESIGN_COLORS.white };
+  return page(ctx, [
+    block(0, 0, side, H, DESIGN_COLORS.navy),
+    label(ctx, "reportType", { x: sx, y: H * 0.18, width: sw, fontSize: 11, isBold: true, forecolor: DESIGN_COLORS.accent }),
+    label(ctx, "reportNumber", { x: sx, y: H * 0.18 + 22, width: sw, fontSize: 30, isBold: true, ...white }),
+    block(sx, H * 0.18 + 74, 48, 3, DESIGN_COLORS.accent),
+    label(ctx, "period", { x: sx, y: H - P - 52, width: sw, fontSize: 12, isBold: true, ...white }),
+    label(ctx, "reportTitle", { x: rx, y: H * 0.36, width: rw, fontSize: 22, isBold: true, height: lines(3, 22), forecolor: DESIGN_COLORS.navy }),
+    block(rx, H * 0.36 + 104, 60, 3, DESIGN_COLORS.accent),
+    label(ctx, "projectName", { x: rx, y: H * 0.36 + 120, width: rw, fontSize: 14, isBold: true, forecolor: DESIGN_COLORS.ink }),
+    label(ctx, "client", { x: rx, y: H * 0.36 + 150, width: rw, fontSize: 10, forecolor: DESIGN_COLORS.muted }),
+    label(ctx, "location", { x: rx, y: H * 0.36 + 170, width: rw, fontSize: 10, forecolor: DESIGN_COLORS.muted }),
+    label(ctx, "preparedBy", { x: rx, y: H - P - 52, width: rw, fontSize: 10, forecolor: DESIGN_COLORS.ink }),
+  ]);
+}
+
+// A navy bar across the top with the ministry, the title centred below
+function topBar(ctx: FrameTemplateContext): DesignElement[] {
+  const { W, H, P, tw } = coverArea(ctx);
+  const bar = Math.max(110, P + 76);
+  const top = Math.round(H * 0.4);
+  return page(ctx, [
+    block(0, 0, W, bar, DESIGN_COLORS.navy),
+    label(ctx, "ministry", { x: P, y: bar - 66, width: tw, fontSize: 12, isBold: true, forecolor: DESIGN_COLORS.white }),
+    label(ctx, "agency", { x: P, y: bar - 42, width: tw, fontSize: 10, forecolor: ON_DARK }),
+    block(0, bar, W, 4, DESIGN_COLORS.accent),
+    label(ctx, "reportTitle", { x: P, y: top, width: tw, fontSize: 26, isBold: true, height: lines(2, 26), forecolor: DESIGN_COLORS.navy, ...CENTER }),
+    block(W / 2 - 40, top + 84, 80, 3, DESIGN_COLORS.accent),
+    label(ctx, "projectName", { x: P, y: top + 102, width: tw, fontSize: 15, isBold: true, forecolor: DESIGN_COLORS.ink, ...CENTER }),
+    label(ctx, "period", { x: P, y: top + 130, width: tw, fontSize: 12, forecolor: DESIGN_COLORS.muted, ...CENTER }),
+    block(P, H - P - 66, tw, 1, DESIGN_COLORS.line),
+    label(ctx, "preparedBy", { x: P, y: H - P - 56, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.ink, ...CENTER }),
+    label(ctx, "documentNo", { x: P, y: H - P - 34, width: tw, fontSize: 9, forecolor: DESIGN_COLORS.muted, ...CENTER }),
+  ]);
+}
+
+// A large title on white, a navy panel across the lower third with the details
+function bottomPanel(ctx: FrameTemplateContext): DesignElement[] {
+  const { W, H, P, tw } = coverArea(ctx);
+  const panel = Math.round(H * 0.6);
+  const white = { forecolor: DESIGN_COLORS.white };
+  return page(ctx, [
+    label(ctx, "reportType", { x: P, y: H * 0.16, width: tw, fontSize: 12, isBold: true, forecolor: DESIGN_COLORS.accent }),
+    label(ctx, "reportTitle", { x: P, y: H * 0.16 + 24, width: tw, fontSize: 30, isBold: true, height: lines(2, 30), forecolor: DESIGN_COLORS.navy }),
+    block(P, H * 0.16 + 120, 90, 4, DESIGN_COLORS.accent),
+    block(0, panel, W, H - panel, DESIGN_COLORS.navy),
+    label(ctx, "projectName", { x: P, y: panel + 36, width: tw, fontSize: 18, isBold: true, ...white }),
+    label(ctx, "period", { x: P, y: panel + 68, width: tw, fontSize: 12, forecolor: DESIGN_COLORS.accent }),
+    label(ctx, "client", { x: P, y: panel + 104, width: tw, fontSize: 10, forecolor: ON_DARK }),
+    label(ctx, "location", { x: P, y: panel + 124, width: tw, fontSize: 10, forecolor: ON_DARK }),
+    label(ctx, "contractSum", { x: P, y: panel + 144, width: tw, fontSize: 10, forecolor: ON_DARK }),
+    label(ctx, "preparedBy", { x: P, y: H - P - 30, width: tw, fontSize: 10, ...white }),
+  ]);
+}
+
+// A cream page, the burgundy title between two gold rules, like a formal letter
+function goldLines(ctx: FrameTemplateContext): DesignElement[] {
+  const { W, H, P, tw } = coverArea(ctx);
+  const top = Math.round(H * 0.32);
+  return page(ctx, [
+    block(0, 0, W, H, DESIGN_COLORS.cream),
+    label(ctx, "ministry", { x: P, y: P + 24, width: tw, fontSize: 11, isBold: true, forecolor: DESIGN_COLORS.burgundy, ...CENTER }),
+    block(W / 2 - 20, P + 50, 40, 2, DESIGN_COLORS.gold),
+    block(P + 30, top, tw - 60, 1, DESIGN_COLORS.gold),
+    label(ctx, "reportTitle", { x: P + 30, y: top + 18, width: tw - 60, fontSize: 24, isBold: true, height: lines(2, 24), forecolor: DESIGN_COLORS.burgundy, ...CENTER }),
+    block(P + 30, top + 100, tw - 60, 1, DESIGN_COLORS.gold),
+    label(ctx, "projectName", { x: P, y: top + 118, width: tw, fontSize: 14, forecolor: DESIGN_COLORS.ink, ...CENTER }),
+    label(ctx, "period", { x: P, y: top + 144, width: tw, fontSize: 12, isItalic: true, forecolor: DESIGN_COLORS.gold, ...CENTER }),
+    label(ctx, "preparedFor", { x: P, y: H - P - 70, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.ink, ...CENTER }),
+    label(ctx, "preparedBy", { x: P, y: H - P - 48, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.ink, ...CENTER }),
+    block(W / 2 - 20, H - P - 18, 40, 2, DESIGN_COLORS.gold),
+  ]);
+}
+
+// A burgundy band across the top half with the title, the project's details below
+function burgundyBand(ctx: FrameTemplateContext): DesignElement[] {
+  const { W, H, P, tw } = coverArea(ctx);
+  const bandH = Math.round(H * 0.44);
+  return page(ctx, [
+    block(0, 0, W, bandH, DESIGN_COLORS.burgundy),
+    label(ctx, "reportType", { x: P, y: bandH - 170, width: tw, fontSize: 12, isBold: true, forecolor: DESIGN_COLORS.paleGold }),
+    label(ctx, "reportTitle", { x: P, y: bandH - 146, width: tw, fontSize: 28, isBold: true, height: lines(2, 28), forecolor: DESIGN_COLORS.white }),
+    label(ctx, "period", { x: P, y: bandH - 52, width: tw, fontSize: 13, forecolor: DESIGN_COLORS.paleGold }),
+    block(0, bandH, W, 5, DESIGN_COLORS.gold),
+    label(ctx, "projectName", { x: P, y: bandH + 40, width: tw, fontSize: 16, isBold: true, forecolor: DESIGN_COLORS.burgundy }),
+    label(ctx, "client", { x: P, y: bandH + 74, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.ink }),
+    label(ctx, "location", { x: P, y: bandH + 94, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.ink }),
+    label(ctx, "contractSum", { x: P, y: bandH + 114, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.ink }),
+    block(P, H - P - 48, tw, 1, DESIGN_COLORS.line),
+    label(ctx, "preparedBy", { x: P, y: H - P - 38, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.muted }),
+  ]);
+}
+
+// The report number large in gold beside a navy bar, the title under it
+function bigNumber(ctx: FrameTemplateContext): DesignElement[] {
+  const { H, P, tw } = coverArea(ctx);
+  const top = Math.round(H * 0.2);
+  const x = P + 26;
+  const w = tw - 26;
+  return page(ctx, [
+    block(P, top, 6, 290, DESIGN_COLORS.navy),
+    label(ctx, "reportNumber", { x, y: top, width: w, fontSize: 52, isBold: true, forecolor: DESIGN_COLORS.accent }),
+    label(ctx, "reportTitle", { x, y: top + 92, width: w, fontSize: 22, isBold: true, height: lines(2, 22), forecolor: DESIGN_COLORS.navy }),
+    block(x, top + 172, 60, 3, DESIGN_COLORS.navy),
+    label(ctx, "projectName", { x, y: top + 190, width: w, fontSize: 14, isBold: true, forecolor: DESIGN_COLORS.ink }),
+    label(ctx, "period", { x, y: top + 218, width: w, fontSize: 12, forecolor: DESIGN_COLORS.muted }),
+    label(ctx, "preparedFor", { x, y: H - P - 64, width: w, fontSize: 10, forecolor: DESIGN_COLORS.ink }),
+    label(ctx, "preparedBy", { x, y: H - P - 42, width: w, fontSize: 10, forecolor: DESIGN_COLORS.ink }),
+  ]);
+}
+
+// The title centred, the project's details in an outlined box with rules between them
+function detailsBox(ctx: FrameTemplateContext): DesignElement[] {
+  const { W, H, P, tw } = coverArea(ctx);
+  const top = Math.round(H * 0.22);
+  const bx = P + 30;
+  const bw = tw - 60;
+  const by = Math.round(H * 0.56);
+  const row = 32;
+  const keys = ["client", "location", "contractSum", "preparedBy"];
+  return page(ctx, [
+    label(ctx, "reportType", { x: P, y: top, width: tw, fontSize: 12, isBold: true, forecolor: DESIGN_COLORS.accent, ...CENTER }),
+    label(ctx, "reportTitle", { x: P, y: top + 24, width: tw, fontSize: 26, isBold: true, height: lines(2, 26), forecolor: DESIGN_COLORS.navy, ...CENTER }),
+    label(ctx, "projectName", { x: P, y: top + 112, width: tw, fontSize: 15, forecolor: DESIGN_COLORS.ink, ...CENTER }),
+    label(ctx, "period", { x: P, y: top + 140, width: tw, fontSize: 12, forecolor: DESIGN_COLORS.muted, ...CENTER }),
+    outline(bx, by, bw, row * keys.length, DESIGN_COLORS.navy, 1),
+    ...keys.slice(1).map((_, i) => block(bx, by + row * (i + 1), bw, 1, DESIGN_COLORS.line)),
+    ...keys.map((key, i) => label(ctx, key, { x: bx + 14, y: by + row * i + 8, width: bw - 28, fontSize: 10, forecolor: DESIGN_COLORS.ink })),
+  ]);
+}
+
+// Navy, gold and grey bars stepping in from the top left and the bottom right
+function steps(ctx: FrameTemplateContext): DesignElement[] {
+  const { W, H, P, tw } = coverArea(ctx);
+  const top = Math.round(H * 0.36);
+  return page(ctx, [
+    block(0, 0, W * 0.72, 16, DESIGN_COLORS.navy),
+    block(0, 22, W * 0.52, 8, DESIGN_COLORS.accent),
+    block(0, 36, W * 0.32, 4, DESIGN_COLORS.line),
+    label(ctx, "reportType", { x: P, y: top - 26, width: tw, fontSize: 12, isBold: true, forecolor: DESIGN_COLORS.accent }),
+    label(ctx, "reportTitle", { x: P, y: top, width: tw, fontSize: 30, isBold: true, height: lines(2, 30), forecolor: DESIGN_COLORS.navy }),
+    label(ctx, "projectName", { x: P, y: top + 100, width: tw, fontSize: 15, isBold: true, forecolor: DESIGN_COLORS.ink }),
+    label(ctx, "period", { x: P, y: top + 128, width: tw, fontSize: 12, forecolor: DESIGN_COLORS.muted }),
+    label(ctx, "preparedFor", { x: P, y: H - P - 110, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.ink, ...RIGHT }),
+    label(ctx, "preparedBy", { x: P, y: H - P - 88, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.ink, ...RIGHT }),
+    block(W * 0.68, H - 40, W * 0.32, 4, DESIGN_COLORS.line),
+    block(W * 0.48, H - 30, W * 0.52, 8, DESIGN_COLORS.accent),
+    block(W * 0.28, H - 16, W * 0.72, 16, DESIGN_COLORS.navy),
+  ]);
+}
+
+// A soft grey page with a white panel in the middle, edged in navy, holding everything
+function centrePanel(ctx: FrameTemplateContext): DesignElement[] {
+  const { W, H } = coverArea(ctx);
+  const cx = Math.round(W * 0.1);
+  const cw = Math.round(W * 0.8);
+  const cy = Math.round(H * 0.22);
+  const ch = Math.round(H * 0.56);
+  const x = cx + 28;
+  const w = cw - 56;
+  const card = createElement("rectangle", {
+    uuid: crypto.randomUUID(),
+    x: cx,
+    y: cy,
+    width: cw,
+    height: ch,
+    mode: "Opaque",
+    backcolor: DESIGN_COLORS.white,
+    pen: { lineWidth: 1, lineStyle: "Solid", lineColor: DESIGN_COLORS.line },
+  } as Partial<DesignElement>);
+  return page(ctx, [
+    block(0, 0, W, H, DESIGN_COLORS.slate),
+    card,
+    block(cx, cy, cw, 6, DESIGN_COLORS.navy),
+    label(ctx, "reportType", { x, y: cy + 48, width: w, fontSize: 12, isBold: true, forecolor: DESIGN_COLORS.accent, ...CENTER }),
+    label(ctx, "reportTitle", { x, y: cy + 72, width: w, fontSize: 24, isBold: true, height: lines(2, 24), forecolor: DESIGN_COLORS.navy, ...CENTER }),
+    block(cx + cw / 2 - 30, cy + 152, 60, 3, DESIGN_COLORS.accent),
+    label(ctx, "projectName", { x, y: cy + 170, width: w, fontSize: 15, isBold: true, forecolor: DESIGN_COLORS.ink, ...CENTER }),
+    label(ctx, "period", { x, y: cy + 198, width: w, fontSize: 12, forecolor: DESIGN_COLORS.muted, ...CENTER }),
+    label(ctx, "client", { x, y: cy + 250, width: w, fontSize: 10, forecolor: DESIGN_COLORS.ink, ...CENTER }),
+    label(ctx, "location", { x, y: cy + 270, width: w, fontSize: 10, forecolor: DESIGN_COLORS.ink, ...CENTER }),
+    label(ctx, "preparedBy", { x, y: cy + ch - 44, width: w, fontSize: 10, forecolor: DESIGN_COLORS.muted, ...CENTER }),
+  ]);
+}
+
 const COVER_BUILDERS: Record<CoverDesignType, (ctx: FrameTemplateContext) => DesignElement[]> = {
   coverClassic: classic,
+  coverNavyPage: navyPage,
+  coverSplit: split,
+  coverTopBar: topBar,
+  coverBottomPanel: bottomPanel,
+  coverGoldLines: goldLines,
+  coverBurgundyBand: burgundyBand,
+  coverBigNumber: bigNumber,
+  coverDetailsBox: detailsBox,
+  coverSteps: steps,
+  coverCentrePanel: centrePanel,
   coverOfficial: official,
   coverBand: band,
   coverStripe: stripe,

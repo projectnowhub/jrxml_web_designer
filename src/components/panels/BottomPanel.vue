@@ -254,9 +254,9 @@
       </div>
     </div>
 
-    <!-- Report bands (developers): where the template's data comes from, as the report server stores it -->
-    <div v-if="SHOW_JRXML_TAB" class="tab-content jrxml-tab" v-show="activeTab === 'bands'">
-      <ReportBandsView :active="activeTab === 'bands'" />
+    <!-- Regions (developers): the data regions every save sends with the template -->
+    <div v-if="SHOW_JRXML_TAB" class="tab-content jrxml-tab" v-show="activeTab === 'regions'">
+      <TemplateRegionsView :active="activeTab === 'regions'" />
     </div>
 
     <!-- User Defaults JSON (developers): the user's Default Settings as saved with their account, read only -->
@@ -302,7 +302,7 @@ import notification from "@/utils/notification";
 import ResizablePanel from "./ResizablePanel.vue";
 import Collapse from "../common/Collapse.vue";
 import CodeMirrorEditor from "../editor/CodeMirrorEditor.vue";
-import ReportBandsView from "./ReportBandsView.vue";
+import TemplateRegionsView from "./TemplateRegionsView.vue";
 import DefaultSettingsJsonView from "./DefaultSettingsJsonView.vue";
 
 import {
@@ -365,7 +365,7 @@ const tabs = computed(() => [
   ...(SHOW_JRXML_TAB
     ? [
         { id: "jrxml", name: t("bottomPanel.jrxmlContent"), icon: FileCode2 },
-        { id: "bands", name: t("bottomPanel.reportBands"), icon: Layers },
+        { id: "regions", name: t("bottomPanel.reportBands"), icon: Layers },
         { id: "userDefaults", name: t("bottomPanel.userDefaultsJson"), icon: UserCog },
         { id: "developerDefaults", name: t("bottomPanel.developerDefaultsJson"), icon: Code },
       ]

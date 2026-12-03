@@ -15,6 +15,13 @@ export function downloadFile(content: string, fileName: string, contentType: str
   URL.revokeObjectURL(url);
 }
 
+// A file name from a template's name ("Monthly Report (2) - regions.json"):
+// characters file systems refuse become "-"
+export function safeFileName(name: string, suffix: string): string {
+  const base = name.trim().replace(/[\\/:*?"<>|]+/g, "-") || "template";
+  return `${base}${suffix}`;
+}
+
 // Download the report template
 export function downloadReportTemplate(reportData: ReportData, reportName: string): void {
   const content = JSON.stringify(reportData, null, 2);

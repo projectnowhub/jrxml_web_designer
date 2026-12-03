@@ -1,7 +1,7 @@
 // Report catalogue constants: the Templates page (the report server's Report
 // Definitions) and the Reports page (Jmix reports).
 
-import type { CreateTemplateRegion, CreateTemplateRequest } from "@/types/reportCatalog";
+import type { CreateTemplateRegion, CreateTemplateRequest, TemplateReportSetup } from "@/types/reportCatalog";
 
 // The Templates page's lists in List view: rows a page (the request's limit)
 // and the Per page choices above the list
@@ -16,7 +16,7 @@ export const DEFAULT_TEMPLATE_PAGE_SIZE = 12;
 export const DEFAULT_TEMPLATE_STALE_TIME = 60_000;
 // The fetch plan that reads a template with its Jmix report and that report's
 // templates (their content = the JRXML)
-export const TENANT_REPORT_FETCH_PLAN = "tenantReport-fetch-plan";
+export const TENANT_REPORT_FETCH_PLAN = "tenantReport-list-fp";
 // The fetch plan of the template lists: the name shown is the Jmix report's
 // name (report.name), which the default plan doesn't read. The server has no
 // lighter plan yet, so it is the full one (it brings the templates' content too)
@@ -34,23 +34,33 @@ export const TEMPLATE_SEARCH_DELAY_MS = 500;
 export const TEMPLATE_SEARCH_MIN_LETTERS = 2;
 export const TEMPLATE_SEARCH_STALE_TIME = 30_000;
 
-// What every new template is created with, for now (the Create popup asks only
-// for the name and code): a report on one project, an HTML template, PDF output
-export const CREATE_TEMPLATE_FIXED: Omit<CreateTemplateRequest, "name" | "code"> = {
+// What kind of Jmix report a template is, for now: a report on one project,
+// an HTML template, PDF output. Sent when it is created and with every save
+// (the server's edit rebuilds the report's bands from the regions with them:
+// ReportWizardApiService.replaceRegions requires all four with regions)
+export const TEMPLATE_REPORT_SETUP: TemplateReportSetup = {
   entityName: "cdp_Project",
   templateFileType: "HTML",
   reportTypeGenerate: "SINGLE_ENTITY",
   outputFileType: "PDF",
+};
+
+// What every new template is created with, for now (the Create popup asks only
+// for the name and code)
+export const CREATE_TEMPLATE_FIXED: Omit<CreateTemplateRequest, "name" | "code"> = {
+  ...TEMPLATE_REPORT_SETUP,
   // The report's data: one band with the project's title
   regions: [{ tabulated: false, attributes: ["projectTitle"] }],
 };
 
-// The regions a saved template is sent with (PUT /v2/reports/{id}/edit): the
-// create's own, for now (the template's real data comes with the report bands,
-// docs/REPORT_ENGINE.md)
-export const EDIT_TEMPLATE_REGIONS: CreateTemplateRegion[] = [
-  { tabulated: false, collectionPath: null, attributes: ["projectTitle"] },
-];
+// The JRXML property marking a main-dataset <field> as a project attribute a
+// linked detail reads (its name = the cdp_Project path, its value = how it
+// prints); those names are the saved template's region attributes
+export const PROJECT_FIELD_PROPERTY = "com.cdp.projectField";
+// The default region (the user's rule): the server needs at least one region,
+// so a template that links no project detail sends this one (also the
+// create's), never an empty list
+export const EMPTY_TEMPLATE_REGION: CreateTemplateRegion = { tabulated: false, collectionPath: null, attributes: ["projectTitle"] };
 
 // A template is saved this long after the last change (a burst of changes is
 // one request); leaving the template saves at once
