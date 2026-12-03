@@ -22,7 +22,7 @@ import { buildCustomTable } from "@/utils/customTable";
 import { buildContentsList, hasProperty, SECTION_HEADING_PROPERTY, SUB_HEADING_PROPERTY } from "@/utils/contentsList";
 import { sampleEntries } from "@/utils/pageDesigns";
 import { buildWatermarkElement, isWatermark } from "@/utils/watermark/watermarkElement";
-import { SHOW_CHARTS, SHOW_LOCATION, SHOW_DEVELOPER_TOOLS, SHOW_IMAGE_ELEMENT } from "@/config/appEnvironment";
+import { SHOW_CHARTS, SHOW_LOCATION, SHOW_DEVELOPER_TOOLS, SHOW_DOWNLOAD_JRXML, SHOW_IMAGE_ELEMENT } from "@/config/appEnvironment";
 
 // Settings cards, by what they set (shared ones are written once)
 export type SettingId =
@@ -455,6 +455,6 @@ export const TOOLS: { id: ToolId; keys?: string[][]; parts?: string[] }[] = [
   { id: "bottomPanel", keys: [["Mod", "B"]] },
   { id: "snap", parts: ["grid", "alignment", "showGrid"] },
   { id: "help" },
-  ...(SHOW_DEVELOPER_TOOLS ? [{ id: "download" as const }] : []),
+  ...(SHOW_DEVELOPER_TOOLS && SHOW_DOWNLOAD_JRXML ? [{ id: "download" as const }] : []),
   { id: "preview" },
 ];

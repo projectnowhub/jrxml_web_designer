@@ -10,6 +10,10 @@
         <template #icon><Copy :size="13" /></template>
         {{ t("bottomPanel.copy") }}
       </n-button>
+      <n-button type="primary" size="small" @click="downloadJson">
+        <template #icon><Download :size="13" /></template>
+        {{ t("bottomPanel.download") }}
+      </n-button>
     </div>
     <pre class="ds-json">{{ shownJson }}</pre>
   </div>
@@ -21,7 +25,8 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { NButton } from "naive-ui";
-import { Copy, Lock, UserPen } from "@lucide/vue";
+import { Copy, Download, Lock, UserPen } from "@lucide/vue";
+import { downloadFile } from "@/utils/fileUtils";
 import { collectUserSettings, useUserSettingsStore } from "@/stores/userSettings";
 import { developerDefaultSettings } from "@/utils/defaultSettingsJson";
 import notification from "@/utils/notification";
@@ -39,6 +44,12 @@ const value = computed(() => {
   return collectUserSettings();
 });
 const shownJson = computed(() => (value.value ? JSON.stringify(value.value, null, 2) : ""));
+
+// Saved straight to the computer (user-default-settings.json /
+// developer-default-settings.json)
+function downloadJson() {
+  downloadFile(shownJson.value, props.source === "developer" ? "developer-default-settings.json" : "user-default-settings.json");
+}
 
 async function copyJson() {
   try {

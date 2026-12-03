@@ -565,7 +565,8 @@
     "reportBands": "Regions",
     "userDefaultsJson": "User Defaults JSON",
     "developerDefaultsJson": "Developer Defaults JSON",
-    "copyFailed": "Couldn't copy\nSelect the text and copy it yourself."
+    "copyFailed": "Couldn't copy\nSelect the text and copy it yourself.",
+    "download": "Download"
   },
   "zoom": {
     "zoomIn": "Zoom In",
