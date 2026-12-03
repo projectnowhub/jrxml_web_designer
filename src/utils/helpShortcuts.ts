@@ -32,6 +32,7 @@ export interface ShortcutRow {
 
 const ARROWS = "↑ ↓ ← →";
 
+
 export const SHORTCUT_GROUPS: { id: ShortcutGroupId; rows: ShortcutRow[] }[] = [
   {
     id: "history",
@@ -148,13 +149,9 @@ export const SHORTCUT_GROUPS: { id: ShortcutGroupId; rows: ShortcutRow[] }[] = [
   {
     id: "file",
     rows: [
-      // New / Open are the File menu's, shown to developers only
-      ...(SHOW_DEVELOPER_TOOLS
-        ? [
-            { id: "newTemplate", combos: [["Alt", "N"]] },
-            { id: "openTemplate", combos: [["Mod", "O"]] },
-          ]
-        : []),
+      // Alt+N works for every user; Open is the File menu's, developers only
+      { id: "newTemplate", combos: [["Alt", "N"]] },
+      ...(SHOW_DEVELOPER_TOOLS ? [{ id: "openTemplate", combos: [["Mod", "O"]] }] : []),
       { id: "save", combos: [["Mod", "S"]] },
     ],
   },

@@ -1,5 +1,5 @@
 <template>
-  <div class="pdf-designer" :class="{ 'is-read-only': readOnlyTemplate }">
+  <div class="pdf-designer" :class="{ 'is-read-only': readOnlyTemplate, 'is-template-busy': templateBusy }">
     <!-- Header: as the window narrows, labels turn into icons, then the less
          used tools move into the More menu (headerTier) -->
     <div ref="headerRef" class="designer-header" :class="`tier-${headerTier}`">
@@ -53,11 +53,17 @@
         <div class="document-title-wrap">
           <!-- As wide as the name (Google Docs style): a hidden copy of it
                sizes the field, which gives way first when the header is full -->
-          <div class="document-title-field" :data-value="headerFileName || t('editorHeader.untitledReport')">
+          <!-- While the template is read or made on the server: a pulsing bar,
+               like the project picker's, instead of a name to edit -->
+          <div v-if="templateBusy" class="document-title-loading" role="status">
+            <SkeletonBlock width="150px" height="12px" />
+            <span class="sr-only">{{ t("editorHeader.loadingTemplate") }}</span>
+          </div>
+          <div v-else class="document-title-field" :data-value="headerFileName || t('editorHeader.untitledReport')">
             <input
               v-model="headerFileName"
               class="document-title-input"
-              :readonly="readOnlyTemplate"
+              :readonly="editLocked"
               @input="limitHeaderTitle"
               data-hint="reportName"
               size="1"
@@ -103,7 +109,7 @@
         <!-- 3. The report's projects (their details and tables are in Report Data) -->
         <HeaderProjectPicker
           class="header-project-picker"
-          :inert="readOnlyTemplate"
+          :inert="editLocked"
           :projects="reportProjects"
           :compact="headerTier >= 2"
           :loading="openingDefaultTemplate || creatingTemplate"
@@ -125,7 +131,7 @@
         <!-- 5. Undo / Redo -->
         <template v-if="headerTier < 5">
           <span class="toolbar-divider"></span>
-          <div class="header-undo-redo" :inert="readOnlyTemplate">
+          <div class="header-undo-redo" :inert="editLocked">
             <n-button
               data-hint="undo"
               @click="undo"
@@ -152,7 +158,7 @@
         <!-- 6. Delete, Copy, Paste, Add Page -->
         <template v-if="headerTier < 4">
           <span class="toolbar-divider"></span>
-          <div class="header-toolbar-ops" :inert="readOnlyTemplate">
+          <div class="header-toolbar-ops" :inert="editLocked">
             <AddPageMenu
               data-help="add-page"
               data-hint="addPage"
@@ -291,7 +297,7 @@
         <template #default="{ toggleCollapse }">
         <ElementLibrary
           class="read-only-lockable"
-          :inert="readOnlyTemplate"
+          :inert="editLocked"
           :elements="elements"
           :projects="reportProjects"
           @drag-start="handleDragStart"
@@ -510,7 +516,7 @@
         <Transition name="right-panel-fade">
         <div v-show="rightPanelTab === 'properties'">
           <!-- A default template: its settings shown, nothing can be changed -->
-          <fieldset class="read-only-fieldset" :disabled="readOnlyTemplate">
+          <fieldset class="read-only-fieldset" :disabled="editLocked">
           <ElementProperties
             @update:bands="bands = $event"
             @delete-element="deleteElement"
@@ -539,7 +545,7 @@
 
         <!-- AI Assistant panel -->
         <Transition name="right-panel-fade">
-        <div v-if="SHOW_AI_ASSISTANT" v-show="rightPanelTab === 'ai'" class="ai-panel-container read-only-lockable" :inert="readOnlyTemplate">
+        <div v-if="SHOW_AI_ASSISTANT" v-show="rightPanelTab === 'ai'" class="ai-panel-container read-only-lockable" :inert="editLocked">
           <AIChatPanel
             :visible="rightPanelTab === 'ai'"
             :initial-height="aiChatPanelHeight"
@@ -624,6 +630,7 @@
     <PdfPreviewModal
       :visible="showPdfPreview"
       :prepare="prepareReportForPreview"
+      :saves-first="!readOnlyTemplate"
       :bands="bands"
       @update:visible="showPdfPreview = $event"
       @edit-table="openTableConfigByUuid"
@@ -770,7 +777,7 @@
 
 <script setup lang="ts">
 import AddPageMenu from "./designer/AddPageMenu.vue";
-import { SHOW_AI_ASSISTANT, SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
+import { SHOW_AI_ASSISTANT, SHOW_CHARTS, SHOW_DEVELOPER_TOOLS, SHOW_IMAGE_ELEMENT } from "@/config/appEnvironment";
 import ResizablePanel from "./panels/ResizablePanel.vue";
 import DesignerCanvas from "./designer/DesignerCanvas.vue";
 import HelpMenu from "./help/HelpMenu.vue";
@@ -966,6 +973,7 @@ import {
 import { getOutOfBoundsElements } from "../utils/elementBoundsValidator";
 import {
   calculateTextElementHeight,
+  containsPicture,
   getImageShape,
   measureTextElementWidth,
   refreshUuids,
@@ -1230,6 +1238,10 @@ const viewingDefaultTemplate = computed(() => {
 // right-click, drops) and the report store puts back anything that slips through
 const readOnlyTemplate = computed(() => viewingDefaultTemplate.value);
 watch(readOnlyTemplate, (locked) => (reportStore.readOnly = locked), { immediate: true });
+// While the template is being read or made on the server nothing can be
+// changed yet (header name, panels, tools are faded and take no clicks)
+const templateBusy = computed(() => openingDefaultTemplate.value || creatingTemplate.value);
+const editLocked = computed(() => readOnlyTemplate.value || templateBusy.value);
 let blockedToastAt = 0;
 watch(
   () => reportStore.blockedChanges,
@@ -1304,11 +1316,12 @@ function handleVisibilityChange() {
 }
 
 // A change: saved on the server once the changes pause (`immediate`: at
-// once, e.g. a rename)
-function scheduleAutoSave(immediate = false) {
+// once, e.g. a rename). `quiet`: a write the designer made by itself (no
+// "Saving…" in the header)
+function scheduleAutoSave(immediate = false, quiet = false) {
   if (isLoadingFile.value) return;
   if (immediate) void serverSave.flush();
-  else serverSave.schedule();
+  else serverSave.schedule(quiet);
 }
 
 // Ctrl+S and the save badge after a failure: saved on the server now
@@ -1610,9 +1623,12 @@ const designContext = (sheet: boolean): FrameTemplateContext =>
 const chooserDesigns = computed(() => {
   if (!designChooser.visible) return [];
   const ctx = designContext(designChooser.kind === "cover" && designChooser.sheet);
-  return designChooser.kind === "cover"
-    ? COVER_DESIGN_TYPES.map((id) => ({ id, elements: buildCoverDesign(id, ctx) }))
-    : CONTENTS_DESIGN_TYPES.map((id) => ({ id, elements: buildContentsDesign(id, ctx) }));
+  const designs =
+    designChooser.kind === "cover"
+      ? COVER_DESIGN_TYPES.map((id) => ({ id, elements: buildCoverDesign(id, ctx) }))
+      : CONTENTS_DESIGN_TYPES.map((id) => ({ id, elements: buildContentsDesign(id, ctx) }));
+  // Designs with a picture (a photo or logo spot) hidden while pictures are
+  return SHOW_IMAGE_ELEMENT ? designs : designs.filter((design) => !containsPicture(design.elements));
 });
 
 const designElements = (id: string, sheet: boolean): DesignElement[] => {
@@ -4149,6 +4165,11 @@ const handleDataSourceDrop = (
     return;
   }
   // Where a table can't go: the choice says why, and offers a chart instead
+  // (charts hidden for now: only why)
+  if (!SHOW_CHARTS) {
+    notification.warning(t("reportData.dropChoice.tableNotHere", { reason: tableProblem }));
+    return;
+  }
   dataDropChoice.value = {
     x: event.clientX,
     y: event.clientY,
@@ -5463,7 +5484,19 @@ const updateJRXML = () => reportStore.updateJrxml();
 
 // Auto-save each JRXML the store writes, right away
 // Every new JRXML: saved on the server once the changes pause
-watch(() => reportStore.jrxmlVersion, () => scheduleAutoSave(false));
+// A JRXML write is the user's when a step was taken since the last one (a
+// change recorded for undo, an undo, a redo); otherwise it is the designer's
+// own (a new template taking the Default Settings, syncs after opening, a
+// library loaded, the project's name read) and is saved quietly
+let autoSaveSteps = 0;
+watch(
+  () => reportStore.jrxmlVersion,
+  () => {
+    const byUser = reportStore.userSteps !== autoSaveSteps;
+    autoSaveSteps = reportStore.userSteps;
+    scheduleAutoSave(false, !byUser);
+  },
+);
 
 // Location maps: a picture drawn when a Location's place, zoom or map size
 // changed; it goes into the same undo step as that change
@@ -5885,8 +5918,12 @@ const handleKeyDown = (event: KeyboardEvent) => {
   // Alt+N starts a new template (the browser keeps Ctrl+N for a new window)
   // Not while typing: on a Mac, Option+N types accents (ñ)
   const isTyping = isInputFocused || (activeEl as HTMLElement | null)?.isContentEditable;
-  // (developers only, with the File menu)
-  if (SHOW_DEVELOPER_TOOLS && event.altKey && !isCtrlOrMetaPressed && event.code === "KeyN" && !isTyping) {
+  // (every user; not while a template is being opened or made)
+  if (event.altKey && !event.shiftKey && !isCtrlOrMetaPressed && event.code === "KeyN" && !isTyping) {
+    if (templateBusy.value) {
+      event.preventDefault();
+      return;
+    }
     event.preventDefault();
     createNewFile();
     return;
@@ -6370,7 +6407,8 @@ async function openDefaultTemplate(id: string): Promise<void> {
       }
     }
     // Saved on the server at once, so the template holds those settings
-    if (saveAnywayId === id) void serverSave.flush();
+    // (quietly for a template just made here: the badge stays Saved)
+    if (saveAnywayId === id) void serverSave.flush(false, madeHere && !uploaded);
   } catch (error) {
     console.error("Failed to open the default template:", error);
     const unknown = t("reportCatalog.defaultTemplates.errors.unknown");
@@ -6542,7 +6580,23 @@ const openPdfPreview = (): void => {
 // read), saved on the report server (the run uses the saved template), and
 // its Jmix report. A default template is only run (read only). A failure is
 // shown in the popup
+// Typing still going on is finished before the template is saved: a settings
+// field applies its value as it loses the cursor, and a text on the page ends
+// its typing shortly after (TextFieldElement), which is waited for here (at
+// most TYPING_END_WAIT_MS). Clicking Preview PDF already moves the cursor; a
+// shortcut or the AI's check_pdf doesn't
+const TYPING_END_WAIT_MS = 600;
+async function finishTyping(): Promise<void> {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active !== document.body) active.blur();
+  const until = Date.now() + TYPING_END_WAIT_MS;
+  while (selectionStore.editingElement && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
 const prepareReportForPreview = async (): Promise<TemplatePdfRun> => {
+  await finishTyping();
   await Promise.all([ensureChartData(bands.value), ensureBarcodeLibrary(bands.value), ensureMaps(), ensureWatermark(), ensureTemplateProject(reportProjects.value[0]?.id)]);
   updateJRXML();
   const reportId = templateReportId;
@@ -6550,8 +6604,11 @@ const prepareReportForPreview = async (): Promise<TemplatePdfRun> => {
   if (!readOnlyTemplate.value) {
     const id = currentFileId.value;
     if (!isServerTemplateId(id)) throw new Error(t("pdfPreview.errors.notOnServer"));
-    // The server holds no JRXML for it yet: this one is sent even unchanged
-    if (openedWithoutJrxml) saveAnywayId = id;
+    // Sent even unchanged, so the server runs what the designer shows: a
+    // template opened as an empty layout, or one whose JRXML the designer now
+    // writes differently (a newer format, texts made one line tall); the save
+    // sends nothing when it is what was sent last
+    saveAnywayId = id;
     if (!(await serverSave.flush())) throw new Error(t("pdfPreview.errors.notSaved"));
     openedWithoutJrxml = false;
   }
@@ -9069,6 +9126,25 @@ const moveElementZOrder = (direction: "front" | "back") => {
   flex: 0 1 auto;
 }
 
+.document-title-loading {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #e6e5ee;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.document-title-loading .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .document-title-field {
   --title-floor: 64px;
   --title-keep: 360px;
@@ -9472,6 +9548,15 @@ const moveElementZOrder = (direction: "front" | "back") => {
 }
 .is-read-only .read-only-fieldset :deep(:is(input, select, textarea)) {
   opacity: 0.7;
+}
+/* The template is being read or made on the server: nothing to edit yet */
+.is-template-busy .read-only-lockable,
+.is-template-busy .header-undo-redo,
+.is-template-busy .header-toolbar-ops,
+.is-template-busy .read-only-fieldset {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
 }
 
 .default-template-bar {

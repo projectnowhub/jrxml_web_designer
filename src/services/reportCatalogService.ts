@@ -89,7 +89,8 @@ export async function deleteTenantReport(id: string): Promise<void> {
   await apiClient.delete<void>(`${API_ROUTES.deleteTenantReport}/${encodeURIComponent(id)}`, { responseType: "text" });
 }
 
-// 2e. Save one of the tenant's own templates: its name, regions and JRXML
+// 2e. Save one of the tenant's own templates: its name, regions, JRXML and
+// what kind of report it is (EditTemplateRequest, TEMPLATE_REPORT_SETUP)
 export async function putEditTemplate(id: string, request: EditTemplateRequest): Promise<void> {
   await apiClient.put<void>(`${API_ROUTES.editTemplate}/${encodeURIComponent(id)}/edit`, JSON.stringify(request), {
     responseType: "text",

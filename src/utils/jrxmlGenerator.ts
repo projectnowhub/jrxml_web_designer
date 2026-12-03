@@ -57,11 +57,17 @@ import {
   generateTableDatasetsXML,
   generateTableXML,
   javaString,
+  tableDataSources,
   tableReportStyles,
+  useTableDataSources,
 } from "./jrxml/tableXml";
 import { splitReferences } from "./jrxml/javaString";
-import { linkForJrxml, projectFieldSources } from "./projectValue";
+import { linkForJrxml, projectFieldSource, projectFieldSources } from "./projectValue";
 import { PROJECT_FIELD_PROPERTY } from "@/constants/reportCatalogConstants";
+import { PROJECT_ROW_FILTER, PROJECT_ROW_FILTER_FIELDS } from "@/constants/reportBandConstants";
+import { planTemplateRegions } from "./table/templateRegions";
+import { collectBoundTables } from "./table/tableDocument";
+import { cachedEntityMetadata } from "@/queries/dataSourceQueries";
 
 export type { ReportProperties, Field, Parameter } from "./jrxml/types";
 
@@ -212,8 +218,20 @@ export function generateJRXMLContent(
     }
   });
 
-  // Get the updated field list (the project's attributes are written on their own)
+  // Get the updated field list (the project's attributes are written on their own).
+  // The project's title and ID are always declared, first: the main dataset's
+  // filter reads them (PROJECT_ROW_FILTER), and so the save always loads them
   const projectSources = projectFieldSources(bands);
+  const filterSources = Object.entries(PROJECT_ROW_FILTER_FIELDS)
+    .filter(([path]) => !projectSources.some((s) => s.path === path))
+    .map(([, key]) => projectFieldSource(key))
+    .filter((source): source is NonNullable<typeof source> => !!source);
+  projectSources.unshift(...filterSources);
+  // Where each data table's rows come from in the run: its band of the
+  // template's Jmix report (the same plan the save's regions come from)
+  const boundBindings = collectBoundTables(bands).map((table) => table.binding);
+  const regionPlan = planTemplateRegions(projectSources.map((s) => s.path), boundBindings, cachedEntityMetadata());
+  useTableDataSources(tableDataSources(regionPlan, boundBindings));
   const projectPaths = new Set(projectSources.map((s) => s.path));
   const updatedFields = Array.from(fieldMap.values()).filter((f) => !projectPaths.has(f.name));
 
@@ -432,6 +450,11 @@ export function generateJRXMLContent(
       }
     });
   }
+
+  // Only the project row: Jmix's Jasper formatter gives the main dataset every
+  // band's rows (the project's and every table's), each table reads its own
+  // band with $P{REPORTING}.dataset(...)
+  jrxml += `<filterExpression>${cdata(PROJECT_ROW_FILTER)}</filterExpression>`;
 
   // Add report group definitions
   if (groups.length > 0) {

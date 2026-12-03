@@ -1,20 +1,31 @@
 <template>
   <!-- Header "Page" button: which kind of page to add -->
   <div ref="rootRef" class="add-page-menu">
-    <button
-      type="button"
-      class="page-btn"
-      :class="{ 'is-open': isOpen }"
-      :title="isOpen ? undefined : t('addPageMenu.title')"
-      :aria-label="t('addPageMenu.title')"
-      aria-haspopup="menu"
-      :aria-expanded="isOpen"
-      @click="isOpen = !isOpen"
-    >
-      <CopyPlus :size="16" :stroke-width="2" aria-hidden="true" />
-      <span v-if="showLabel">{{ t("editorHeader.pageButton") }}</span>
-      <ChevronDown class="caret" :class="{ 'is-up': isOpen }" :size="13" aria-hidden="true" />
-    </button>
+    <!-- Split button: the left part adds a normal page at once (the usual
+         case), the arrow opens the choice of page kinds -->
+    <div class="page-split" :class="{ 'is-open': isOpen }">
+      <button
+        type="button"
+        class="page-btn page-btn-main"
+        :title="t('addPageMenu.normal')"
+        :aria-label="t('addPageMenu.normal')"
+        @click="choose('add-page')"
+      >
+        <CopyPlus :size="16" :stroke-width="2" aria-hidden="true" />
+        <span v-if="showLabel">{{ t("editorHeader.pageButton") }}</span>
+      </button>
+      <button
+        type="button"
+        class="page-btn page-btn-caret"
+        :title="isOpen ? undefined : t('addPageMenu.title')"
+        :aria-label="t('addPageMenu.title')"
+        aria-haspopup="menu"
+        :aria-expanded="isOpen"
+        @click="isOpen = !isOpen"
+      >
+        <ChevronDown class="caret" :class="{ 'is-up': isOpen }" :size="13" aria-hidden="true" />
+      </button>
+    </div>
     <Transition name="menu-pop">
       <div v-if="isOpen" class="add-page-popover" role="menu">
         <button type="button" class="add-page-item" role="menuitem" @click="choose('add-page')">
@@ -54,6 +65,7 @@
 import { onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { BookImage, ChevronDown, CopyPlus, FilePlus, TableOfContents } from "@lucide/vue";
+
 
 defineProps<{
   hasCover?: boolean;
@@ -127,8 +139,39 @@ onBeforeUnmount(() => {
   color: #5b3ee0;
 }
 
+.page-split {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  transition: border-color 0.15s ease;
+}
+
+.page-split:hover,
+.page-split.is-open {
+  border-color: rgba(124, 92, 247, 0.2);
+}
+
+.page-split .page-btn {
+  border: none;
+}
+
+.page-btn-main {
+  border-radius: 7px 0 0 7px !important;
+}
+
+.page-btn-caret {
+  padding: 0 5px !important;
+  border-left: 1px solid transparent !important;
+  border-radius: 0 7px 7px 0 !important;
+}
+
+.page-split:hover .page-btn-caret,
+.page-split.is-open .page-btn-caret {
+  border-left-color: rgba(124, 92, 247, 0.2) !important;
+}
+
 .caret {
-  margin-left: -2px;
   opacity: 0.7;
   transition: transform 0.15s ease;
 }

@@ -11,7 +11,8 @@
   >
     <!-- The table setup popup's size -->
     <div class="open-modal">
-    <div class="open-tabs" role="tablist">
+    <!-- One tab left while "From my computer" is hidden (SHOW_OPEN_FROM_COMPUTER): no tab row -->
+    <div v-if="TABS.length > 1" class="open-tabs" role="tablist">
       <button
         v-for="item in TABS"
         :key="item"
@@ -99,6 +100,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
+import { SHOW_OPEN_FROM_COMPUTER } from "@/config/appEnvironment";
 import { useI18n } from "vue-i18n";
 import { storeToRefs } from "pinia";
 import { useQuery } from "@tanstack/vue-query";
@@ -126,8 +128,10 @@ const { t } = useI18n();
 const { editedText, openDefaultTemplate } = useTemplates();
 const { currentFileId } = storeToRefs(useFilesStore());
 
-const TABS = ["mine", "computer"] as const;
-const tab = ref<(typeof TABS)[number]>("mine");
+// "From my computer" hidden for now (config/appEnvironment.ts)
+const ALL_TABS = ["mine", "computer"] as const;
+const TABS = ALL_TABS.filter((item) => item !== "computer" || SHOW_OPEN_FROM_COMPUTER);
+const tab = ref<(typeof ALL_TABS)[number]>("mine");
 const query = ref("");
 const dragOver = ref(false);
 const searchRef = ref<HTMLInputElement | null>(null);

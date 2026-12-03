@@ -45,6 +45,7 @@ import {
 } from './design';
 import { MCP_TOOL_SCHEMA_MAP } from './schemas/toolSchemas';
 import { elementChecks, reportChecks } from './reportChecks';
+import { toOfferedProjectLists } from "@/services/helpers/projectMappers";
 
 // ============================================
 // Type definitions
@@ -326,7 +327,7 @@ const getReportDataHandler: MCPToolHandler = {
           ...(project?.fields ?? []).map((f) => detail(f.key, f.label)),
           ...PLACE_FIELDS.filter((f) => f !== 'postcode').map((f) => detail(`location.${f}`, `Location ${f}`)),
         ].filter((d) => d.value !== null);
-        const lists = (project?.tables ?? []).map((table) => ({
+        const lists = toOfferedProjectLists(project?.tables ?? []).map((table) => ({
           list: table.key,
           name: table.label,
           columns: table.columns,

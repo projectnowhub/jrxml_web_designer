@@ -2,7 +2,7 @@ import { HEADING_NUMBERS_PROPERTY, parseHeadingNumbers } from "../headingSync";
 import type { DesignElement, BandType, Band, ReportGroup, TableElement, CustomTableData, CustomTableElement, ContentsListData, ContentsListElement } from "@/types";
 import { CONTENTS_LIST_PROPERTY, CONTENTS_STYLES_PROPERTY, parseContentsList, parseContentsStyles, syncContentsListSize } from "../contentsList";
 import { CUSTOM_TABLE_PART_PROPERTY, CUSTOM_TABLE_PROPERTY, parseCustomTable, syncTableSize } from "../customTable";
-import { TABLE_BINDING_PROPERTY, parseBinding } from "../table/dataBinding";
+import { TABLE_BINDING_PROPERTY, TABLE_DATASET_PROPERTY, parseBinding } from "../table/dataBinding";
 import { TABLE_HEADER_HEIGHT, TABLE_ROW_HEIGHT } from "../table/dataTable";
 import { collectBoundTables } from "./tableXml";
 import {
@@ -451,7 +451,9 @@ export function parseJRXMLContent(jrxmlContent: string): {
   }
 
   // Parse sub-datasets. A data table's own dataset is rebuilt from the
-  // table's setup when the report is written, so it isn't kept here.
+  // table's setup when the report is written, so it isn't kept here (named
+  // after its Jmix band and marked with TABLE_DATASET_PROPERTY; older ones
+  // carry the table's dataset name)
   const tableDatasetNames = new Set(
     collectBoundTables(bands).map((table) => table.binding.datasetName),
   );
@@ -459,7 +461,8 @@ export function parseJRXMLContent(jrxmlContent: string): {
   Array.from(jasperReportElem.children).forEach((child) => {
     if (child.tagName === "subDataset" || child.localName === "subDataset") {
       const dataset = parseSubDataset(child);
-      if (!tableDatasetNames.has(dataset.name)) datasets.push(dataset);
+      const isTableDataset = tableDatasetNames.has(dataset.name) || !!dataset.properties?.[TABLE_DATASET_PROPERTY];
+      if (!isTableDataset) datasets.push(dataset);
     }
   });
 

@@ -636,6 +636,10 @@
       "showPanel": "Show tables",
       "hidePanel": "Hide tables"
     },
+    "saving": "Saving your changes…",
+    "savingHint": "The PDF is made from the template saved on the server, so your latest changes go first.",
+    "stepSave": "Save your changes",
+    "stepBuild": "Make the PDF",
     "building": "Making your PDF…",
     "buildingHint": "The report server is building it. This can take a few seconds.",
     "failedTitle": "The PDF couldn't be made",
@@ -890,7 +894,8 @@
     "pageButton": "Page",
     "more": "More tools",
     "zoom": "Zoom",
-    "nameTooLong": "Name too long\nA template name can have at most {max} characters; the rest was cut off."
+    "nameTooLong": "Name too long\nA template name can have at most {max} characters; the rest was cut off.",
+    "loadingTemplate": "Opening the template…"
   },
   "help": {
     "menu": {
@@ -1487,7 +1492,7 @@
       "location": "Location map (in its properties)",
       "dataSetup": "Table data setup",
       "view": "View",
-      "file": "Save",
+      "file": "New template and save",
       "ai": "AI Assistant"
     },
     "mouse": {
@@ -2783,7 +2788,8 @@
       "chart": "Chart",
       "chartDesc": "Counts or totals of its rows as a bar, line, pie or other chart.",
       "tableOnlyInDetail": "Tables go in the Detail section. Drop it there for a table.",
-      "tableNotOnSpecialPage": "Tables can't go on a cover or contents page."
+      "tableNotOnSpecialPage": "Tables can't go on a cover or contents page.",
+      "tableNotHere": "Table can't go here\n{reason}"
     },
     "dragDate": "Drag onto the page: shows this project's date in the look you pick, and follows the template's project",
     "chartFromSource": "Chart from this table: drag this icon onto the page, or click to add one",
@@ -3197,6 +3203,46 @@
         "desc": "Just the words in black: title, a thin rule, project and date, who it is for and by.",
         "tileHint": "Sets the cover page's design: just the words in black, no colours or photos."
       },
+      "coverNavyPage": {
+        "name": "Navy page",
+        "desc": "A navy page with the title centred in white and a gold rule."
+      },
+      "coverSplit": {
+        "name": "Split page",
+        "desc": "A navy panel down the left with the report number and month, the title beside it."
+      },
+      "coverTopBar": {
+        "name": "Top bar",
+        "desc": "A navy bar across the top with the ministry's name, the title centred below."
+      },
+      "coverBottomPanel": {
+        "name": "Bottom panel",
+        "desc": "A large title on white, the project's details in a navy panel across the bottom."
+      },
+      "coverGoldLines": {
+        "name": "Gold lines",
+        "desc": "A cream page with the title in burgundy between two gold lines, all centred."
+      },
+      "coverBurgundyBand": {
+        "name": "Burgundy band",
+        "desc": "A burgundy band across the top half with the title, the project's details below."
+      },
+      "coverBigNumber": {
+        "name": "Big number",
+        "desc": "The report number large in gold beside a navy bar, the title under it."
+      },
+      "coverDetailsBox": {
+        "name": "Details box",
+        "desc": "The title centred, the client, location and contract sum in a lined box below."
+      },
+      "coverSteps": {
+        "name": "Steps",
+        "desc": "Navy, gold and grey bars stepping in from the top left and bottom right corners."
+      },
+      "coverCentrePanel": {
+        "name": "Centre panel",
+        "desc": "A soft grey page with a white panel in the middle holding the title and details."
+      },
       "coverPhotoPanel": {
         "name": "Photo + side panel",
         "desc": "Two photos on the left, a dark panel on the right with the logo and title.",
@@ -3438,7 +3484,7 @@
       },
       "addPage": {
         "title": "Page",
-        "text": "Adds a page: a normal page at the end, a cover page at the front, or a table of contents."
+        "text": "Adds a new page to your template.\nClick \"Page\" to add a blank page at the end.\nClick the small arrow next to it to add a cover page or a table of contents instead."
       },
       "delete": {
         "title": "Delete",
@@ -4138,7 +4184,7 @@
       "name": "Name",
       "lastModified": "Last edited",
       "createdAt": "Created",
-      "owner": "Owner",
+      "owner": "Created By",
       "actions": "Actions"
     },
     "view": "Show templates as",

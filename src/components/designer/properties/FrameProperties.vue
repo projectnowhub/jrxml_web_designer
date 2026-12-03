@@ -10,7 +10,7 @@
     <span class="field-label">{{ t("framePresets.styleLabel") }}</span>
     <div class="preset-grid" role="radiogroup" :aria-label="t('framePresets.styleLabel')">
       <button
-        v-for="preset in BORDER_PRESETS"
+        v-for="preset in OFFERED_BORDER_PRESETS"
         :key="preset.id"
         type="button"
         role="radio"
@@ -37,7 +37,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   applyBorderPreset,
-  BORDER_PRESETS,
+  OFFERED_BORDER_PRESETS,
   BORDER_SIDES,
   getActiveBorderPreset,
   getSidePen,

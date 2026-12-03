@@ -71,6 +71,55 @@ export const PROJECT_COLLECTION_PATHS: Readonly<Partial<Record<string, string>>>
   [Entity.FINAL_ACCOUNT]: "contracts.finalAccounts",
 };
 
+// The Java class of the project record and of each collection's rows, as the
+// report server's entity tree names them (Jmix EntityTreeNode.entityClassName).
+// Jmix names a region's band after it (ReportRegion.getNameForBand): the class
+// + "s" for a tabulated region + the region's number (none when the report has
+// only one region), e.g. "Project1", "EOTs2", "Contracts4". A table's JRXML
+// reads its rows from that band ($P{REPORTING}.dataset("Contracts4")), so these
+// must be the server's real class names. Confirmed by the backend's sample
+// (2026-12-02): Project, EOT, QaQcRegister, Contract, Payment; the others are
+// the entity name without "cdp_" until the backend confirms them
+export const PROJECT_ROW_CLASS = "Project";
+export const COLLECTION_ROW_CLASSES: Readonly<Record<string, string>> = {
+  contracts: "Contract",
+  eotList: "EOT",
+  qaQcRegisters: "QaQcRegister",
+  "contracts.payments": "Payment",
+  "contracts.variationOrders": "VariationOrder",
+  "contracts.finalAccounts": "FinalAccount",
+  qsheQualityStandardAudits: "QsheQualityStandardAudit",
+  qsheProjectAudits: "QsheProjectAudit",
+  riskRegisters: "RiskRegister",
+  sHEIncidentRegisters: "SHEIncidentRegister",
+  procurementRegisters: "ProcurementRegister",
+  contractionComplianceRegisters: "ContractionComplianceRegister",
+  qsheSafetyHealthHousekeepingAudits: "QsheSafetyHealthHousekeepingAudit",
+  issueRegisters: "IssueRegister",
+  projectTeams: "ProjectTeam",
+  companies: "Company",
+};
+
+// The main dataset of a template's JRXML: Jmix's Jasper formatter puts every
+// band's rows into it (the project row and every table's rows), so only the
+// project row is printed (its title is always loaded, see EMPTY_TEMPLATE_REGION)
+// (the backend's corrected format, 2026-12-02)
+export const PROJECT_ROW_FILTER = "$F{projectTitle} != null || $F{projectId} != null";
+// The project attributes that filter reads, always declared in the JRXML (so
+// always loaded by the save's first region), by their Report Data key
+export const PROJECT_ROW_FILTER_FIELDS: Readonly<Record<string, string>> = {
+  projectTitle: "name",
+  projectId: "code",
+};
+
+// Columns linking to another record (ENTITY fields) read as one of that
+// record's attributes in the report, by entity and column key (2026-12-02,
+// agreed with the backend): the region's attribute, the table's field and its
+// cell use the path. Other linked columns are still sent as they are
+export const LINKED_COLUMN_PATHS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  [Entity.ISSUE_REGISTER]: { category: "category.name", issueOwner: "issueOwner.name" },
+};
+
 // The report's run parameters (Jmix input parameter aliases)
 export const PROJECT_PARAMETER = "project";
 export const REPORT_DATE_PARAMETER = "reportDate";

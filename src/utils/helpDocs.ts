@@ -22,7 +22,7 @@ import { buildCustomTable } from "@/utils/customTable";
 import { buildContentsList, hasProperty, SECTION_HEADING_PROPERTY, SUB_HEADING_PROPERTY } from "@/utils/contentsList";
 import { sampleEntries } from "@/utils/pageDesigns";
 import { buildWatermarkElement, isWatermark } from "@/utils/watermark/watermarkElement";
-import { SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
+import { SHOW_CHARTS, SHOW_LOCATION, SHOW_DEVELOPER_TOOLS, SHOW_IMAGE_ELEMENT } from "@/config/appEnvironment";
 
 // Settings cards, by what they set (shared ones are written once)
 export type SettingId =
@@ -370,6 +370,16 @@ export const DOC_PAGES: DocPage[] = [
   },
 ];
 
+// The pages listed in the Help window's All elements (and its search): every
+// page but those of tiles hidden for now (config/appEnvironment.ts); their
+// pages still open from This item for an element already on the page
+const HIDDEN_DOC_PAGES = new Set<string>([
+  ...(SHOW_IMAGE_ELEMENT ? [] : ["image", "presetSignOff"]),
+  ...(SHOW_CHARTS ? [] : ["chart"]),
+  ...(SHOW_LOCATION ? [] : ["location"]),
+]);
+export const LISTED_DOC_PAGES: DocPage[] = DOC_PAGES.filter((page) => !HIDDEN_DOC_PAGES.has(page.id));
+
 export const docPageById = (id: DocPageId) => DOC_PAGES.find((page) => page.id === id)!;
 
 /** The help page for an element; `bandType` is its band's, `inBox` when it is an item in a box */
@@ -427,6 +437,8 @@ export const TOOLS: { id: ToolId; keys?: string[][]; parts?: string[] }[] = [
   ...(SHOW_DEVELOPER_TOOLS ? [{ id: "file" as const, keys: [["Alt", "N"], ["Mod", "O"], ["Mod", "S"]] }] : []),
   { id: "undo", keys: [["Mod", "Z"]] },
   { id: "redo", keys: [["Mod", "Y"]] },
+  // Its keys are shown next to each item of the Page menu (three combos in
+  // one hover card read as a jumble)
   { id: "addPage" },
   { id: "copy", keys: [["Mod", "C"]] },
   { id: "paste", keys: [["Mod", "V"]] },

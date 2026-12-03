@@ -636,6 +636,10 @@
       "showPanel": "Tunjukkan jadual",
       "hidePanel": "Sembunyikan jadual"
     },
+    "saving": "Menyimpan perubahan anda…",
+    "savingHint": "PDF dibuat daripada templat yang disimpan pada pelayan, jadi perubahan terkini anda dihantar dahulu.",
+    "stepSave": "Simpan perubahan anda",
+    "stepBuild": "Buat PDF",
     "building": "Sedang membuat PDF anda…",
     "buildingHint": "Pelayan laporan sedang membinanya. Ini mungkin mengambil masa beberapa saat.",
     "failedTitle": "PDF tidak dapat dibuat",
@@ -890,7 +894,8 @@
     "pageButton": "Halaman",
     "more": "Alatan lain",
     "zoom": "Zum",
-    "nameTooLong": "Nama terlalu panjang\nNama templat boleh mempunyai paling banyak {max} aksara; selebihnya telah dipotong."
+    "nameTooLong": "Nama terlalu panjang\nNama templat boleh mempunyai paling banyak {max} aksara; selebihnya telah dipotong.",
+    "loadingTemplate": "Membuka templat…"
   },
   "help": {
     "menu": {
@@ -1487,7 +1492,7 @@
       "location": "Peta lokasi (dalam sifatnya)",
       "dataSetup": "Persediaan data jadual",
       "view": "Paparan",
-      "file": "Simpan",
+      "file": "Templat baharu dan simpan",
       "ai": "Pembantu AI"
     },
     "mouse": {
@@ -2783,7 +2788,8 @@
       "chart": "Carta",
       "chartDesc": "Kiraan atau jumlah barisnya sebagai carta bar, garis, pai atau lain-lain.",
       "tableOnlyInDetail": "Jadual diletakkan dalam bahagian Butiran. Lepaskan di sana untuk jadual.",
-      "tableNotOnSpecialPage": "Jadual tidak boleh diletakkan pada halaman kulit atau kandungan."
+      "tableNotOnSpecialPage": "Jadual tidak boleh diletakkan pada halaman kulit atau kandungan.",
+      "tableNotHere": "Jadual tidak boleh diletakkan di sini\n{reason}"
     },
     "dragDate": "Seret ke halaman: menunjukkan tarikh projek ini dalam rupa yang anda pilih, dan mengikut projek templat",
     "chartFromSource": "Carta daripada jadual ini: seret ikon ini ke halaman, atau klik untuk menambahnya",
@@ -3197,6 +3203,46 @@
         "desc": "Hanya perkataan dalam warna hitam: tajuk, garis nipis, projek dan tarikh, untuk siapa dan oleh siapa.",
         "tileHint": "Menetapkan reka bentuk halaman kulit: hanya perkataan dalam warna hitam, tanpa warna atau foto."
       },
+      "coverNavyPage": {
+        "name": "Halaman biru tua",
+        "desc": "Halaman biru tua dengan tajuk di tengah berwarna putih dan garisan emas."
+      },
+      "coverSplit": {
+        "name": "Halaman terbahagi",
+        "desc": "Panel biru tua di sebelah kiri dengan nombor laporan dan bulan, tajuk di sebelahnya."
+      },
+      "coverTopBar": {
+        "name": "Jalur atas",
+        "desc": "Jalur biru tua di bahagian atas dengan nama kementerian, tajuk di tengah di bawahnya."
+      },
+      "coverBottomPanel": {
+        "name": "Panel bawah",
+        "desc": "Tajuk besar di atas putih, butiran projek dalam panel biru tua di bahagian bawah."
+      },
+      "coverGoldLines": {
+        "name": "Garisan emas",
+        "desc": "Halaman krim dengan tajuk berwarna merah marun di antara dua garisan emas, semuanya di tengah."
+      },
+      "coverBurgundyBand": {
+        "name": "Jalur merah marun",
+        "desc": "Jalur merah marun di separuh atas dengan tajuk, butiran projek di bawahnya."
+      },
+      "coverBigNumber": {
+        "name": "Nombor besar",
+        "desc": "Nombor laporan yang besar berwarna emas di sebelah bar biru tua, tajuk di bawahnya."
+      },
+      "coverDetailsBox": {
+        "name": "Kotak butiran",
+        "desc": "Tajuk di tengah, pelanggan, lokasi dan nilai kontrak dalam kotak bergaris di bawahnya."
+      },
+      "coverSteps": {
+        "name": "Anak tangga",
+        "desc": "Bar biru tua, emas dan kelabu yang bertingkat dari sudut kiri atas dan kanan bawah."
+      },
+      "coverCentrePanel": {
+        "name": "Panel tengah",
+        "desc": "Halaman kelabu lembut dengan panel putih di tengah yang memuatkan tajuk dan butiran."
+      },
       "coverPhotoPanel": {
         "name": "Foto + panel sisi",
         "desc": "Dua foto di kiri, panel gelap di kanan dengan logo dan tajuk.",
@@ -3438,7 +3484,7 @@
       },
       "addPage": {
         "title": "Halaman",
-        "text": "Menambah halaman: halaman biasa di hujung, halaman kulit di hadapan, atau isi kandungan."
+        "text": "Menambah halaman baharu pada templat anda.\nKlik \"Halaman\" untuk menambah halaman kosong di hujung.\nKlik anak panah kecil di sebelahnya untuk menambah halaman muka depan atau jadual kandungan."
       },
       "delete": {
         "title": "Padam",
@@ -4138,7 +4184,7 @@
       "name": "Nama",
       "lastModified": "Terakhir disunting",
       "createdAt": "Dicipta",
-      "owner": "Pemilik",
+      "owner": "Dicipta Oleh",
       "actions": "Tindakan"
     },
     "view": "Tunjukkan templat sebagai",

@@ -189,8 +189,10 @@
                 <Database :size="13" class="rdp-accent" aria-hidden="true" />
                 <span class="rdp-name">{{ source.name }}</span>
                 <span class="rdp-meta">{{ source.rowCount !== undefined ? t("reportData.rows", source.rowCount) : t("reportData.columnCount", source.columnCount ?? 0) }}</span>
-                <!-- As a chart instead of a table: drag it onto the page, or click to add one -->
+                <!-- As a chart instead of a table: drag it onto the page, or click to add one
+                     (hidden for now: SHOW_CHARTS) -->
                 <button
+                  v-if="showCharts"
                   type="button"
                   class="rdp-icon-btn rdp-chart-btn"
                   draggable="true"
@@ -252,6 +254,7 @@
 
 <script setup lang="ts">
 import Collapse from "../common/Collapse.vue";
+import { SHOW_CHARTS, SHOW_LOCATION, SHOW_USER_DEFINED_FIELDS } from "@/config/appEnvironment";
 import { cdpTableName, groupTablesLikeCdp, type TableListGroup } from "@/utils/table/tableGroups";
 import { computed, nextTick, reactive, ref, watch, type Component } from "vue";
 import { useI18n } from "vue-i18n";
@@ -277,7 +280,7 @@ import { useQueries, useQuery } from "@tanstack/vue-query";
 import { entitiesQuery, offeredTables, refreshReportData } from "@/queries/dataSourceQueries";
 import { toSourceSchema } from "@/services/helpers/entityMappers";
 import { projectQuery } from "@/queries/projectQueries";
-import { toProjectDetails } from "@/services/helpers/projectMappers";
+import { toOfferedProjectLists, toProjectDetails } from "@/services/helpers/projectMappers";
 import { endDataSourceDrag, startDataSourceDrag } from "@/utils/table/dataDrag";
 import { PLACE_FIELDS, toPlace } from "@/utils/location/locationElement";
 import { collectBoundTables } from "@/utils/table/tableDocument";
@@ -301,6 +304,8 @@ import type {
 const props = defineProps<{ bands: Band[]; projects: ReportProject[] }>();
 // A table's chart icon clicked: add a chart set up from that table
 const emit = defineEmits<{ "add-chart": [source: ReportSourceRef] }>();
+// The chart button on each table (hidden for now, config/appEnvironment.ts)
+const showCharts = SHOW_CHARTS;
 
 const { t } = useI18n();
 
@@ -470,7 +475,8 @@ const visibleFields = (projectId: string): ProjectField[] =>
   );
 
 // The project's location: the whole place (a Location element: map and
-// address) and each of its fields (text), in the order of the CDP project form
+// address; hidden for now, SHOW_LOCATION) and each of its fields (text), in
+// the order of the CDP project form
 interface LocationRow {
   field: ProjectField;
   value: string | null;
@@ -481,12 +487,13 @@ const locationRows = (projectId: string): LocationRow[] => {
   if (!location) return [];
   const place = toPlace(location);
   if (PLACE_FIELDS.every((f) => !place[f])) return [];
+  const whole: LocationRow = {
+    field: { key: "location", label: t("reportData.locationWhole"), type: "location" },
+    value: JSON.stringify(place),
+    shown: [place.city, place.country].filter(Boolean).join(", "),
+  };
   const rows: LocationRow[] = [
-    {
-      field: { key: "location", label: t("reportData.locationWhole"), type: "location" },
-      value: JSON.stringify(place),
-      shown: [place.city, place.country].filter(Boolean).join(", "),
-    },
+    ...(SHOW_LOCATION ? [whole] : []),
     ...PLACE_FIELDS.map((f) => {
       // A coordinate of 0 means "not set" (no project sits on that line)
       const unset = (f === "latitude" || f === "longitude") && Number(place[f]) === 0;
@@ -513,12 +520,16 @@ function columnGroups(schema: DataSourceSchema | undefined) {
   ].filter((group) => group.columns.length);
 }
 
-// The project's lists (manager, team, companies, contracts), empty ones too
+// The project's lists (manager, team, companies), empty ones too; the lists
+// and columns hidden for now left out (toOfferedProjectLists)
 const listTables = (projectId: string): ProjectTable[] =>
-  (details.value[projectId]?.tables ?? []).filter((table) => !query.value.trim() || matches(table.label));
+  toOfferedProjectLists(details.value[projectId]?.tables ?? []).filter(
+    (table) => !query.value.trim() || matches(table.label),
+  );
 
+// (hidden for now: SHOW_USER_DEFINED_FIELDS)
 const moreDetailFields = (projectId: string): ProjectField[] =>
-  (details.value[projectId]?.moreDetails ?? []).filter(
+  (SHOW_USER_DEFINED_FIELDS ? (details.value[projectId]?.moreDetails ?? []) : []).filter(
     (field) => hasValue(valueOf(projectId, field.key)) && (!query.value.trim() || matches(field.label)),
   );
 

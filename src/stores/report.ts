@@ -24,6 +24,7 @@ import { fitContentsPages, fitListDecorations, NEW_REPORT_HEADING_NUMBERING, syn
 import { unwrapLegacyCoverFrames } from "@/utils/pageDesigns";
 import { syncLocations, syncProjectPlaces } from "@/utils/location/locationElement";
 import { syncTotals } from "@/utils/customTable";
+import { keepTextsOneLineTall } from "@/utils/textHeightSync";
 import { syncWatermarks } from "@/utils/watermark/watermarkElement";
 import { syncProjectValues } from "@/utils/projectValue";
 import { cachedProjectDetails } from "@/queries/projectQueries";
@@ -179,12 +180,30 @@ export const useReportStore = defineStore("report", () => {
   const blockedChanges = ref(0);
   let lockedSnapshot: string | null = null;
 
+  // Goes up with every step the user takes (a change recorded for undo, an
+  // undo, a redo): a JRXML write without one is the designer's own (a sync, a
+  // library loaded, the project's name read), saved without "Saving…"
+  const userSteps = ref(0);
+
   function saveStateToHistory(): void {
     if (readOnly.value) {
       if (lockedSnapshot === null) lockedSnapshot = JSON.stringify(history.snapshot());
       return;
     }
     history.saveStateToHistory();
+    userSteps.value++;
+  }
+
+  function undo(): boolean {
+    const done = history.undo();
+    if (done) userSteps.value++;
+    return done;
+  }
+
+  function redo(): boolean {
+    const done = history.redo();
+    if (done) userSteps.value++;
+    return done;
   }
 
   // Detail takes the page height the other bands leave (Background is drawn
@@ -240,6 +259,16 @@ export const useReportStore = defineStore("report", () => {
     const band = bands.value[editing.bandIndex];
     const top = band?.elements[editing.parentFrameIndex ?? editing.elementIndex];
     return (editing.parentFrameIndex === undefined ? top : null) ?? null;
+  }
+
+  // The item being typed in, also a box's part
+  function typedItem(): DesignElement | null {
+    const editing = useSelectionStore().editingElement;
+    if (!editing) return null;
+    const band = bands.value[editing.bandIndex];
+    if (editing.parentFrameIndex === undefined) return band?.elements[editing.elementIndex] ?? null;
+    const box = band?.elements[editing.parentFrameIndex] as (DesignElement & { elements?: DesignElement[] }) | undefined;
+    return box?.elements?.[editing.elementIndex] ?? null;
   }
 
   // Every element kept inside its page section (utils/sectionFit.ts)
@@ -316,6 +345,12 @@ export const useReportStore = defineStore("report", () => {
       for (const band of bands.value) {
         for (const element of band.elements) if (element.type === "customTable") syncTotals(element.table);
       }
+      // Texts at least one line of their font tall, or the PDF leaves them out
+      // (not while dragging or resizing, nor the text being typed in)
+      if (!useEditorStore().isDraggingOrResizing) {
+        const typing = typedItem();
+        keepTextsOneLineTall(bands.value, reportProperties.value.defaultFont?.size, (element) => element === typing);
+      }
       // Everything inside its section: what doesn't fit at the bottom of a
       // page carries on onto the next (not while dragging or resizing: the
       // canvas keeps that in bounds itself)
@@ -374,7 +409,7 @@ export const useReportStore = defineStore("report", () => {
       blockedChanges.value++;
       return;
     }
-    if (options.record !== false) history.saveStateToHistory();
+    if (options.record !== false) saveStateToHistory();
     const config = getEffectiveDefaultBandConfig();
     const order = (type: string) => ALL_CONFIGURABLE_BANDS.findIndex((b) => b.type === type);
     const next = bands.value.filter((b) => !toRemove.includes(b.type));
@@ -472,8 +507,9 @@ export const useReportStore = defineStore("report", () => {
     saveStateToHistory,
     readOnly,
     blockedChanges,
-    undo: history.undo,
-    redo: history.redo,
+    undo,
+    redo,
+    userSteps,
     jrxmlVersion,
     bandTypes,
     setBandTypes,

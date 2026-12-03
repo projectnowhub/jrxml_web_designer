@@ -72,6 +72,7 @@ import i18n from "@/i18n";
 import { applyGeometry } from "./basic";
 import { color, defined, has, readColor, textHeightFor } from "./common";
 import { SpecError, type ElementKind, type ElementSpec, type JsonSchema, type KindContext } from "./types";
+import { toOfferedProjectLists } from "@/services/helpers/projectMappers";
 
 const uuid = () => crypto.randomUUID();
 
@@ -366,7 +367,7 @@ function useProject(projectId: string, name: string): void {
 
 // A project list as a source: its columns as Report Data shows them (text)
 async function listSchema(projectId: string, list: ProjectListKey): Promise<DataSourceSchema> {
-  const table = (await getProject(projectId).catch(() => null))?.tables?.find((t) => t.key === list);
+  const table = toOfferedProjectLists((await getProject(projectId).catch(() => null))?.tables ?? []).find((t) => t.key === list);
   if (!table) throw new SpecError(`sourceId: project "${projectId}" has no list "${list}"; call get_report_data with the projectId`);
   return { id: list, name: table.label, columns: (table.keys ?? []).map((key, i) => ({ key, label: table.columns[i] ?? key, type: "text" })) };
 }
