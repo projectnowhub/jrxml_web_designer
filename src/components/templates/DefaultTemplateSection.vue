@@ -4,7 +4,7 @@
        user's own templates (kind "default"), following the page's one Grid
        / List switch (top of the Templates page): Open (or a click) shows one in the designer; Duplicate (asked
        first) has the server copy it into Templates (POST /v2/reports/copy) -->
-  <section v-if="shown" class="default-templates" :data-help="isDefault ? 'default-templates' : undefined">
+  <section class="default-templates" :data-help="isDefault ? 'default-templates' : undefined">
     <div class="section-head">
       <div>
         <h2>
@@ -28,6 +28,13 @@
         <small v-if="reason">{{ reason }}</small>
       </span>
       <button type="button" @click="refetch">{{ t("myTemplates.tryAgain") }}</button>
+    </div>
+
+    <!-- None (yet): the section stays, saying so -->
+    <div v-else-if="isEmpty" class="no-records" role="status">
+      <FileX2 :size="20" :stroke-width="1.75" aria-hidden="true" />
+      <strong>{{ t("reportCatalog.noRecords") }}</strong>
+      <span>{{ t(`${textsKey}.empty`) }}</span>
     </div>
 
     <template v-else-if="view === 'grid'">
@@ -81,7 +88,7 @@ import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/vue-query";
-import { ChevronDown } from "@lucide/vue";
+import { ChevronDown, FileX2 } from "@lucide/vue";
 import { defaultTemplateGridQuery, defaultTemplatePageQuery } from "@/queries/reportCatalogQueries";
 import {
   DEFAULT_TEMPLATE_PAGE_SIZE,
@@ -211,9 +218,12 @@ const total = computed(() => (view.value === "grid" ? gridTotal.value : (list.da
 const isError = computed(() => active.value.isError.value);
 const reason = useReportServerError(computed(() => active.value.error.value));
 const refetch = () => void active.value.refetch();
-// Shown while loading, on a failure, or with templates to show
-const shown = computed(
-  () => active.value.isPending.value || isError.value || (view.value === "grid" ? gridItems.value : listItems.value).length > 0,
+// Loaded, and there are none: "No records found" (the section is always shown)
+const isEmpty = computed(
+  () =>
+    !active.value.isPending.value &&
+    !active.value.isFetching.value &&
+    (view.value === "grid" ? gridItems.value : listItems.value).length === 0,
 );
 </script>
 
@@ -269,6 +279,28 @@ h2 {
   background: #fff7f7;
   color: #9b1c1c;
   font-size: 12px;
+}
+.no-records {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 28px 16px;
+  border: 1px solid rgba(28, 27, 38, 0.09);
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(23, 20, 44, 0.04);
+  color: #6e6a80;
+  font-size: 12px;
+  text-align: center;
+}
+.no-records svg {
+  color: #a7a3b8;
+  margin-bottom: 2px;
+}
+.no-records strong {
+  color: #1c1b26;
+  font-size: 13px;
 }
 .load-failed small {
   display: block;

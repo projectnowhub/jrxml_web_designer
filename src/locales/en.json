@@ -4261,12 +4261,14 @@
       "barTitle": "Default template: {name}.",
       "barText": "You can look at it and preview it. To change it, duplicate it to get your own copy.",
       "owner": "Report server",
-      "readOnly": "This default template can't be changed\nDuplicate it to get your own copy to work on."
+      "readOnly": "This default template can't be changed\nDuplicate it to get your own copy to work on.",
+      "empty": "There are no default templates on the report server yet."
     },
     "serverTemplates": {
       "title": "Templates",
       "hint": "Your organisation's templates on the report server. Open one to work on it, or duplicate it to get a copy.",
-      "loadFailed": "The templates couldn't be loaded from the report server."
+      "loadFailed": "The templates couldn't be loaded from the report server.",
+      "empty": "You have no templates yet. Click Create template to make one, or duplicate a default template."
     },
     "create": {
       "failed": "Couldn't create the template on the server\n{reason}",
@@ -4287,7 +4289,8 @@
       "openMessage": "\"{name}\" is in Templates. Open it now to start working on it?",
       "openConfirm": "Open copy",
       "openCancel": "Not now"
-    }
+    },
+    "noRecords": "No records found"
   },
   "openTemplate": {
     "title": "Open a template",
