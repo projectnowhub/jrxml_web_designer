@@ -14,13 +14,13 @@ export const DEFAULT_TEMPLATE_PAGE_SIZE = 12;
 // A default template (list and file) is read again after a minute at most:
 // it can't change from here, but an admin may replace it on the server
 export const DEFAULT_TEMPLATE_STALE_TIME = 60_000;
-// The fetch plan that reads a template with its Jmix report and that report's
-// templates (their content = the JRXML)
-export const TENANT_REPORT_FETCH_PLAN = "tenantReport-list-fp";
-// The fetch plan of the template lists: the name shown is the Jmix report's
-// name (report.name), which the default plan doesn't read. The server has no
-// lighter plan yet, so it is the full one (it brings the templates' content too)
-export const TENANT_REPORT_LIST_FETCH_PLAN = TENANT_REPORT_FETCH_PLAN;
+// The fetch plan that reads ONE template to open it: its Jmix report and that
+// report's templates (their content = the JRXML). A lighter plan brings no
+// content, and every template then opens as an empty layout
+export const TENANT_REPORT_FETCH_PLAN = "tenantReport-fetch-plan";
+// The fetch plan of the template lists (and searches): the row and its Jmix
+// report's name (report.name), without the templates' content (lighter)
+export const TENANT_REPORT_LIST_FETCH_PLAN = "tenantReport-list-fp";
 // Names read a request when finding a free name for a new template (pages of
 // this many until every matching name is read)
 export const TEMPLATE_NAME_PAGE_SIZE = 100;

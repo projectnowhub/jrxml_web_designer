@@ -41,6 +41,8 @@ export function useServerTemplateSave(options: {
   snapshot: () => TemplateSaveSnapshot | null;
   // The server has it (the browser's copy can go)
   onSaved?: (snapshot: TemplateSaveSnapshot) => void;
+  // Why the open template counts as changed (developers' console only)
+  reason?: () => string;
 }) {
   const { t } = useI18n();
   const filesStore = useFilesStore();
@@ -56,7 +58,9 @@ export function useServerTemplateSave(options: {
   // writes the designer makes by itself meanwhile don't make it quiet
   let pendingByUser = false;
   // What the server has: the last one sent successfully
-  let lastSaved = "";
+  // (and, right after opening, every form the server's content is known in:
+  // as it came, and as the designer wrote it on opening)
+  let serverHas = new Set<string>();
   // The last one the server refused: never sent again by itself (that looped
   // when the edit request kept failing); only a new change or the user asking
   // (Ctrl+S, the badge) sends it again
@@ -87,7 +91,7 @@ export function useServerTemplateSave(options: {
   }
 
   // Worth sending: not what the server has, not what it just refused
-  const isNew = (key: string) => key !== lastSaved && key !== lastFailed && key !== sendingKey;
+  const isNew = (key: string) => !serverHas.has(key) && key !== lastFailed && key !== sendingKey;
 
   // `quiet`: the badge keeps showing Saved meanwhile (a new template taking
   // the user's Default Settings right after it was created: nothing the user
@@ -100,7 +104,9 @@ export function useServerTemplateSave(options: {
     // Developers (localhost and the dev server): the JRXML being saved, as
     // text, before it is sent as base64 (the opening side logs what it read)
     if (SHOW_DEVELOPER_TOOLS) {
-      console.groupCollapsed(`[Template save] ${snapshot.name} (${snapshot.jrxml.length} characters)`);
+      console.groupCollapsed(
+        `[Template save] ${snapshot.name} (${snapshot.jrxml.length} characters) — because: ${options.reason?.() ?? "?"}`,
+      );
       console.log(snapshot.jrxml);
       console.groupEnd();
     }
@@ -121,7 +127,7 @@ export function useServerTemplateSave(options: {
           // The server takes the JRXML as base64 (its UTF-8 bytes)
           templateContent: toTemplateContentBase64(snapshot.jrxml),
         });
-        lastSaved = key;
+        serverHas = new Set([key]);
         lastFailed = "";
         failureShown = false;
         options.onSaved?.(snapshot);
@@ -231,7 +237,7 @@ export function useServerTemplateSave(options: {
   function hasUnsaved(): boolean {
     if (timer || inFlight || queued) return true;
     const snapshot = options.snapshot();
-    return !!snapshot && keyOf(snapshot) !== lastSaved;
+    return !!snapshot && !serverHas.has(keyOf(snapshot));
   }
 
   // Another template opened: what it has on the server is what it opened with
@@ -239,11 +245,22 @@ export function useServerTemplateSave(options: {
     clearTimer();
     pendingByUser = false;
     quietUntil = 0;
-    lastSaved = "";
+    serverHas = new Set();
     lastFailed = "";
     failureShown = false;
     if (!inFlight) filesStore.saveStatus = "saved";
   }
 
-  return { schedule, flush, hasUnsaved, startTemplate };
+  // The template as it just opened is what the server has: a write that only
+  // repeats it (the syncs after opening) sends nothing
+  function markServerHas(...snapshots: TemplateSaveSnapshot[]): void {
+    for (const snapshot of snapshots) serverHas.add(keyOf(snapshot));
+  }
+
+  // Whether the server is known to hold this version
+  function serverHasContent(snapshot: TemplateSaveSnapshot): boolean {
+    return serverHas.has(keyOf(snapshot));
+  }
+
+  return { schedule, flush, hasUnsaved, startTemplate, markServerHas, serverHasContent };
 }

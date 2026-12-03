@@ -4689,6 +4689,6 @@
     "choose": "Choose a project…"
   },
   "workingCopy": {
-    "restored": "Your unsaved changes are back\nThey were kept in this browser and are being saved on the server now. Undo works as before."
+    "restored": "Your latest changes are back\nThey hadn't reached the report server yet, so they were kept in this browser. They are being saved now, and undo works as before."
   }
 }
