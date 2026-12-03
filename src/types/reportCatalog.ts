@@ -167,7 +167,8 @@ export interface DefaultTemplate extends TenantReportTemplateContent {
 }
 
 // What Preview PDF runs on the report server: the template's Jmix report (as
-// saved there) with its run parameters, for the template's project
+// saved there) with its run parameters, for the project chosen in Preview
+// PDF (a template has none)
 export interface TemplatePdfRun {
   reportId: string;
   parameters: JmixReportParameterInfo[];

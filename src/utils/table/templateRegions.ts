@@ -35,6 +35,9 @@ export interface TemplateRegionPlan {
   // The band each table (by its datasetName) reads; a table whose rows the
   // project record has no collection for has none
   bandOf: Map<string, string>;
+  // Per region (same order): the band Jmix makes of it and the tables (by
+  // datasetName) reading it; shown in the Report Bands tab
+  regionBands: { band: string; tables: string[] }[];
 }
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -162,5 +165,9 @@ export function planTemplateRegions(
   const bandOf = new Map<string, string>();
   for (const table of singleTables) bandOf.set(table, `${PROJECT_ROW_CLASS}${number(0)}`);
   ordered.forEach(({ rowClass, table }, index) => bandOf.set(table, `${rowClass}s${number(index + 1)}`));
-  return { regions, bandOf };
+  const regionBands = [
+    { band: `${PROJECT_ROW_CLASS}${number(0)}`, tables: singleTables },
+    ...ordered.map(({ rowClass, table }, index) => ({ band: `${rowClass}s${number(index + 1)}`, tables: [table] })),
+  ];
+  return { regions, bandOf, regionBands };
 }

@@ -123,7 +123,7 @@
       "barcode": "A barcode or QR code.",
       "pageNumber": "Page numbers that fill in by themselves, such as Page 1 of 12.",
       "dateTime": "A date that fills itself in: the day the report is printed, this month or last month.",
-      "location": "A map of a place with a pin, and its address. Type the place, or drag Location from Report Data.",
+      "location": "A map of a place with a pin, and its address. Type the place, or drag Location from Project Fields.",
       "watermark": "Faint text or a faded picture behind every page. Choose what it shows and how strong it prints. To come back to it later, open the ⋯ menu above any page and choose Change watermark."
     }
   },
@@ -198,7 +198,17 @@
     "coverClassic": "Classic",
     "location": "Location",
     "projectValue": "Project detail",
-    "projectDate": "Project date"
+    "projectDate": "Project date",
+    "partSignatureBlock": "Signature Block",
+    "partApprovalBlock": "Approval Signatures",
+    "partExecutiveSummary": "Executive Summary",
+    "partKeyPoints": "Key Points",
+    "partQuote": "Quote",
+    "partDisclaimer": "Disclaimer",
+    "partSectionDivider": "Section Divider",
+    "partSummaryCards": "Summary Cards",
+    "partInfoBox": "Info Box",
+    "tableRevisionHistory": "Revision History"
   },
   "properties": {
     "title": "Settings",
@@ -552,7 +562,7 @@
     "customPaperSize": "Custom",
     "maximize": "Full height (up to the header). Tip: double-click the panel's top edge.",
     "restore": "Back to the height before",
-    "reportBands": "Report Bands",
+    "reportBands": "Regions",
     "userDefaultsJson": "User Defaults JSON",
     "developerDefaultsJson": "Developer Defaults JSON",
     "copyFailed": "Couldn't copy\nSelect the text and copy it yourself."
@@ -631,6 +641,14 @@
   },
   "pdfPreview": {
     "title": "PDF Preview",
+    "projectLabel": "Project",
+    "ask": {
+      "title": "Which project is this report for?",
+      "hint": "The PDF is made with this project's details and table rows. You can switch to another project in the preview.",
+      "go": "Preview PDF"
+    },
+    "chooseTitle": "Which project is this report for?",
+    "chooseHint": "Pick a project at the top. The PDF is made with its details and table rows.",
     "generateBtn": "Regenerate PDF",
     "editor": {
       "showPanel": "Show tables",
@@ -651,7 +669,7 @@
       "notPdf": "The report server didn't send a PDF (content type: {type})",
       "notOnServer": "This template isn't on the report server yet, so it can't be previewed. Open it from the Templates page and try again.",
       "notSaved": "The template couldn't be saved on the report server, so the PDF would miss your latest changes. Try Preview PDF again in a moment.",
-      "noProject": "This template needs a project to make the PDF. Choose one in the box next to the template's name."
+      "noProject": "No project chosen\nOpen Preview PDF and pick the project the report is for."
     },
     "tables": {
       "readOnly": "Read-only — edit in the designer",
@@ -662,6 +680,7 @@
     "data": {
       "title": "Data in this report",
       "none": "This report has no tables or charts with data yet.",
+      "chooseProject": "Pick a project at the top to see its table rows.",
       "serverNote": "The report server fetches table rows and chart numbers again when it builds the PDF.",
       "untitledChart": "Chart {n}",
       "byDimension": "by {name}",
@@ -944,10 +963,8 @@
       "designer": {
         "welcomeTitle": "Welcome to the template designer",
         "welcomeText": "Everything you need to build your template is on this screen. This short tour shows you where things are.",
-        "projectsTitle": "Choose your project",
-        "projectsText": "First pick the project this template is about. Its name, logo, tables and charts then become ready to use.",
         "libraryTitle": "Things you can add",
-        "libraryText": "Text, pictures, tables, charts and more. Click one to add it, or drag it onto the page. Your project's details are under Report Data.",
+        "libraryText": "Text, pictures, tables, charts and more. Click one to add it, or drag it onto the page. The project's details and tables are under Project Fields.",
         "pageTitle": "Your page",
         "pageText": "This is what will print. Click something to select it, drag it to move it, and double-click text to type in it.",
         "panelTitle": "Change how it looks",
@@ -955,7 +972,7 @@
         "pagesTitle": "Add pages",
         "pagesText": "Click Page to add another page, a cover page or a table of contents.",
         "previewTitle": "See the result",
-        "previewText": "Click Preview PDF to see exactly what will print. Your work is saved by itself as you go.",
+        "previewText": "Click Preview PDF and pick a project to see exactly what will print for it. Your work is saved by itself as you go.",
         "helpTitle": "Need help again?",
         "helpText": "Click Help any time for this tour, the Quick guide, keyboard and mouse shortcuts and help for every element.",
         "accountTitle": "Your Default Settings",
@@ -973,10 +990,8 @@
       "steps": {
         "startTitle": "Start a template",
         "startText": "On the home page, click Create a new template. The designer opens with an empty page.",
-        "projectTitle": "Choose your project",
-        "projectText": "At the top of the designer, pick the project the template is about. Its details, tables and charts appear under Report Data on the left.",
         "addTitle": "Add things to the page",
-        "addText": "In the Element Library on the left, click an item to add it, or drag it to the spot you want. Drag a project detail or table from Report Data onto the page the same way.",
+        "addText": "In the Element Library on the left, click an item to add it, or drag it to the spot you want. Drag a project detail or table from Project Fields onto the page the same way.",
         "changeTitle": "Change how it looks",
         "changeText": "Click something on the page. Its settings, such as size, colours and text, show on the right under Settings.",
         "pagesTitle": "Add pages",
@@ -984,7 +999,7 @@
         "aiTitle": "Let the AI help",
         "aiText": "Open the AI Assistant tab on the right and write what you need, for example “Make a cover page for the March report”.",
         "previewTitle": "Check the PDF",
-        "previewText": "Click Preview PDF to see exactly what the report will look like. The template is saved on the report server first, so the PDF shows your latest changes."
+        "previewText": "Click Preview PDF and pick the project the report is for to see exactly what it will look like. The template is saved on the report server first, so the PDF shows your latest changes."
       },
       "tipsTitle": "Good to know",
       "tips": {
@@ -1028,7 +1043,7 @@
       "pasteHere": "Paste where you clicked",
       "delete": "Delete the selected item",
       "moreOptions": "More options for an item (Delete, Bring to Front, Send to Back…); with several selected, for all of them",
-      "editItem": "Type in a text, set up a table or chart, change a picture (a date, a project detail or a project list says where to change it instead)",
+      "editItem": "Type in a text, set up a chart, change a picture (a data table: its Edit data button; a date, a project detail or a project list says where to change it instead)",
       "finishTyping": "Finish typing and keep it",
       "cancelTyping": "Stop typing and throw away what you just typed",
       "bold": "Bold",
@@ -1077,7 +1092,7 @@
       "hide": "Hide this tip",
       "report": "Nothing is selected, so these are this template's Template Settings: paper, margins, font and page sections. Click something on the page to change it instead.",
       "textField": "Text on the page. Double-click it on the page to type. Change its font, size and colours here.",
-      "image": "A picture. Double-click it, or use Choose picture here, to pick one of the project's photos or a file from your computer. Pick a shape, such as Circle or Rounded, in Basic Settings.",
+      "image": "A picture. Double-click it, or use Choose picture here, to pick one of a project's photos or a file from your computer. Pick a shape, such as Circle or Rounded, in Basic Settings.",
       "line": "A line to separate parts of the page. Change its colour and thickness here.",
       "rectangle": "A shape for bars, rules and backgrounds. To keep text or pictures together on a coloured panel, use a Box instead.",
       "ellipse": "A circle or oval. For a status, pick green, amber or red in Basic Settings.",
@@ -1094,8 +1109,8 @@
       "sectionHeading": "A heading that starts a section. Its number counts itself, and it shows in the table of contents.",
       "subHeading": "A smaller heading inside a section. It shows, indented, in the table of contents.",
       "location": "A map with a pin and the address. Type the place below, copy it from a project, or click the small map to put the pin there.",
-      "projectValue": "A detail of the template's project. It shows that project's value and changes with it. Style it like any text.",
-      "projectDate": "A date of the template's project. It shows that project's date and changes with it. Choose how it looks and words before it below."
+      "projectValue": "A detail of the project. On the page it shows its name, like «Project Name»; the PDF shows the value of the project you pick in Preview PDF. Style it like any text.",
+      "projectDate": "A date of the project. On the page it shows its name, like «Start Date»; the PDF shows the date of the project you pick in Preview PDF. Choose how it looks and words before it below."
     },
     "firstTips": {
       "gotIt": "Got it",
@@ -1108,11 +1123,11 @@
       "typedTableTitle": "Typing in a table",
       "typedTableText": "Double-click the table to type in it. Right-click a cell to add rows or columns, or to merge cells.",
       "dataTableTitle": "Project data in a table",
-      "dataTableText": "Double-click the table to choose its project, columns and filters. The rows fill in by themselves.",
+      "dataTableText": "Click Edit data above the table to choose its table, columns and filters. The rows fill in by themselves.",
       "chartTitle": "Setting up a chart",
       "chartText": "Double-click the chart to choose the data it shows.",
       "locationTitle": "A map and an address",
-      "locationText": "Type the place on the right, or drag Location from Report Data onto it. Or click the small map on the right to put the pin there.",
+      "locationText": "Type the place on the right, or drag Location from Project Fields onto it. Or click the small map on the right to put the pin there.",
       "watermarkTitle": "Behind every page",
       "watermarkText": "The watermark can't be clicked on the page, so it never gets in the way. To change it later, open the ⋯ menu above any page and choose Change watermark."
     },
@@ -1170,12 +1185,10 @@
         "intro": "A table that fills itself from your project.",
         "aiPrompt": "Add a table that shows my project's data.",
         "steps": {
-          "projectTitle": "Choose your project",
-          "projectText": "Click “Choose a project…” at the top and pick the project this template is about.",
           "tableTitle": "Add a table",
           "tableText": "Click Table in the Element Library and choose Use project data.",
           "tableDataTitle": "Choose its data",
-          "tableDataText": "In the window that opens, pick the data and the columns, then click Apply. Double-click the table to change it later.",
+          "tableDataText": "In the window that opens, pick the data and the columns, then click Apply. To change it later, select the table and click Edit data above it.",
           "previewTitle": "Check it",
           "previewText": "Click Preview PDF at the top to see exactly what will print."
         }
@@ -1185,8 +1198,6 @@
         "intro": "A chart drawn from your project's numbers.",
         "aiPrompt": "Add a chart that shows my project's data.",
         "steps": {
-          "projectTitle": "Choose your project",
-          "projectText": "Click “Choose a project…” at the top and pick the project this template is about.",
           "chartTitle": "Add a chart",
           "chartText": "Click Chart in the Element Library and choose a type.",
           "chartDataTitle": "Set up its data",
@@ -1441,14 +1452,14 @@
         }
       },
       "presetSignOff": {
-        "title": "Add a sign-off",
-        "intro": "A place for a signature, name, role and date.",
-        "aiPrompt": "Add a sign-off at the end with my name and role.",
+        "title": "Add a signature",
+        "intro": "A place for a signature, with the name, position and date.",
+        "aiPrompt": "Add approval signatures at the end: prepared, reviewed and approved by.",
         "steps": {
-          "addTitle": "Add a sign-off",
-          "addText": "Click Sign-off under Element Presets.",
+          "addTitle": "Add a signature",
+          "addText": "Click Signature Block or Approval Signatures under Element Presets → Sign-off.",
           "typeTitle": "Fill in the name",
-          "typeText": "Click the sign-off, click the name, then double-click it and type. Do the same for the role. The date fills itself in; click it to choose another.",
+          "typeText": "Click the block, click the name, then double-click it and type. Do the same for the position.",
           "previewTitle": "Check it",
           "previewText": "Click Preview PDF at the top to see exactly what will print."
         }
@@ -1472,9 +1483,22 @@
         "aiPrompt": "Add the project's location (map and address) below the introduction.",
         "steps": {
           "addTitle": "Add a location",
-          "addText": "Click Location in the Element Library, or drag Location from a project in Report Data.",
+          "addText": "Click Location in the Element Library, or drag Location from Project Fields.",
           "placeTitle": "Set the place",
           "placeText": "Click the location. On the right type the address, latitude and longitude, copy them from a project, or click the small map to put the pin there.",
+          "previewTitle": "Check it",
+          "previewText": "Click Preview PDF at the top to see exactly what will print."
+        }
+      },
+      "presetText": {
+        "title": "Add a text preset",
+        "intro": "Executive Summary, Key Points, Quote, Disclaimer and Section Divider, ready to fill in.",
+        "aiPrompt": "Add an executive summary at the top of the first page.",
+        "steps": {
+          "addTitle": "Add a text preset",
+          "addText": "Click one under Element Presets → Headings & Text, for example Executive Summary.",
+          "typeTitle": "Replace the sample words",
+          "typeText": "Click the block, click the words inside, then double-click them and type your own.",
           "previewTitle": "Check it",
           "previewText": "Click Preview PDF at the top to see exactly what will print."
         }
@@ -1810,7 +1834,17 @@
       "coverFullPhoto": "A whole cover page: one large photo and a dark title band.",
       "coverMinimal": "A whole cover page: logo, large title and an accent line.",
       "coverColourBlock": "A whole cover page: a coloured top half with the title and a photo below.",
-      "coverProjectCard": "A whole cover page: a centred card with the title and key facts."
+      "coverProjectCard": "A whole cover page: a centred card with the title and key facts.",
+      "partSignatureBlock": "A place for one person to sign: a line to sign on, then their name, position and the date.",
+      "partApprovalBlock": "Three people sign side by side: Prepared by, Reviewed by and Approved by, each with a line to sign on, name, position and date.",
+      "partExecutiveSummary": "A soft panel with a coloured bar: a title and a paragraph that summarises the report. The paragraph grows with your words.",
+      "partKeyPoints": "An outlined box with a title and three bullet points for the main points.",
+      "partQuote": "A statement set apart with a coloured bar: the words in italics and who said them.",
+      "partDisclaimer": "The small print at the end of a report: a thin line and a short grey paragraph.",
+      "partSectionDivider": "A title between two lines, to separate the parts of a page.",
+      "partSummaryCards": "Three figures side by side on one panel, each with a label and a short caption.",
+      "partInfoBox": "A light blue panel with a coloured bar: a short title and a line of useful information.",
+      "tableRevisionHistory": "One row per issue of the document: revision, date, what changed, who prepared it and who approved it."
     },
     "placeholder": {
       "headerLine1": "Client - Project Name",
@@ -1826,7 +1860,35 @@
       "signOffName": "Full Name",
       "signOffRole": "Job Title",
       "signOffDate": "Day Month Year",
-      "signOffDateLabel": "Date"
+      "signOffDateLabel": "Date",
+      "signatureLabel": "Signature",
+      "signatureRole": "Position",
+      "signatureDate": "Date:",
+      "preparedBy": "PREPARED BY",
+      "reviewedBy": "REVIEWED BY",
+      "approvedBy": "APPROVED BY",
+      "nameLabel": "Name:",
+      "positionLabel": "Position:",
+      "dateLabel": "Date:",
+      "summaryTitle": "EXECUTIVE SUMMARY",
+      "summaryBody": "Summarise the main findings of this report in a few sentences: what was done, what was found and what comes next.",
+      "keyPointsTitle": "KEY POINTS",
+      "pointOne": "First key point",
+      "pointTwo": "Second key point",
+      "pointThree": "Third key point",
+      "quoteText": "“Add an important statement or quote here.”",
+      "quoteBy": "— Name, Position",
+      "disclaimerText": "Disclaimer: This report is based on the information available at the time it was written. It is for the use of the intended readers only and may not be copied or shared without permission.",
+      "dividerTitle": "OVERVIEW",
+      "card1Label": "TOTAL",
+      "card1Value": "120",
+      "card2Label": "COMPLETED",
+      "card2Value": "85",
+      "card3Label": "IN PROGRESS",
+      "card3Value": "35",
+      "cardCaption": "This period",
+      "infoTitle": "NOTE",
+      "infoBody": "Add useful information for the reader here."
     },
     "tables": {
       "keyValueTitle": "KEY STATISTICS",
@@ -1870,7 +1932,14 @@
       "risk": "RISK",
       "issueN": "Issue {n}",
       "high": "High",
-      "moderate": "Moderate"
+      "moderate": "Moderate",
+      "rev": "REV",
+      "date": "DATE",
+      "preparedBy": "PREPARED BY",
+      "approvedBy": "APPROVED BY",
+      "dateSample": "DD/MM/YYYY",
+      "firstIssue": "First issue",
+      "revisedIssue": "Revised after comments"
     }
   },
   "sectionFit": {
@@ -2271,8 +2340,7 @@
       "item": "Item {n}"
     },
     "data": "Data",
-    "dataFrom": "{source} · {project}",
-    "dataHint": "Drag a table from Report Data onto the chart, or set it up here. Until then the chart shows sample numbers and prints nothing.",
+    "dataHint": "Drag a table from Project Fields onto the chart, or set it up here. Until then the chart shows sample numbers and prints nothing.",
     "setUpData": "Set up data",
     "editData": "Edit data",
     "noData": "No data",
@@ -2318,7 +2386,7 @@
     },
     "states": {
       "sample": "Sample data",
-      "sampleHint": "Sample numbers: drag a table from Report Data onto the chart, or double-click it to set up its data. Prints nothing until then.",
+      "sampleHint": "Sample numbers: drag a table from Project Fields onto the chart, or double-click it to set up its data. Prints nothing until then.",
       "incomplete": "Finish the setup",
       "incompleteHint": "Choose what the chart shows (double-click it). Prints nothing until then.",
       "loading": "Loading…",
@@ -2385,12 +2453,12 @@
     "dragColumnEdge": "Drag to change these two columns' widths",
     "dragHeaderEdge": "Drag to change the heading row's height",
     "dragRowEdge": "Drag to change the height of the rows (all rows)",
-    "dropHint": "Drag table data here, or double-click to set it up",
+    "dropHint": "Drag table data here, or click Set up data above",
     "placeholderColumn": "Column {n}",
-    "moreRows": "+1 more row | +{count} more rows",
     "loading": "Loading data…",
     "loadFailed": "Couldn't load the data",
     "noRows": "No records found",
+    "moreRows": "+1 more row | +{count} more rows",
     "onlyInDetail": "Tables can only be placed in the Detail section.",
     "columnAlreadyShown": "\"{column}\" is already in this table.",
     "totals": {
@@ -2421,7 +2489,7 @@
       "tableName": "Table name",
       "columnCount": "1 column | {count} columns",
       "editData": "Edit data",
-      "emptyHint": "Drag a table from Report Data onto this table, or choose one here.",
+      "emptyHint": "Drag a table from Project Fields onto this table, or choose one here.",
       "chooseData": "Choose data",
       "look": "Look",
       "headerHeight": "Header height",
@@ -2431,9 +2499,6 @@
     },
     "config": {
       "title": "Set up {name}",
-      "project": "Project",
-      "chooseProject": "Choose a project",
-      "noProjects": "Choose a project at the top of the page first.",
       "source": "Table",
       "chooseSource": "Choose a table",
       "replacesData": "Apply replaces this table's current data ({source}).",
@@ -2544,7 +2609,7 @@
       "defaultName": "My style",
       "saved": "Table style \"{name}\" saved",
       "updated": "Table style \"{name}\" updated",
-      "deleteConfirm": "Delete \"{name}\"?",
+      "deleteConfirm": "Delete \"{name}\" for all templates?",
       "needData": "Add data to the table first, then change its look here.",
       "usingStyle": "Using {name}",
       "rowColors": "Row colours",
@@ -2613,95 +2678,39 @@
       "sortBy": "Click to sort: {order}",
       "sortedThen": "Sorted: {now}. Click for {next}",
       "sortedOff": "Sorted: {now}. Click to go back to the default order"
-    }
+    },
+    "editDataHint": "Choose this table's data, columns, filters and totals",
+    "setUpData": "Set up data",
+    "useEditButton": "Click Edit data to change the table's data\nThe button sits above the table's top right corner (also in Basic Settings)."
   },
   "reportBands": {
-    "draft": "Draft",
-    "draftNote": "Built here from the design. The report server will store it as the template's Jmix report once templates are saved there (not yet).",
-    "views": {
-      "tree": "Bands",
-      "sent": "Sent",
-      "stored": "Stored"
-    },
-    "viewHints": {
-      "tree": "Each band loads one part of the template's data when the report runs.",
-      "sent": "Sent as \"bands\" with the template's name and JRXML when it is saved (PUT /v2/api/reporter/templates/{id}).",
-      "stored": "The report the server stores in REPORT_REPORT.xml (the server gives its own ids)."
-    },
     "copied": "Copied",
-    "parametersTitle": "Run parameters",
-    "templateTitle": "Template",
-    "templateLine": "{code} · PDF · {className} (custom class)",
-    "empty": "No project data yet\nDrag a table, chart or project detail from Report Data: its band shows here.",
-    "today": "today",
-    "noProject": "no project chosen",
-    "groovy": "Groovy",
-    "dataSet": "Data set (Groovy)",
-    "request": "Request (jsonSourceText)",
-    "kinds": {
-      "projectValues": "Project details",
-      "entityRows": "Table rows",
-      "projectList": "Project list",
-      "aggregate": "Chart numbers",
-      "map": "Map and address"
-    },
-    "fills": {
-      "fields": "fills {count} field | fills {count} fields",
-      "table": "fills its table",
-      "chart": "fills its picture",
-      "map": "fills its map and address"
-    },
-    "fields": {
-      "name": "Band name",
-      "kind": "Kind",
-      "source": "Source",
-      "projectProperty": "Project through",
-      "fetchPlan": "Fetch plan",
-      "columns": "Fields",
-      "filters": "Filters",
-      "noFilters": "None (every row of the project)",
-      "sort": "Sort",
-      "sortAsc": "{property}, low to high",
-      "sortDesc": "{property}, high to low",
-      "maxRows": "Up to",
-      "maxRowsValue": "{count} rows",
-      "list": "List on the project",
-      "single": "one record",
-      "chartType": "Chart type",
-      "requests": "Requests",
-      "picture": "Picture",
-      "pictureSize": "{width} × {height} px",
-      "coordinates": "Coordinates",
-      "addressLines": "Address lines",
-      "zoom": "Zoom",
-      "linked": "linked record",
-      "userDefined": "user-defined field {code}"
-    },
-    "labels": {
-      "project": "Project details",
-      "chart": "Chart",
-      "map": "Location"
-    },
-    "parameters": {
-      "project": "Project",
-      "reportDate": "Report date"
+    "regions": {
+      "title": "Regions sent ({count})",
+      "record": "One record",
+      "rows": "Rows (tabulated)",
+      "collection": "Collection",
+      "projectRecord": "— the project record itself",
+      "attributes": "Attribute | Attributes",
+      "tables": "Tables",
+      "defaultRegion": "Default region: nothing is linked yet",
+      "detailsOnly": "Linked project details only",
+      "hint": "Sent as \"regions\" with every save (PUT /v2/reports/{'{'}id{'}'}/edit); the server makes one band per region.",
+      "jsonTitle": "regions (as sent)"
     }
   },
   "reportData": {
-    "title": "Report Data",
+    "title": "Project Fields",
+    "sampleNote": "Every project has these fields. Drag one onto the page: it shows as «Field name» and the PDF fills it in from the project you pick in Preview PDF.",
     "reload": "Reload projects and data",
-    "projects": "Projects",
-    "chooseProjects": "Choose a project…",
     "noProjectMatch": "No projects match",
     "searchProjects": "Search by name or code",
     "loadingProjects": "Loading projects…",
-    "loadingProject": "Loading the project…",
     "projectsLoadFailed": "Couldn't load the projects.",
     "noProjectsAvailable": "No projects yet",
     "lists": "Lists",
     "moreDetails": "User-defined fields",
-    "dragTable": "Drag onto the Detail section for a table of this list's rows (it follows the template's project)",
-    "listRows": "No rows | 1 row | {count} rows",
+    "dragTable": "Drag onto the Detail section for a table of this list's rows (the PDF shows the rows of the project you pick)",
     "projectTables": {
       "manager": "Project Manager",
       "team": "Project Team",
@@ -2743,43 +2752,35 @@
       "completed": "Completed",
       "cancelled": "Cancelled"
     },
-    "noProjects": "Use “Choose a project…” at the top of the page to pick the project this template uses. A template uses one project for now.",
     "search": "Search details, tables and columns",
-    "hint": "Drag a detail (name, status, date…) onto the page, or onto a text, and it shows this project's value; it follows the template's project when you pick another one. Drag a list onto the Detail section for a table of its rows, and Map and address for a map. Drag a table onto the Detail section or onto a table; drag a column to add just that column.",
+    "hint": "Drag a detail (name, status, date…) onto the page, or onto a text. Drag a list onto the Detail section for a table of its rows, and Map and address for a map. Drag a table onto the Detail section or onto a table; drag a column to add just that column.",
     "tables": "Tables",
     "details": "Details",
-    "dragDetail": "Drag onto the page: shows this project's value and follows the template's project",
+    "dragDetail": "Drag onto the page: shows this detail of the project the report is made for",
     "dragImage": "Drag onto the page to add this image",
     "dragSource": "Drag onto a table or the Detail section",
     "dragColumn": "Drag onto a table to add this column",
     "expand": "Show columns",
     "collapse": "Hide columns",
-    "rows": "1 row | {count} rows",
     "columnCount": "No columns | 1 column | {count} columns",
     "standardFields": "Base columns",
     "customFields": "User-defined columns",
     "usedIn": "Used in: {tables}",
     "noMatch": "Nothing matches",
-    "loadFailed": "Couldn't load this project's data.",
     "retry": "Try again",
     "dropTextOnText": "Drop it on a text\nText details (name, dates, budget…) go on a text element or empty space.",
     "dropImageOnImage": "Drop the logo on an image element, or on empty space.",
+    "dropNotInTable": "Project details can't go in a table\nDrop it on a text element, or on empty space next to the table.",
+    "dropNotOnContents": "The Table of Contents lists your headings\nDrop the detail on a Heading's title or a Sub-heading, and the contents show it.",
+    "dropNotOnHeadingNumber": "The heading's number is counted for you\nDrop the detail on the heading's title instead.",
     "dropNotOnPageNumber": "A page number can't show project data\nDrop it on another text element.",
     "dropNotOnDate": "A date only takes a project date\nDrop Start Date or Finish Date on it, or drop this detail on a text element.",
-    "projectInUse": "Can't remove {project}\nIt is used by {count} table(s) or chart(s). Delete them, or pick another project instead.",
     "projectSource": "{project} · {source}",
-    "noValue": "{project} has no {label} to add.",
-    "projectTabs": "Report projects",
-    "dropNotForBarcode": "{type} can't hold “{value}”\n{problem} Use Code 128 or a QR code for values like this.",
-    "projectsSelected": "{count} project selected | {count} projects selected",
     "location": "Location",
     "locationWhole": "Map and address",
-    "dragLocation": "Drag onto the page for a map with the address (it follows the template's project), or onto a Location to change its place",
+    "dragLocation": "Drag onto the page for a map with the address of the project the report is made for, or onto a Location to change its place",
     "dropNotOnLocation": "A Location only takes a place\nDrop the project's Location (or a field like City), or drop this on empty space.",
     "userDefinedField": "User-defined field",
-    "projectSwitched": "Template now uses {project}\nIts details, lists, tables, charts and map follow the new project.",
-    "projectNotFound": "Project not found",
-    "projectMissing": "{project} isn't in your project list. It may have been deleted, or your account can't see it. Pick another project at the top.",
     "tablesLoadFailed": "Couldn't load the list of tables.",
     "dropChoice": {
       "title": "Show “{source}” as",
@@ -2791,7 +2792,7 @@
       "tableNotOnSpecialPage": "Tables can't go on a cover or contents page.",
       "tableNotHere": "Table can't go here\n{reason}"
     },
-    "dragDate": "Drag onto the page: shows this project's date in the look you pick, and follows the template's project",
+    "dragDate": "Drag onto the page: shows this date of the project the report is made for, in the look you pick",
     "chartFromSource": "Chart from this table: drag this icon onto the page, or click to add one",
     "tableGroups": {
       "projectInformation": "PROJECT INFORMATION",
@@ -2827,7 +2828,8 @@
       "safetyHealth": "Safety & Health",
       "qaqcRegister": "QA/QC Register",
       "issueRegister": "Issue Register"
-    }
+    },
+    "dropNotOnBarcode": "A barcode holds a fixed code\nProject details are filled in when the report runs, so they can't go in a barcode. Type the code in the barcode's settings."
   },
   "barcode": {
     "chooseType": "Choose a barcode type",
@@ -2919,7 +2921,7 @@
     },
     "examplesTitle": "Examples",
     "useExample": "Use this example",
-    "dropTip": "Tip: drag a project detail (such as Project Code) from Report Data onto the barcode to use its value.",
+    "dropTip": "A barcode holds a fixed code: type it here. Project details can't go in a barcode.",
     "checkDigitAdded": "Check digit {digit} is added when printed.",
     "checkDigitRight": "Check digit {digit} is right.",
     "examples": {
@@ -3462,10 +3464,6 @@
       "amount": "Amount"
     },
     "tools": {
-      "projects": {
-        "title": "Projects",
-        "text": "Choose the project this template is about (one project per template for now). Its details, lists (team, companies, contracts), tables and charts then appear under Report Data on the left. Picking another project switches the whole template: its details, lists, tables, charts and map show the new project's data."
-      },
       "reportName": {
         "title": "Template name",
         "text": "Click the name to change it. The tick next to it shows your work is saved by itself."
@@ -3534,7 +3532,7 @@
       },
       "preview": {
         "title": "Preview PDF",
-        "text": "Shows exactly what will print, with your project's data filled in."
+        "text": "Shows exactly what will print. It first asks which project the report is for (the last one you chose is filled in); you can switch project at the top of the preview."
       }
     },
     "pages": {
@@ -3547,10 +3545,12 @@
       },
       "pageSettings": {
         "title": "Default Settings",
-        "what": "What every new template starts with: its paper, margins, font, page sections and section heights. Open them from your account menu (your picture at the top right) → Default Settings.",
+        "what": "What every new template starts with: its paper, margins, font, page sections and section heights, and your saved table styles. Open them from your account menu (your picture at the top right) → Default Settings.",
         "work": [
+          "Click Edit to change them, then Save to keep your changes (Cancel puts everything back). Leaving with changes that aren't saved asks first.",
           "Paper, Page Margins, Font, Page Sections and Section Heights work as in Template Settings, but only for templates you create from now on.",
           "Original on a card (or Reset all to original at the top) puts back what the app came with: A4 portrait, 20 px margins and the usual sections.",
+          "My table styles lists the table looks you saved (Save as table style in a table's Style Settings): rename, recolour or delete them here.",
           "To use them in a template you already have, open it and click Use default on a card in Template Settings."
         ],
         "good": [
@@ -3568,7 +3568,7 @@
           "Select some words while typing to see the formatting bar: bold, italic, underline, colours, bullet points, links and more.",
           "Drag it to move it; drag the small squares around it to resize it.",
           "Fit to Text (in Text Content) makes the box exactly as tall as its words.",
-          "Drag a project detail (name, status, a date…) from Report Data onto it: it shows the template's project's value and changes when you pick another project. Type my own text instead (on the right) makes it plain text again."
+          "Drag a project detail (name, status, a date…) from Project Fields onto it: the page shows its name, like «Project Name», and the PDF shows the value of the project you pick in Preview PDF. Type my own text instead (on the right) makes it plain text again."
         ],
         "good": [
           "Text that doesn't fit its box is cut off in the PDF: make the box taller, or use Fit to Text.",
@@ -3610,10 +3610,10 @@
         "when": "For photos, logos, plans and signatures.",
         "add": "Click Image in the Element Library and choose where the picture is from (the project's photos or your computer), or drag the tile to the spot you want for an empty picture spot.",
         "work": [
-          "Double-click it, or use Choose picture in its properties, to pick one of the project's photos (filtered by date and tags) or a file from your computer (PNG or JPG, up to 4 MB). You can also drop a picture file onto it.",
+          "Double-click it, or use Choose picture in its properties, to pick one of a project's photos (choose the project, then filter by date and tags) or a file from your computer (PNG or JPG, up to 4 MB). You can also drop a picture file onto it.",
           "Double-click a picture to crop it; to change it, use Change image on it or Choose picture in its properties.",
           "Shape rounds it: Rounded, Soft, Circle, Pill and more. The shape follows the picture when you resize it.",
-          "Drag your project's logo from Report Data onto it to use that logo."
+          "Drag your project's logo from Project Fields onto it to use that logo."
         ],
         "good": [
           "Each corner can be set on its own in Style Settings; the shape then shows as Custom.",
@@ -3674,11 +3674,11 @@
         "title": "Table",
         "what": "Rows and columns, either typed by you or filled from your project's data.",
         "when": "Type my own for key figures, summaries and registers. Use project data for lists that come from your project, such as procurement or materials.",
-        "add": "Click Table in the Element Library and choose Type my own or Use project data. Or drag a list (Project Manager, Project Team, Companies, Contracts) from Report Data onto the Detail section: it becomes a table of the project's rows that follows the template's project. Drag one of the project's tables (Procurement, Risk…) onto the Detail section for a table of its rows.",
+        "add": "Click Table in the Element Library and choose Type my own or Use project data. Or drag a list (Project Manager, Project Team, Companies) from Project Fields onto the Detail section: it becomes a table of the rows of the project the report is made for. Drag one of the project's tables (Procurement, Risk…) onto the Detail section for a table of its rows.",
         "work": [
           "A typed table: double-click it to type in the cells; Tab moves to the next cell. Handles above the columns and beside the rows choose a whole column or row; then Insert above / below / left / right, Delete, Merge and Split are in Basic Settings and on right-click. The chosen cells' colours, bold, alignment and text size are in Style Settings.",
           "Sizes: drag the lines between columns to change their widths, and the lines under rows to change their heights. A typed table: open it (double-click) and use the short lines between the letters above it and the numbers beside it. A project data table: select it, then drag the purple lines on it (the heading row and the rows have one height each), or drag its top or bottom handle to make the heading and every row taller or shorter together.",
-          "A project data table: double-click it (or Edit data) to choose the project, the data, the columns, filters, totals and highlight rules on the left. On the right are the table's rows themselves: click a column heading to sort them (the report prints in this order), and page through them with 25, 50 or 100 rows a page. Totals are worked out by the server over every matching row, as in the PDF. The rows fill in by themselves every time the report runs.",
+          "A project data table: select it and click Edit data above its top right corner (or in Basic Settings) to choose the data, the columns, filters, totals and highlight rules on the left. On the right are the table's rows from all projects: click a column heading to sort them (the report prints in this order), and page through them with 25, 50 or 100 rows a page. The PDF prints every row of the project you pick in Preview PDF, with totals worked out over all of them.",
           "Style Settings: Customize sets the whole table's look; click a column of a project data table on the page to style its Header, Data and Total cells on their own. Highlight rules, which colour rows or cells by their values (Status is Delayed, Stock up to 100, a date before today), are set in the data setup, next to Filters. A new rule starts with the table's own cell colours; Reset to default puts them back.",
           "Look sets the table style; Customize changes this table's colours only, and Save as table style keeps them for other tables.",
           "Table content switches a table between typed and project data."
@@ -3694,9 +3694,9 @@
         "title": "Chart",
         "what": "A chart drawn from your project's numbers: bars, lines, pie, donut, gauge and more.",
         "when": "To show a trend over time, compare categories, or show the parts of a whole.",
-        "add": "Click Chart in the Element Library and choose a type, or drag it to get a bar chart. Or use the chart icon next to one of the project's tables in Report Data: drag it onto the page (or click it) and the chart's setup opens with that table.",
+        "add": "Click Chart in the Element Library and choose a type, or drag it to get a bar chart. Or use the chart icon next to one of the project's tables in Project Fields: drag it onto the page (or click it) and the chart's setup opens with that table.",
         "work": [
-          "Double-click the chart (or Set up data) to choose the project, the data and what to show, with a live preview.",
+          "Double-click the chart (or Set up data) to choose the data and what to show, with a live preview.",
           "Until its data is set up, the chart shows sample numbers with a badge.",
           "Chart type changes the kind of chart and keeps its data.",
           "Chart sets its title, the description under it and the legend; Colors picks the colour set, and Colour of each value gives single values a colour of their own."
@@ -3743,7 +3743,7 @@
       },
       "presetBoxes": {
         "title": "Ready-made boxes",
-        "what": "Boxes with their parts already in place: KPI Box (one important number), Alert Box (a warning), Section Box (a titled area) and Photo Box (a photo with a caption).",
+        "what": "Boxes with their parts already in place: KPI Box (one important number), Alert Box (a warning), Section Box (a titled area), Photo Box (a photo with a caption), Summary Cards (three figures side by side) and Info Box (a note for the reader).",
         "add": "Click one under Element Presets → Boxes, or drag it.",
         "work": [
           "Click once to select the box; click again to select a part, such as the number or the label.",
@@ -3772,18 +3772,18 @@
         ]
       },
       "presetSignOff": {
-        "title": "Sign-off",
-        "what": "A signature above a line, with the name, job title and date.",
-        "add": "Click Sign-off under Element Presets, or drag it.",
+        "title": "Signatures",
+        "what": "A place to sign: Signature Block (one person) and Approval Signatures (Prepared by, Reviewed by and Approved by, side by side). Each has a line to sign on, with the name, position and date under it.",
+        "add": "Click one under Element Presets → Sign-off, or drag it.",
         "work": [
-          "Drop a picture of the signature onto its picture spot.",
-          "Double-click the texts to type the name and job title.",
-          "The date fills itself in with the day the report is printed. Click it to choose another date or look."
+          "Click the block, click a text, then double-click it to type the name or position.",
+          "The line is left empty so the printed report can be signed by hand.",
+          "Put it at the end of the last page, or in the Page Footer to have it on every page."
         ]
       },
       "presetTables": {
         "title": "Ready-made tables",
-        "what": "Typed tables already laid out for monthly reports: Key Statistics, Financial Summary, Progress Table, Comparison Table, Action Plan and Risk Register.",
+        "what": "Typed tables already laid out for reports: Key Statistics, Financial Summary, Progress Table, Comparison Table, Action Plan, Risk Register and Revision History.",
         "add": "Click one under Element Presets → Tables, or drag it.",
         "work": [
           "Double-click it to type over the sample words.",
@@ -3871,9 +3871,9 @@
         "title": "Location",
         "what": "A map of a place with a pin on it, and the place's address under or beside it.",
         "when": "For where a project is: its site, office or route start. Every field of the CDP project form's Location step can show.",
-        "add": "Click Location under Composite Elements, or drag it. Or drag Location from a project in Report Data: the map and address come with it.",
+        "add": "Click Location under Composite Elements, or drag it. Or drag Location from a project in Project Fields: the map and address come with it.",
         "work": [
-          "The place: type the country, state, city, postcode, full address, latitude and longitude, or copy them from one of the template's projects.",
+          "The place: type the country, state, city, postcode, full address, latitude and longitude, or tick Use the project's place.",
           "The map: click a spot, or drag the pin, to set the place; the mouse wheel (or + and −) zooms. Fill the address from the pin fills in the address of that spot.",
           "Layout: map above the address, map beside it, the map only or the address only.",
           "Choose which address lines show; the preview under them shows the text.",
@@ -3882,8 +3882,18 @@
         "good": [
           "The map is a picture of OpenStreetMap, the map the CDP app shows. It is drawn when the place changes, so it needs the internet then; the PDF prints the saved picture.",
           "Dropping a project's Location (or one field, such as City) on a Location changes its place and keeps its look.",
-          "Dropped from Report Data, its place follows the template's project; typing a place makes it your own.",
+          "Dropped from Project Fields, it uses the place of the project the report is made for (empty on the page); typing a place makes it your own.",
           "It is one element: other items can't be dropped into it, they go on top of it on the page."
+        ]
+      },
+      "presetText": {
+        "title": "Text presets",
+        "what": "Ready-made text blocks any report uses: Executive Summary, Key Points, Quote, Disclaimer and Section Divider.",
+        "add": "Click one under Element Presets → Headings & Text, or drag it.",
+        "work": [
+          "Click once to select the block; click again to select a part, such as its title.",
+          "Double-click a text to type your own words. Paragraphs grow with your words in the PDF.",
+          "Change the panel's colour in Style Settings, and the text's look under Text."
         ]
       }
     },
@@ -3903,7 +3913,7 @@
       },
       "picture": {
         "title": "Image Name",
-        "text": "The picture shown. Choose picture opens the project's photos (filter them by date and tags) or lets you use a file from your computer (PNG or JPG, up to 4 MB); its name is shown here."
+        "text": "The picture shown. Choose picture opens a project's photos (choose the project, then filter them by date and tags) or lets you use a file from your computer (PNG or JPG, up to 4 MB); its name is shown here."
       },
       "imageShape": {
         "title": "Shape",
@@ -3991,7 +4001,7 @@
       },
       "chartData": {
         "title": "Data",
-        "text": "Where the numbers come from. Set up data (or Edit data) opens a window to choose the project, the data, what to count or add up, the categories and the filters. Filters work as on a CDP dashboard: Add filter, choose the field, then its values. For a register that has a dashboard in ProjectNow CDP (QA/QC, Procurement, Risk, Issue, EOT, LAD, Compliance, Incident and the audits), the chart offers the same fields as the dashboard there, with the same names, and starts the same way."
+        "text": "Where the numbers come from. Set up data (or Edit data) opens a window to choose the data, what to count or add up, the categories and the filters. Filters work as on a CDP dashboard: Add filter, choose the field, then its values. For a register that has a dashboard in ProjectNow CDP (QA/QC, Procurement, Risk, Issue, EOT, LAD, Compliance, Incident and the audits), the chart offers the same fields as the dashboard there, with the same names, and starts the same way."
       },
       "chartTitle": {
         "title": "Chart",
@@ -4016,7 +4026,7 @@
       },
       "tableData": {
         "title": "Data",
-        "text": "The table's name, where its rows come from and its filters. Edit data opens the window to change the project, data, columns, filters, sort and totals."
+        "text": "The table's name, where its rows come from and its filters. Edit data opens the window to change the data, columns, filters, sort and totals. The PDF prints the rows of the project you pick in Preview PDF."
       },
       "tableLook": {
         "title": "Look",
@@ -4083,7 +4093,7 @@
       },
       "locationPlace": {
         "title": "The place",
-        "text": "The fields of the place, as in the CDP project form. The map needs the latitude and longitude; the address shows the other fields. Paste “3.1390, 101.6869” into either and both are filled. The project list shows which project the place came from, or My own place once you change a field or move the pin.",
+        "text": "The fields of the place, as in the CDP project form. The map needs the latitude and longitude; the address shows the other fields. Paste “3.1390, 101.6869” into either and both are filled. Tick Use the project's place to use the place of the project the report is made for.",
         "example": "Kuala Lumpur, 3.1390, 101.6869"
       },
       "locationMap": {
@@ -4111,8 +4121,8 @@
       },
       "projectValue": {
         "title": "Project detail",
-        "text": "Which detail of the project this text shows. It always shows the value of the template's project, so the same template prints the right name, status or date for any project. Pick another project at the top to see it change.",
-        "example": "Drag Status from Report Data: it shows “Active” for one project and “On Hold” for another."
+        "text": "Which detail of the project this text shows. The page shows its name, like «Status»; the PDF shows the value of the project you pick in Preview PDF, so the same template prints the right name, status or date for any project.",
+        "example": "Drag Status from Project Fields: it shows “Active” for one project and “On Hold” for another."
       },
       "projectDateLook": {
         "title": "How it looks",
@@ -4146,6 +4156,11 @@
       "watermarkPageMenu": {
         "title": "Watermark",
         "text": "Faint text or a faded logo printed behind every page of this template. It can't be clicked on the page: open the ⋯ menu above any page and choose Change watermark to come back to these settings."
+      },
+      "defaultTableStyles": {
+        "title": "My table styles",
+        "text": "The table looks you saved with Save as table style, for every template. Click a style to see it. With Edit you can rename it, change its colours or delete it, then Save. A table using a deleted style keeps its colours as its own changes.",
+        "example": "Save a \"Finance blue\" style once and use it in every monthly report."
       }
     }
   },
@@ -4163,7 +4178,7 @@
   },
   "defaultSettings": {
     "saveFailed": "Couldn't save your Default Settings\nThey are kept in this browser and saved again with your next change.",
-    "intro": "New templates start with these settings. To change one template only, open it and use Template Settings (click an empty part of the page).",
+    "intro": "New templates start with these settings, and your saved table styles are here. Click Edit to change them. To change one template only, open it and use Template Settings.",
     "reset": "Reset to the app's defaults",
     "resetDone": "Default Settings are back to the original settings.",
     "bandsHint": "The sections every new template starts with. Detail, where your content goes, is always there.",
@@ -4173,7 +4188,24 @@
     "page": {
       "eyebrow": "Account",
       "title": "Default Settings",
-      "subtitle": "The paper, margins, font, page sections and section heights every new template starts with. Saved with your account."
+      "subtitle": "The paper, margins, font, page sections and section heights every new template starts with, and your saved table styles. Saved with your account."
+    },
+    "editingNote": "You are changing your Default Settings. Nothing is kept until you click Save; Cancel puts everything back.",
+    "edit": "Edit",
+    "save": "Save",
+    "savedDone": "Default Settings saved",
+    "leaveTitle": "Leave without saving?",
+    "leaveMessage": "Your changes to the Default Settings aren't saved yet. If you leave now, they are lost.",
+    "leave": "Leave without saving",
+    "keepEditing": "Keep editing",
+    "tableStyles": {
+      "title": "My table styles",
+      "count": "No styles | 1 style | {count} styles",
+      "empty": "No saved table styles yet. In a template, change a table's look (Style Settings → Customize) and click Save as table style: it shows here and in every template.",
+      "viewHint": "Use it on any table in any template: select the table, then choose this style under My styles. Click Edit at the top to rename, recolour or delete it.",
+      "column": "Column {n}",
+      "sample": "Sample",
+      "deleteQuestion": "Delete \"{name}\"? Tables using it keep their colours."
     }
   },
   "myTemplates": {
@@ -4304,7 +4336,7 @@
     "loadFailed": "The photos couldn't be loaded",
     "retry": "Try again",
     "noProject": "No project chosen yet",
-    "noProjectHint": "Choose this template's project at the top, next to its name, to pick from its photos. Or use a picture from your computer.",
+    "noProjectHint": "Choose a project above to pick from its photos. Or use a picture from your computer.",
     "chooseHint": "Click a photo to choose it, or double-click to use it straight away.",
     "usePhoto": "Use this photo",
     "dropTitle": "Drop a picture here, or click to choose one",
@@ -4312,7 +4344,7 @@
     "tile": {
       "chooseKind": "Where is the picture from?",
       "photos": "Project photos",
-      "photosDesc": "One of the photos of this template's project, filtered by date and tags.",
+      "photosDesc": "One of a project's photos, filtered by date and tags.",
       "computer": "From my computer",
       "computerDesc": "A PNG or JPG file, up to 4 MB.",
       "dragHint": "Or drag the tile onto the page for an empty picture spot, then double-click it."
@@ -4372,13 +4404,10 @@
       "error": "Map not loaded",
       "errorHint": "The map couldn't be loaded. Check the internet connection, then try again."
     },
-    "canvasEmpty": "Type the latitude and longitude, or drag Location from Report Data",
+    "canvasEmpty": "Type the latitude and longitude, or drag Location from Project Fields",
     "cannotType": "This comes from the Location's place\nChange the map and address on the right.",
     "panel": {
       "placeTitle": "The place",
-      "copyFrom": "Copy from a project",
-      "chooseProject": "Choose a project…",
-      "ownPlace": "My own place (changed)",
       "mapTitle": "The map",
       "mapHint": "Click the map, or drag the pin, to set the place. Drag the map to look around; the mouse wheel (or + and −) zooms. The printed map uses this zoom, centred on the pin.",
       "mapLabel": "Map: click a spot to set the place, or drag the pin",
@@ -4398,8 +4427,8 @@
       "addressLook": "How the address looks",
       "textColour": "Text colour",
       "frameTitle": "Frame around it",
-      "followProject": "Use {project}'s place",
-      "followOn": "The map and address follow the template's project.",
+      "followProject": "Use the project's place",
+      "followOn": "The report uses the place of the project it is made for.",
       "followOff": "Tick it to show the project's place, and follow it."
     },
     "addressPlaceholder": "Address"
@@ -4620,27 +4649,25 @@
     }
   },
   "projectValue": {
-    "lockedHint": "{detail} from the template's project. It follows the project; change it on the right.",
-    "cannotType": "This text shows the project's value\nIt follows the template's project. To type your own words, choose “Type my own text instead” on the right.",
+    "lockedHint": "{detail} of the project, filled in when the report is made. Change it on the right.",
+    "cannotType": "This text shows a project detail\nThe PDF fills it in from the project you pick. To type your own words, choose “Type my own text instead” on the right.",
     "panel": {
       "title": "Project detail",
       "shows": "Shows the project's {detail}.",
-      "forProject": "For {project}",
-      "noProject": "This template has no project yet",
-      "noValue": "This project has no value for it, so nothing prints.",
-      "follows": "Pick another project at the top and it shows that project's value. The report prints the value of the project it is made for.",
+      "follows": "Every project has this detail. The report prints the value of the project you pick in Preview PDF.",
       "toText": "Type my own text instead",
       "toTextHint": "Keeps what it shows now as ordinary text that no longer follows the project.",
       "lookTitle": "How it looks",
       "beforeTitle": "Words before the date",
       "beforePlaceholder": "For example: Start date:",
-      "noWords": "No words"
+      "noWords": "No words",
+      "onPage": "On the page"
     }
   },
   "projectList": {
-    "noSetup": "Rows from the project's {list}\nThis table lists every item the template's project has. Change its look and headings in its properties.",
-    "rowsFrom": "{project} · {list} (from the project)",
-    "hint": "Every item of this list in the template's project. Pick another project at the top and it shows that one's."
+    "noSetup": "{list}: the whole list prints\nA project list shows every item of the project chosen when the report is made, so there is nothing to set up. To pick columns, filters or totals, use a table from Project Fields → Tables instead. Change its look in Style Settings.",
+    "rowsFrom": "{list} (from the project)",
+    "hint": "Every item of this list prints, for the project chosen when the report is made. Its columns are fixed: there is nothing to set up. Change its look in Style Settings."
   },
   "defaultSettingsJson": {
     "copied": "Copied",
@@ -4652,5 +4679,12 @@
       "badge": "Set in code",
       "hint": "What the app comes with (Original in Default Settings). Read only: changed only in the code."
     }
+  },
+  "projectPicker": {
+    "label": "Project",
+    "choose": "Choose a project…"
+  },
+  "workingCopy": {
+    "restored": "Your unsaved changes are back\nThey were kept in this browser and are being saved on the server now. Undo works as before."
   }
 }

@@ -1,28 +1,19 @@
 <template>
-  <!-- A Location in plain steps: the place (typed, or copied from a project),
-       the map, the layout, and which address lines show -->
+  <!-- A Location in plain steps: the place (typed, or the project's), the
+       map, the layout, and which address lines show -->
   <div class="location-properties">
     <!-- 1. The place -->
     <section class="card">
       <h5 class="step"><span class="step-no" aria-hidden="true">1</span>{{ t("location.panel.placeTitle") }}<SettingHelpButton id="locationPlace" /></h5>
       <SettingHelpText id="locationPlace" />
-      <!-- The template's project's place, following it (Report Data's "Map and address") -->
-      <label v-if="templateProject" class="follow-row">
+      <!-- The project's place (Report Data's "Map and address"): a sample
+           place here, a template has no project -->
+      <label class="follow-row">
         <input type="checkbox" :checked="!!setup.fromProject" @change="setFollow(($event.target as HTMLInputElement).checked)" />
         <span>
-          <strong>{{ t("location.panel.followProject", { project: templateProject.name }) }}</strong>
+          <strong>{{ t("location.panel.followProject") }}</strong>
           <span class="follow-hint">{{ t(setup.fromProject ? "location.panel.followOn" : "location.panel.followOff") }}</span>
         </span>
-      </label>
-      <label v-if="projectPlaces.length && !setup.fromProject" class="copy-row">
-        <span class="field-label is-first">{{ t("location.panel.copyFrom") }}</span>
-        <!-- Shows where the place came from: the project it matches, or the
-             user's own place once it was typed in or the pin moved -->
-        <select class="card-select" :value="placeSource" @change="copyFrom(($event.target as HTMLSelectElement))">
-          <option value="" :disabled="placeSource !== ''">{{ t("location.panel.chooseProject") }}</option>
-          <option v-for="p in projectPlaces" :key="p.id" :value="p.id">{{ p.name }}</option>
-          <option v-if="placeSource === OWN_PLACE" :value="OWN_PLACE" disabled>{{ t("location.panel.ownPlace") }}</option>
-        </select>
       </label>
       <div class="place-grid">
         <label v-for="field in SHORT_FIELDS" :key="field" class="place-field">
@@ -200,16 +191,15 @@
 import SettingHelpButton from "../../help/SettingHelpButton.vue";
 import SettingHelpText from "../../help/SettingHelpText.vue";
 import LocationMapPicker from "./LocationMapPicker.vue";
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useReportStore } from "@/stores/report";
-import { getProject } from "@/queries/projectQueries";
+import { projectFieldCatalog } from "@/utils/projectFieldCatalog";
 import { reverseGeocode } from "@/services/geocodeService";
 import { AlignCenter, AlignLeft, AlignRight, Bold, Loader2, MapPinned } from "@lucide/vue";
 import ColorSwatchPicker from "../../common/ColorSwatchPicker.vue";
 import type { FrameElement, TextFieldElement } from "../../../types";
 import { getImageShape, IMAGE_SHAPES, setImageShape, type ImageShapeId } from "../../../utils/elementUtils";
-import type { ReportProject } from "@/types/dataSource";
 import {
   ADDRESS_LINES,
   addressLines,
@@ -220,14 +210,11 @@ import {
   isLocationMap,
   LOCATION_LAYOUTS,
   normalizeLocationSetup,
-  parseCoordinate,
-  PLACE_FIELDS,
   placePoint,
   splitPastedPoint,
   toPlace,
   updateLocation,
   type LocationSetup,
-  type Place,
   type PlaceField,
 } from "../../../utils/location/locationElement";
 import { mapStates, refreshLocationMaps } from "../../../utils/location/locationMaps";
@@ -382,60 +369,10 @@ const zoomLevel = computed(() => {
 const mapState = computed(() => (props.box.uuid ? mapStates[props.box.uuid] : undefined));
 const retryMap = () => refreshLocationMaps(() => report.bands, () => report.updateJrxml(), true);
 
-// The report's projects that have a location (Report Data), to copy one
-const projectPlaces = ref<(ReportProject & { place: Place })[]>([]);
-watch(
-  () => (report.reportProperties.projects ?? []).map((p) => p.id).join("|"),
-  async () => {
-    const projects = report.reportProperties.projects ?? [];
-    const found = await Promise.all(
-      projects.map(async (p) => {
-        try {
-          const details = await getProject(p.id);
-          const place = toPlace(details.location);
-          return PLACE_FIELDS.some((f) => place[f]) ? { ...p, place } : null;
-        } catch {
-          return null;
-        }
-      }),
-    );
-    projectPlaces.value = found.filter((p) => p !== null);
-  },
-  { immediate: true },
-);
-
-// Where the place came from, worked out from the place itself (nothing links
-// it to the project): the project whose location it is exactly, "" when it
-// is empty, else the user's own (typed in, or the pin moved)
-const OWN_PLACE = "__own__";
-const samePoint = (a: string, b: string) => {
-  const x = parseCoordinate(a);
-  const y = parseCoordinate(b);
-  return x === null || y === null ? a.trim() === b.trim() : Math.abs(x - y) < 1e-7;
-};
-const samePlace = (a: Place, b: Place) =>
-  PLACE_FIELDS.every((f) => (f === "latitude" || f === "longitude" ? samePoint(a[f], b[f]) : a[f].trim() === b[f].trim()));
-const placeSource = computed(() => {
-  const current = toPlace(setup.value);
-  if (PLACE_FIELDS.every((f) => !current[f])) return "";
-  return projectPlaces.value.find((p) => samePlace(p.place, current))?.id ?? OWN_PLACE;
-});
-
-// The template's project (its place can be followed)
-const templateProject = computed(() => report.reportProperties.projects?.[0] ?? null);
-
-// Follow the template's project's place (its place now), or keep it as typed (one undo step)
+// Follow the project's place (the sample project's in the designer), or keep
+// it as typed (one undo step)
 function setFollow(on: boolean) {
-  const own = projectPlaces.value.find((p) => p.id === templateProject.value?.id);
-  update(on ? { ...(own?.place ?? {}), fromProject: true } : { fromProject: false });
-}
-
-function copyFrom(select: HTMLSelectElement) {
-  const project = projectPlaces.value.find((p) => p.id === select.value);
-  // The template's own project: followed from now on; another one: a copy
-  if (project) update({ ...project.place, fromProject: project.id === templateProject.value?.id });
-  // The list shows the place's source again (the copied project)
-  select.value = placeSource.value;
+  update(on ? { ...toPlace(projectFieldCatalog().location), fromProject: true } : { fromProject: false });
 }
 </script>
 
@@ -510,11 +447,6 @@ function copyFrom(select: HTMLSelectElement) {
   margin-top: 2px;
   font-size: 12px;
   color: var(--prop-text-secondary);
-}
-
-.copy-row {
-  display: block;
-  margin-bottom: 4px;
 }
 
 .place-grid {

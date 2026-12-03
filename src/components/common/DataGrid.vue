@@ -246,8 +246,11 @@ function sortTitle(col: TableColumnBinding, sorted: false | GridSortDirection): 
     : t("dataTable.grid.sortedOff", { now });
 }
 
+// A total not worked out here (the setup popup's sample rows: the PDF adds up
+// the chosen project's rows) names its function, as the canvas does
 function totalText(col: TableColumnBinding): string {
   const value = props.totals?.[col.key];
+  if (props.totals === undefined) return t(`dataTable.totals.${col.total}`);
   if (value === undefined || value === null) return props.totalsLoading ? "…" : "";
   return formatCellValue(value, col.total === "count" ? "number" : col.type, locale.value);
 }

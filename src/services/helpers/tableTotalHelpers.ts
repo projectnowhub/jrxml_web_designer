@@ -16,13 +16,13 @@ const TOTAL_AGGREGATIONS: Record<TotalFunction, AggregationType> = {
 export const totalColumns = (binding: TableDataBinding): TableColumnBinding[] =>
   binding.showTotals ? binding.columns.filter((col) => col.total) : [];
 
-// One request per total column: the table's filters and its project
-export function buildTableTotalRequests(binding: TableDataBinding, today = new Date()): AggregateRequest[] {
+// One request per total column: the table's filters and the project
+export function buildTableTotalRequests(binding: TableDataBinding, projectId: string, today = new Date()): AggregateRequest[] {
   const conditions = tableFilterConditions(resolveFilterDates(binding.filters.filter(isActiveFilter), today));
   return totalColumns(binding).map((col) => ({
     entityName: binding.sourceId,
     measure: col.total === "count" ? { aggregation: "COUNT" } : { aggregation: TOTAL_AGGREGATIONS[col.total!], property: col.key },
     ...(conditions.length ? { filter: { group: "AND" as const, conditions } } : {}),
-    globalFilter: { group: "AND" as const, conditions: [projectCondition(binding.sourceId, binding.projectId, "=")] },
+    globalFilter: { group: "AND" as const, conditions: [projectCondition(binding.sourceId, projectId, "=")] },
   }));
 }

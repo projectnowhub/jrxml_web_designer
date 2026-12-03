@@ -165,7 +165,8 @@ const GUIDE_TILES: Partial<Record<GuideId, string>> = {
   presetBoxes: "frameKpiCard",
   presetHeaderFooter: "partReportHeader",
   presetStatus: "partStatusDot",
-  presetSignOff: "partSignOff",
+  presetText: "partExecutiveSummary",
+  presetSignOff: "partSignatureBlock",
   presetTables: "tableKeyValue",
 };
 const guideIcon = (id: GuideId): Component => {

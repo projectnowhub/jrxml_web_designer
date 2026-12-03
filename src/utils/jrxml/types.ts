@@ -1,4 +1,3 @@
-import type { ReportProject } from "../../types/dataSource";
 import type { FontSettings, HeadingNumbering, SavedContentsStyle } from "../../types";
 
 export interface ReportProperties {
@@ -25,8 +24,6 @@ export interface ReportProperties {
   isIgnorePagination?: boolean;
   query?: { language: string; text: string };
   pageCount?: number;
-  // Projects whose data the report uses (written as `com.cdp.projects`)
-  projects?: ReportProject[];
   // Cover and contents pages (utils/specialPages.ts, `com.cdp.specialPages`)
   coverPage?: boolean;
   contentsPages?: number;

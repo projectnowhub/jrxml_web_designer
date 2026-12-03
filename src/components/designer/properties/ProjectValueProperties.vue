@@ -1,6 +1,7 @@
 <template>
-  <!-- A project detail linked to the template's project: which detail, what it
-       shows for the current project, and a way back to plain text -->
+  <!-- A project detail linked to the project's field: which detail, what
+       the page shows (its name in « »; the PDF prints the run's project's
+       value), and a way back to plain text -->
   <div class="project-value-properties">
     <section class="card">
       <h5 class="card-title">
@@ -9,9 +10,8 @@
       <SettingHelpText id="projectValue" />
       <p class="lead">{{ t("projectValue.panel.shows", { detail: link?.label ?? "" }) }}</p>
       <p class="preview">
-        <span class="preview-label">{{ projectName ? t("projectValue.panel.forProject", { project: projectName }) : t("projectValue.panel.noProject") }}</span>
-        <strong v-if="link && linkShownText(link)">{{ linkShownText(link) }}</strong>
-        <em v-else class="empty">{{ t("projectValue.panel.noValue") }}</em>
+        <span class="preview-label">{{ t("projectValue.panel.onPage") }}</span>
+        <strong v-if="link">{{ linkShownText(link) }}</strong>
       </p>
       <p class="hint">{{ t("projectValue.panel.follows") }}</p>
     </section>
@@ -96,7 +96,7 @@ import {
   type ProjectValueLink,
 } from "../../../utils/projectValue";
 import { DAY_FORMATS, formatIsoDay, todayIso } from "../../../utils/dateElement";
-import { cachedProjectDetails } from "@/queries/projectQueries";
+import { projectFieldCatalog } from "@/utils/projectFieldCatalog";
 
 const props = defineProps<{
   element: TextFieldElement;
@@ -106,14 +106,14 @@ const { t } = useI18n();
 const report = useReportStore();
 
 const link = computed(() => getProjectValueLink(props.element));
-const projectName = computed(() => report.reportProperties?.projects?.[0]?.name ?? "");
 
 // ── A start / finish date ──
 
-const projectDetails = computed(() => cachedProjectDetails(report.reportProperties?.projects?.[0]?.id));
+// The project's fields, no values (a template has no project)
+const projectDetails = computed(() => projectFieldCatalog());
 const currentFormat = computed(() => link.value?.format ?? PROJECT_DATE_FORMAT);
-// The looks are shown with the project's own date (today's when it has none)
-const sampleDay = computed(() => (link.value && projectDetails.value?.dates?.[link.value.key]) || todayIso());
+// The looks are shown with today's date (only to show the look)
+const sampleDay = computed(() => todayIso());
 // A quick pick: the detail's name ("Start Date:")
 const labelPick = computed(() => `${link.value?.label ?? ""}:`);
 
@@ -209,11 +209,6 @@ function makePlainText() {
 
 .preview-label {
   font-size: 12px;
-  color: var(--prop-text-secondary);
-}
-
-.empty {
-  font-style: normal;
   color: var(--prop-text-secondary);
 }
 

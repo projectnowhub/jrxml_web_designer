@@ -6,7 +6,7 @@
 import { TemplateContentProblem } from "@/enums/templateContentProblem";
 import { SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
 import { EMPTY_TEMPLATE_REGION, PROJECT_FIELD_PROPERTY } from "@/constants/reportCatalogConstants";
-import { planTemplateRegions } from "@/utils/table/templateRegions";
+import { planTemplateRegions, type TemplateRegionPlan } from "@/utils/table/templateRegions";
 import { parseBinding, TABLE_BINDING_PROPERTY } from "@/utils/table/dataBinding";
 import { Entity } from "@/enums/entityName";
 import type { TableDataBinding } from "@/types/dataSource";
@@ -70,10 +70,27 @@ function tableBindings(root: Element): TableDataBinding[] {
 // shows (planTemplateRegions: the same plan the JRXML's tables read their
 // bands from, so the band names match)
 export function toEditTemplateRegions(jrxml: string, entities: EntityMetadata[] = []): CreateTemplateRegion[] {
-  const root = new DOMParser().parseFromString(jrxml, "application/xml").documentElement;
-  if (!root) return [EMPTY_TEMPLATE_REGION];
+  return toEditTemplatePlan(jrxml, entities).regions;
+}
+
+// The same, with each region's band and the tables reading it (by
+// datasetName, with their names): the Report Bands tab shows it
+export function toEditTemplatePlan(
+  jrxml: string,
+  entities: EntityMetadata[] = [],
+): TemplateRegionPlan & { tableNames: Map<string, string> } {
+  const root = jrxml.trim() ? new DOMParser().parseFromString(jrxml, "application/xml").documentElement : null;
+  if (!root || root.localName !== JASPER_REPORT_ROOT) {
+    return {
+      regions: [EMPTY_TEMPLATE_REGION],
+      bandOf: new Map(),
+      regionBands: [{ band: planTemplateRegions([], []).regionBands[0]!.band, tables: [] }],
+      tableNames: new Map(),
+    };
+  }
   const bindings = tableBindings(root);
   const plan = planTemplateRegions(projectFieldNames(root), bindings, entities);
+  const tableNames = new Map(bindings.map((binding) => [binding.datasetName, binding.tableName || binding.datasetName]));
   if (SHOW_DEVELOPER_TOOLS) {
     for (const binding of bindings) {
       if (binding.columns.length && !plan.bandOf.has(binding.datasetName)) {
@@ -81,7 +98,7 @@ export function toEditTemplateRegions(jrxml: string, entities: EntityMetadata[] 
       }
     }
   }
-  return plan.regions;
+  return { ...plan, tableNames };
 }
 
 // Well-formed XML whose root is <jasperReport>

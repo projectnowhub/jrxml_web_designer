@@ -5,6 +5,7 @@
 // browser. A template's own settings are kept in its JRXML (see
 // jrxml/templateSettingsXml.ts).
 import type { FontSettings } from "@/types";
+import type { SavedTableStyle } from "@/types/dataSource";
 
 // The header's Snap & grid switches
 export interface SnapAndGridSetting {
@@ -41,6 +42,8 @@ export interface SettingsBody {
 export interface UserDefaultSettings extends SettingsBody {
   userId: string;
   userName: string;
+  // The user's saved table styles ("My styles"), for every template
+  tableStyles: SavedTableStyle[];
 }
 
 // What the app comes with, set only in code (shown, never saved)

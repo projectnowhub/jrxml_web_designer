@@ -107,8 +107,8 @@ export async function reportServerErrorText(error: unknown, fallback: string): P
 
 // Preview PDF's run of a template's Jmix report (POST /rest/reports/run/{id}):
 // only the parameters, every project parameter (the report's inputParameters,
-// read with the template) given the template's project. Null when the report
-// needs a project and the template has none
+// read with the template) given the project chosen in Preview PDF. Null when
+// the report needs a project and none is chosen
 export function toPreviewRunRequest(
   parameters: JmixReportParameterInfo[],
   projectId: string | undefined,

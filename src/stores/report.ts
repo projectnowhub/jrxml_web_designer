@@ -27,10 +27,13 @@ import { syncTotals } from "@/utils/customTable";
 import { keepTextsOneLineTall } from "@/utils/textHeightSync";
 import { syncWatermarks } from "@/utils/watermark/watermarkElement";
 import { syncProjectValues } from "@/utils/projectValue";
-import { cachedProjectDetails } from "@/queries/projectQueries";
+import { projectFieldCatalog } from "@/utils/projectFieldCatalog";
 import { loadReportDefaults } from "@/utils/reportDefaults";
 import { useEditorStore } from "./editor";
+import type { TemplateWorkingState } from "@/types/template";
 import { useSelectionStore } from "./selection";
+import { useUserSettingsStore } from "./userSettings";
+import { loadUserTableStyles, reconcileTableStyles, storeUserTableStyles } from "@/utils/userTableStyles";
 import { useFilesStore } from "./files";
 import {
   ALL_CONFIGURABLE_BANDS,
@@ -52,7 +55,6 @@ export interface ReportSnapshot {
   reportFields: ReportField[];
   reportParameters: ReportParameter[];
   subDatasets: TableDataset[];
-  tableStyles: SavedTableStyle[];
   reportVariables: any[];
   reportGroups: any[];
 }
@@ -66,7 +68,6 @@ export interface ReportData {
   reportFields?: ReportField[] | null;
   reportParameters?: ReportParameter[] | null;
   subDatasets?: TableDataset[] | null;
-  tableStyles?: SavedTableStyle[] | null;
   reportVariables?: any[] | null;
   reportGroups?: any[] | null;
   jrxmlContent?: string | null;
@@ -92,6 +93,32 @@ function newReportProperties(): ReportProperties {
 
 // The bands of a new report: the parts chosen in Default Settings, at the
 // user's default heights; Detail takes the rest of the default page
+// The order of the page sections, top to bottom (the Background, behind the
+// page, first, as the JRXML writes it). It never changes: turning a section
+// off and on again puts it back in its place.
+const SECTION_ORDER = [
+  "background",
+  "title",
+  "pageHeader",
+  "columnHeader",
+  "detail",
+  "columnFooter",
+  "pageFooter",
+  "lastPageFooter",
+  "summary",
+  "noData",
+];
+function sortBandsInPageOrder(list: Band[]): Band[] {
+  const rank = (type: string) => {
+    const at = SECTION_ORDER.indexOf(type);
+    return at === -1 ? SECTION_ORDER.length : at;
+  };
+  return list
+    .map((band, index) => ({ band, index }))
+    .sort((a, b) => rank(a.band.type) - rank(b.band.type) || a.index - b.index)
+    .map(({ band }) => band);
+}
+
 function newBands(): Band[] {
   const defaults = loadReportDefaults();
   const config = getEffectiveDefaultBandConfig();
@@ -102,11 +129,13 @@ function newBands(): Band[] {
   );
   const printable = defaults.pageHeight - defaults.topMargin - defaults.bottomMargin;
   const detail = Math.max(50, printable - others.reduce((sum, type) => sum + height(type), 0));
-  return defaults.bandTypes.map((type) => ({
-    type,
-    height: type === BAND_TYPE_CONSTANTS.DETAIL ? detail : height(type),
-    elements: [],
-  }));
+  return sortBandsInPageOrder(
+    defaults.bandTypes.map((type) => ({
+      type,
+      height: type === BAND_TYPE_CONSTANTS.DETAIL ? detail : height(type),
+      elements: [],
+    })),
+  );
 }
 
 export const useReportStore = defineStore("report", () => {
@@ -120,7 +149,22 @@ export const useReportStore = defineStore("report", () => {
   const reportParameters = ref<ReportParameter[]>([]);
   const subDatasets = ref<TableDataset[]>([]);
   // Table styles the user saved in this report (built-in ones are not listed)
-  const tableStyles = ref<SavedTableStyle[]>([]);
+  // The user's saved table styles ("My styles"): theirs, not the template's
+  // (utils/userTableStyles.ts), so they are not part of undo either
+  const tableStyles = ref<SavedTableStyle[]>(loadUserTableStyles());
+  // A change to the list (save, update, rename, delete): kept for the user
+  // and saved with their Default Settings
+  function setTableStyles(list: SavedTableStyle[]): void {
+    tableStyles.value = list;
+    storeUserTableStyles(list);
+    useUserSettingsStore().noteChange();
+  }
+  // The list read again (the user's settings arrived from the server); the
+  // open template's tables follow it as on opening
+  function refreshTableStyles(): void {
+    tableStyles.value = loadUserTableStyles();
+    if (reconcileTableStyles(bands.value, tableStyles.value)) updateJrxml();
+  }
   const reportVariables = ref<any[]>([]);
   const reportGroups = ref<any[]>([]);
 
@@ -155,7 +199,6 @@ export const useReportStore = defineStore("report", () => {
       reportFields: reportFields.value,
       reportParameters: reportParameters.value,
       subDatasets: subDatasets.value,
-      tableStyles: tableStyles.value,
       reportVariables: reportVariables.value,
       reportGroups: reportGroups.value,
     }),
@@ -166,7 +209,6 @@ export const useReportStore = defineStore("report", () => {
       reportFields.value = state.reportFields;
       reportParameters.value = state.reportParameters;
       subDatasets.value = state.subDatasets;
-      tableStyles.value = state.tableStyles;
       reportVariables.value = state.reportVariables;
       reportGroups.value = state.reportGroups;
     },
@@ -192,6 +234,21 @@ export const useReportStore = defineStore("report", () => {
     }
     history.saveStateToHistory();
     userSteps.value++;
+  }
+
+  // The model and its undo / redo steps, for the browser's working copy
+  function workingState(): TemplateWorkingState {
+    const { undo, redo } = history.stacks();
+    return { model: history.snapshot(), undo, redo };
+  }
+  // A working copy put back (the open template after a refresh): its model
+  // and its steps, so undo goes on where it was
+  function restoreWorkingState(state: TemplateWorkingState): void {
+    history.restore(state.model);
+    history.setStacks(state.undo, state.redo);
+    reconcileTableStyles(bands.value, tableStyles.value);
+    useSelectionStore().reset();
+    updateJrxml();
   }
 
   function undo(): boolean {
@@ -330,10 +387,11 @@ export const useReportStore = defineStore("report", () => {
       // Headings renumbered, contents lists that follow them rebuilt (part of
       // the change being written, so the same undo step)
       syncHeadings(bands.value, reportProperties.value);
-      // Linked details and places show the template's project's (as far as it is loaded)
-      const project = cachedProjectDetails(reportProperties.value.projects?.[0]?.id);
-      syncProjectValues(bands.value, project);
-      syncProjectPlaces(bands.value, project?.location, !!project);
+      // Linked details show their field names and following places stay
+      // empty (a template has no project: the PDF prints the run's project's)
+      const catalog = projectFieldCatalog();
+      syncProjectValues(bands.value, catalog);
+      syncProjectPlaces(bands.value, catalog.location, true);
       // Locations: their parts laid out, their address written from the setup
       syncLocations(bands.value, {
         fontFamily: reportProperties.value.defaultFont?.name,
@@ -411,7 +469,6 @@ export const useReportStore = defineStore("report", () => {
     }
     if (options.record !== false) saveStateToHistory();
     const config = getEffectiveDefaultBandConfig();
-    const order = (type: string) => ALL_CONFIGURABLE_BANDS.findIndex((b) => b.type === type);
     const next = bands.value.filter((b) => !toRemove.includes(b.type));
     for (const type of toAdd) {
       const known = ALL_CONFIGURABLE_BANDS.find((b) => b.type === type) as { defaultHeight?: number } | undefined;
@@ -419,10 +476,18 @@ export const useReportStore = defineStore("report", () => {
         config[type]?.defaultHeight ??
         known?.defaultHeight ??
         (BAND_HEIGHT_CONSTANTS[type as keyof typeof BAND_HEIGHT_CONSTANTS] || 50);
-      const at = next.findIndex((b) => order(b.type) > order(type));
-      next.splice(at === -1 ? next.length : at, 0, { type: type as BandType, height, elements: [] });
+      next.push({ type: type as BandType, height, elements: [] });
     }
-    bands.value = next;
+    // Page Header, Column Header, Detail, Column Footer, Page Footer: always
+    // in that order (a section turned on again goes back to its place)
+    bands.value = sortBandsInPageOrder(next);
+    // Band positions changed: what was selected by position is let go
+    const selection = useSelectionStore();
+    selection.selectedElement = null;
+    selection.selectedElements = [];
+    selection.selectedBandIndex = null;
+    selection.editingElement = null;
+    selection.lastClickedBandIndex = null;
     updateJrxml();
   }
 
@@ -439,15 +504,11 @@ export const useReportStore = defineStore("report", () => {
       // Every header / footer section has its limits: the template's own,
       // else the Default Settings'
       bandLimits: { ...getEffectiveDefaultBandLimits(), ...(props.bandLimits ?? {}) },
-      // Each report has its own projects; a new template starts with the one
-      // last chosen in this browser
-      // A template's project is only what its JRXML names; a new one has none
-      projects: props.projects ?? [],
       // A new template numbers its Headings "1."; an opened one keeps its own
       // (none = "SECTION 1.", what templates used before)
       headingNumbers: data.reportProperties ? props.headingNumbers : { ...NEW_REPORT_HEADING_NUMBERING },
     } as ReportProperties;
-    bands.value = Array.isArray(data.bands) && data.bands.length ? data.bands : newBands();
+    bands.value = sortBandsInPageOrder(Array.isArray(data.bands) && data.bands.length ? data.bands : newBands());
     ensureUniqueUuids(bands.value);
     ensureUniqueTableDatasets(bands.value);
     resetBoxPhotos(bands.value);
@@ -459,7 +520,10 @@ export const useReportStore = defineStore("report", () => {
     reportFields.value = data.reportFields ?? [];
     reportParameters.value = data.reportParameters ?? [];
     subDatasets.value = data.subDatasets ?? [];
-    tableStyles.value = data.tableStyles ?? [];
+    // The user's own styles (a template keeps none): a table on a style the
+    // user no longer has keeps its colours as changes of its own
+    tableStyles.value = loadUserTableStyles();
+    reconcileTableStyles(bands.value, tableStyles.value);
     reportVariables.value = data.reportVariables ?? [];
     reportGroups.value = data.reportGroups ?? [];
     jrxmlContent.value = data.jrxmlContent ?? "";
@@ -494,6 +558,8 @@ export const useReportStore = defineStore("report", () => {
     reportParameters,
     subDatasets,
     tableStyles,
+    setTableStyles,
+    refreshTableStyles,
     reportVariables,
     reportGroups,
     paperWidth,
@@ -503,6 +569,8 @@ export const useReportStore = defineStore("report", () => {
     special,
     totalPages,
     historyStack: history.historyStack,
+    workingState,
+    restoreWorkingState,
     redoStack: history.redoStack,
     saveStateToHistory,
     readOnly,

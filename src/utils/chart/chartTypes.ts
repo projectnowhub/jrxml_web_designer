@@ -274,13 +274,14 @@ export function normalizeChartBinding(value: unknown): ChartBinding {
   if (colors) binding.colors = colors;
   const note = typeof b.note === "string" ? b.note.replace(/\s+/g, " ").trim().slice(0, MAX_CHART_NOTE) : "";
   if (note) binding.note = note;
+  // No project is kept: a template has none (the report bands give the run's
+  // project, {{projectId}}, to the server; chartRequests reads it there)
   const projectId = text(b.projectId);
   const sourceId = text(b.sourceId);
-  if (!projectId || !sourceId) return binding;
+  if (!sourceId) return binding;
 
   Object.assign(binding, {
-    projectId,
-    projectName: text(b.projectName) ?? projectId,
+    ...(projectId === "{{projectId}}" ? { projectId } : {}),
     sourceId,
     sourceName: text(b.sourceName) ?? sourceId,
     ...(text(b.entityName) ? { entityName: text(b.entityName) } : {}),
@@ -301,8 +302,8 @@ export function normalizeChartBinding(value: unknown): ChartBinding {
   return binding;
 }
 
-// Linked to a project's data (otherwise it shows sample numbers and prints nothing)
-export const isChartBound = (binding: ChartBinding): boolean => !!(binding.projectId && binding.sourceId);
+// Linked to a table's data (otherwise it shows sample numbers and prints nothing)
+export const isChartBound = (binding: ChartBinding): boolean => !!binding.sourceId;
 
 // Linked, with everything its type needs to draw real numbers
 export function isChartComplete(binding: ChartBinding): boolean {

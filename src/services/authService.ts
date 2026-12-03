@@ -12,7 +12,7 @@ import type { ApiErrorBody, ApiResponse } from "@/types/api";
 import type { AccessTokenClaims, AuthUser, LoginErrorQuery, LoginOptions, TokenResponse } from "@/types/auth";
 import { isDesktopApp } from "@/utils/desktopApp";
 import { queryClient } from "../queries/queryClient";
-import { USER_SETTINGS_STORAGE_KEYS } from "@/constants/constants";
+import { USER_SETTINGS_STORAGE_KEYS, WORKING_COPY_STORAGE_KEY } from "@/constants/constants";
 
 export const login = async (options: LoginOptions = {}): Promise<void> => {
   const clientId = getClientId(AUTH_CONFIG.clientId);
@@ -134,6 +134,8 @@ export const logout = async (redirectTo = "/login"): Promise<void> => {
   queryClient.clear();
   // The user's Default Settings are on the server: the next person gets theirs
   USER_SETTINGS_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+  // The open template's working copy is this user's
+  localStorage.removeItem(WORKING_COPY_STORAGE_KEY);
 
   const isTauri = isDesktopApp();
 

@@ -38,7 +38,7 @@ export const SHORTCUT_GROUPS: { id: ShortcutGroupId; rows: ShortcutRow[] }[] = [
     id: "history",
     rows: [
       { id: "undo", combos: [["Mod", "Z"]] },
-      { id: "redo", combos: [["Mod", "Y"]] },
+      { id: "redo", combos: [["Mod", "Y"], ["Mod", "Shift", "Z"]] },
     ],
   },
   {

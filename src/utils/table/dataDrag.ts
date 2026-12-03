@@ -1,4 +1,4 @@
-// Dragging from the "Report Data" list: a project's table source or one of its
+// Dragging from the "Report Data" list: a table source or one of its
 // columns (onto a table), one of its details (name, logo… onto the page), or
 // one of its lists (team, companies… onto the page as a typed table).
 // The type is also put in the drag's MIME types, which (unlike its data) can
@@ -9,20 +9,16 @@ import type { DataColumn, ProjectField, ProjectTable } from "@/types/dataSource"
 export const DATA_SOURCE_MIME = "application/x-cdp-data-source";
 export const PROJECT_FIELD_MIME = "application/x-cdp-project-field";
 
-interface ProjectRef {
-  projectId: string;
-  projectName: string;
-}
-
+// No project: a template has none (the sample project's values are shown)
 export type DataSourceDragPayload =
   // `asChart`: dragged by its chart icon, so it becomes a chart, not a table
-  | (ProjectRef & { kind: "source"; sourceId: string; sourceName: string; asChart?: boolean })
-  | (ProjectRef & { kind: "column"; sourceId: string; sourceName: string; column: DataColumn })
-  // A detail and its value (copied into the element on drop)
-  | (ProjectRef & { kind: "projectField"; field: ProjectField; value: string | null })
-  // A list of the project's (team, companies, contracts, the manager's card):
-  // a new typed table holding its rows
-  | (ProjectRef & { kind: "projectTable"; table: ProjectTable });
+  | { kind: "source"; sourceId: string; sourceName: string; asChart?: boolean }
+  | { kind: "column"; sourceId: string; sourceName: string; column: DataColumn }
+  // A detail and its sample value (a linked text shows it; a barcode copies it)
+  | { kind: "projectField"; field: ProjectField; value: string | null }
+  // A list of the project's (team, companies, contracts, the manager): a
+  // list table, filled with the run's project's rows
+  | { kind: "projectTable"; table: ProjectTable };
 
 // Project details and lists: copied onto the page, never onto a table or chart
 const isProjectDrag = (payload: DataSourceDragPayload) =>

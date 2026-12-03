@@ -7,7 +7,9 @@ import type { DesignElement, FrameElement } from "@/types";
 import { createElement } from "@/components/elements/ElementRegistry";
 import {
   BOX_PART_PROPERTY,
+  FRAME_COLORS,
   frame,
+  pen,
   photo,
   releaseBoxPart,
   text,
@@ -34,6 +36,31 @@ export const STATUS_COLORS = [
   { id: "high", color: "#FF0000" },
 ] as const;
 
+// The common report pieces carry their preset's type (the guides find them by it)
+export const PRESET_TYPE_PROPERTY = "com.cdp.preset";
+export const COMMON_PART_TYPES = [
+  "partSignatureBlock",
+  "partApprovalBlock",
+  "partExecutiveSummary",
+  "partKeyPoints",
+  "partQuote",
+  "partDisclaimer",
+  "partSectionDivider",
+  "partSummaryCards",
+  "partInfoBox",
+] as const;
+export const SIGNATURE_PART_TYPES: readonly string[] = ["partSignatureBlock", "partApprovalBlock"];
+export const TEXT_PART_TYPES: readonly string[] = [
+  "partExecutiveSummary",
+  "partKeyPoints",
+  "partQuote",
+  "partDisclaimer",
+  "partSectionDivider",
+];
+// The preset a box was made from (one of COMMON_PART_TYPES), if marked
+export const presetTypeOf = (element: { properties?: { name?: string; value?: string }[] }): string | undefined =>
+  element.properties?.find((p) => p?.name === PRESET_TYPE_PROPERTY)?.value;
+
 export const REPORT_PART_TYPES = [
   "partReportHeader",
   "partPageFooter",
@@ -43,6 +70,9 @@ export const REPORT_PART_TYPES = [
   "partRiskLegend",
   "partStatusDot",
   "partSignOff",
+  // Common report pieces, made of text, lines and boxes only (no picture, no
+  // project detail): sign-offs, text blocks and boxes any report uses
+  ...COMMON_PART_TYPES,
   // Tables of the report, as typed tables (utils/tablePresets.ts)
   ...TABLE_PRESET_TYPES,
   "partContentsList",
@@ -64,13 +94,26 @@ export function reportPartBand(type: ReportPartType): "pageHeader" | "pageFooter
 // Parts spanning the printable width start at the left margin
 export function isFullWidthPart(type: ReportPartType): boolean {
   return (
-    ["partReportHeader", "partPageFooter", "partSectionHeading"].includes(type) ||
+    [
+      "partReportHeader",
+      "partPageFooter",
+      "partSectionHeading",
+      "partApprovalBlock",
+      "partExecutiveSummary",
+      "partKeyPoints",
+      "partDisclaimer",
+      "partSectionDivider",
+      "partSummaryCards",
+      "partInfoBox",
+    ].includes(type) ||
     isTablePresetType(type)
   );
 }
 
 const placeholder = (ctx: FrameTemplateContext, key: string) =>
   ctx.t(`reportParts.placeholder.${key}`);
+
+
 
 // A filled shape without an outline, as a part of its box
 export function shape(
@@ -239,6 +282,166 @@ function signOff(ctx: FrameTemplateContext): FrameElement {
   ]);
 }
 
+// ---------------------------------------------------------------------------
+// Common report pieces: text, lines and boxes only (no picture, no project
+// detail). Texts are at least 1.45 x their size tall (one line of the PDF's font)
+
+const PLAIN = { box: undefined, mode: "Transparent" as const, backcolor: "#FFFFFF" };
+const SIGN_INK = "#1F2937";
+const SIGN_MUTED = "#6B7280";
+const SOFT_FILL = "#F4F6FA";
+
+// An upright line, as a part of its box
+function upright(x: number, y: number, height: number, lineWidth: number, color: string): DesignElement {
+  return createElement("line", {
+    uuid: crypto.randomUUID(),
+    x,
+    y,
+    width: 1,
+    height,
+    lineDirection: "TopDown",
+    lineWidth,
+    lineColor: color,
+    properties: [{ name: BOX_PART_PROPERTY, value: "true" }],
+  } as Partial<DesignElement>);
+}
+
+// One person signs: a space to sign in over a line, then their name, position
+// and the date, written by hand or typed over
+function signatureBlock(ctx: FrameTemplateContext): FrameElement {
+  const w = 240;
+  const line = (y: number, key: string, style: { isBold?: boolean; fontSize?: number; forecolor?: string } = {}) =>
+    text({ x: 0, y, width: w, height: 14, fontSize: style.fontSize ?? 9, isBold: style.isBold,
+      forecolor: style.forecolor ?? SIGN_INK, text: placeholder(ctx, key) });
+  return frame(w, 92, PLAIN, [
+    text({ x: 0, y: 0, width: w, height: 12, fontSize: 8, forecolor: SIGN_MUTED, text: placeholder(ctx, "signatureLabel") }),
+    rule(0, 44, w, 1, SIGN_INK),
+    line(48, "signOffName", { isBold: true }),
+    line(62, "signatureRole"),
+    line(76, "signatureDate", { forecolor: SIGN_MUTED }),
+  ]);
+}
+
+// Three people sign side by side: prepared, reviewed and approved by, each
+// with a space to sign over a line, then name, position and date
+function approvalBlock(ctx: FrameTemplateContext): FrameElement {
+  const w = Math.round(ctx.availableWidth);
+  const gap = 16;
+  const col = Math.floor((w - gap * 2) / 3);
+  const parts: DesignElement[] = [];
+  ["preparedBy", "reviewedBy", "approvedBy"].forEach((title, i) => {
+    const x = i * (col + gap);
+    const field = (y: number, key: string) =>
+      text({ x, y, width: col, height: 14, fontSize: 8, forecolor: SIGN_MUTED, text: placeholder(ctx, key) });
+    parts.push(
+      text({ x, y: 0, width: col, height: 14, fontSize: 9, isBold: true, forecolor: SIGN_INK, text: placeholder(ctx, title) }),
+      rule(x, 46, col, 1, SIGN_INK),
+      field(50, "nameLabel"),
+      field(64, "positionLabel"),
+      field(78, "dateLabel"),
+    );
+  });
+  return frame(w, 94, PLAIN, parts);
+}
+
+// A soft panel with an accent bar: a title and a paragraph that grows with its words
+function executiveSummary(ctx: FrameTemplateContext): FrameElement {
+  const w = Math.round(ctx.availableWidth);
+  return frame(w, 82, tint(SOFT_FILL), [
+    shape("rectangle", 0, 0, 4, 82, FRAME_COLORS.navy),
+    text({ x: 16, y: 10, width: w - 32, height: 17, fontSize: 11, isBold: true, forecolor: FRAME_COLORS.navy,
+      text: placeholder(ctx, "summaryTitle") }),
+    text({ x: 16, y: 32, width: w - 32, height: 40, fontSize: 9, stretch: true, forecolor: SIGN_INK,
+      text: placeholder(ctx, "summaryBody") }),
+  ]);
+}
+
+// An outlined box: a title and three bullet points
+function keyPoints(ctx: FrameTemplateContext): FrameElement {
+  const w = Math.round(ctx.availableWidth);
+  const point = (y: number, key: string) =>
+    text({ x: 14, y, width: w - 28, height: 14, fontSize: 9, stretch: true, forecolor: SIGN_INK,
+      text: `•  ${placeholder(ctx, key)}` });
+  return frame(w, 84, { box: { pen: pen(0.75, FRAME_COLORS.borderLight) }, mode: "Transparent", backcolor: "#FFFFFF" }, [
+    text({ x: 14, y: 9, width: w - 28, height: 15, fontSize: 10, isBold: true, forecolor: FRAME_COLORS.navy,
+      text: placeholder(ctx, "keyPointsTitle") }),
+    point(30, "pointOne"),
+    point(46, "pointTwo"),
+    point(62, "pointThree"),
+  ]);
+}
+
+// A statement set apart: an accent bar, the words in italics, who said it
+function quote(ctx: FrameTemplateContext): FrameElement {
+  const w = Math.round(ctx.availableWidth * 0.85);
+  return frame(w, 60, PLAIN, [
+    shape("rectangle", 0, 0, 4, 60, FRAME_COLORS.accent),
+    text({ x: 16, y: 4, width: w - 24, height: 34, fontSize: 11, isItalic: true, stretch: true, forecolor: SIGN_INK,
+      text: placeholder(ctx, "quoteText") }),
+    text({ x: 16, y: 42, width: w - 24, height: 12, fontSize: 8, forecolor: SIGN_MUTED,
+      text: placeholder(ctx, "quoteBy") }),
+  ]);
+}
+
+// The small print at the end of a report: a thin line and a grey italic paragraph
+function disclaimer(ctx: FrameTemplateContext): FrameElement {
+  const w = Math.round(ctx.availableWidth);
+  return frame(w, 38, PLAIN, [
+    rule(0, 1, w, 0.5, FRAME_COLORS.borderMuted),
+    text({ x: 0, y: 6, width: w, height: 30, fontSize: 7, isItalic: true, stretch: true, forecolor: SIGN_MUTED,
+      text: placeholder(ctx, "disclaimerText") }),
+  ]);
+}
+
+// A title between two lines, to separate the parts of a page
+function sectionDivider(ctx: FrameTemplateContext): FrameElement {
+  const w = Math.round(ctx.availableWidth);
+  const h = 18;
+  const titleW = 170;
+  const side = Math.floor((w - titleW) / 2) - 8;
+  return frame(w, h, PLAIN, [
+    rule(0, h / 2, side, 0.75, FRAME_COLORS.borderMuted),
+    text({ x: Math.round((w - titleW) / 2), y: 2, width: titleW, height: 14, fontSize: 9, isBold: true,
+      textAlignment: "Center", verticalAlignment: "Middle", forecolor: FRAME_COLORS.navy,
+      text: placeholder(ctx, "dividerTitle") }),
+    rule(w - side, h / 2, side, 0.75, FRAME_COLORS.borderMuted),
+  ]);
+}
+
+// Three figures side by side on one tinted panel, split by thin lines
+function summaryCards(ctx: FrameTemplateContext): FrameElement {
+  const w = Math.round(ctx.availableWidth);
+  const h = 64;
+  const col = w / 3;
+  const parts: DesignElement[] = [];
+  [1, 2, 3].forEach((n, i) => {
+    const x = Math.round(i * col) + 12;
+    const width = Math.round(col) - 24;
+    parts.push(
+      text({ x, y: 9, width, height: 11, fontSize: 7, isBold: true, forecolor: FRAME_COLORS.textMuted,
+        text: placeholder(ctx, `card${n}Label`) }),
+      text({ x, y: 21, width, height: 24, fontSize: 16, isBold: true, forecolor: FRAME_COLORS.accent,
+        text: placeholder(ctx, `card${n}Value`) }),
+      text({ x, y: 46, width, height: 11, fontSize: 7, isItalic: true, forecolor: FRAME_COLORS.textMuted,
+        text: placeholder(ctx, "cardCaption") }),
+    );
+    if (i > 0) parts.push(upright(Math.round(i * col), 10, h - 20, 0.75, FRAME_COLORS.borderLight));
+  });
+  return frame(w, h, tint(FRAME_COLORS.tintInfo), parts);
+}
+
+// A light blue panel with an accent bar: a short title and a line of information
+function infoBox(ctx: FrameTemplateContext): FrameElement {
+  const w = Math.round(ctx.availableWidth);
+  return frame(w, 54, tint(FRAME_COLORS.tintInfo), [
+    shape("rectangle", 0, 0, 4, 54, FRAME_COLORS.accent),
+    text({ x: 14, y: 8, width: w - 28, height: 14, fontSize: 9, isBold: true, forecolor: FRAME_COLORS.accent,
+      text: placeholder(ctx, "infoTitle") }),
+    text({ x: 14, y: 25, width: w - 28, height: 20, fontSize: 9, stretch: true, forecolor: SIGN_INK,
+      text: placeholder(ctx, "infoBody") }),
+  ]);
+}
+
 const BUILDERS: Record<ReportPartType, (ctx: FrameTemplateContext) => DesignElement> = {
   partReportHeader: reportHeader,
   partPageFooter: pageFooter,
@@ -248,6 +451,15 @@ const BUILDERS: Record<ReportPartType, (ctx: FrameTemplateContext) => DesignElem
   partRiskLegend: riskLegend,
   partStatusDot: statusDot,
   partSignOff: signOff,
+  partSignatureBlock: signatureBlock,
+  partApprovalBlock: approvalBlock,
+  partExecutiveSummary: executiveSummary,
+  partKeyPoints: keyPoints,
+  partQuote: quote,
+  partDisclaimer: disclaimer,
+  partSectionDivider: sectionDivider,
+  partSummaryCards: summaryCards,
+  partInfoBox: infoBox,
   ...(Object.fromEntries(
     TABLE_PRESET_TYPES.map((type) => [type, (ctx: FrameTemplateContext) => buildTablePreset(type, ctx)]),
   ) as Record<TablePresetType, (ctx: FrameTemplateContext) => DesignElement>),
@@ -263,5 +475,9 @@ const BUILDERS: Record<ReportPartType, (ctx: FrameTemplateContext) => DesignElem
 };
 
 export function buildReportPart(type: ReportPartType, ctx: FrameTemplateContext): DesignElement {
-  return BUILDERS[type](ctx);
+  const element = BUILDERS[type](ctx);
+  if ((COMMON_PART_TYPES as readonly string[]).includes(type)) {
+    element.properties = [...(element.properties ?? []), { name: PRESET_TYPE_PROPERTY, value: type }];
+  }
+  return element;
 }

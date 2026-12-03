@@ -9,20 +9,9 @@
     <div class="tcm">
       <!-- Settings -->
       <div class="tcm-settings">
-        <!-- Project, then one of its sources -->
+        <!-- The table (every project has the same ones; the PDF prints the
+             rows of the project chosen in Preview PDF) -->
         <section class="tcm-section">
-          <h4><FolderKanban :size="14" aria-hidden="true" />{{ t("dataTable.config.project") }}</h4>
-          <p v-if="!projectOptions.length" class="tcm-note">{{ t("dataTable.config.noProjects") }}</p>
-          <div v-else class="tcm-select-wrap">
-            <select class="tcm-select" :value="projectId" @change="changeProject(($event.target as HTMLSelectElement).value)">
-              <option value="" disabled>{{ t("dataTable.config.chooseProject") }}</option>
-              <option v-for="p in projectOptions" :key="p.id" :value="p.id">{{ p.name }}</option>
-            </select>
-            <ChevronDown class="tcm-chevron" :size="14" aria-hidden="true" />
-          </div>
-        </section>
-
-        <section v-if="projectId" class="tcm-section">
           <h4><Database :size="14" aria-hidden="true" />{{ t("dataTable.config.source") }}</h4>
           <SkeletonBlock v-if="sourcesLoading" height="34px" radius="8px" />
           <div v-else class="tcm-select-wrap">
@@ -156,7 +145,8 @@
         </template>
       </div>
 
-      <!-- The table's rows: sorted by a click on a heading, a page at a time -->
+      <!-- The table's rows (every project's: a template has no project):
+           sorted by a click on a heading, a page at a time -->
       <div class="tcm-preview">
         <div class="tcm-preview-head">
           <h4>{{ t("dataTable.config.tableRows") }}</h4>
@@ -183,15 +173,13 @@
             :look="look"
             :highlights="highlights"
             :show-totals="showTotals"
-            :totals="previewTotals"
-            :totals-loading="totalsLoading"
             :loading="previewLoading"
             :failed="previewFailed"
             sortable
             :sort="sort"
             :page-index="pageIndex"
             :page-size="pageSize"
-            :row-count="printedRowCount"
+            :row-count="previewTotal"
             :page-sizes="TABLE_PAGE_SIZES"
             @update:sort="sort = $event"
             @update:page-index="pageIndex = $event"
@@ -223,7 +211,6 @@ import {
   ChevronDown,
   Columns3,
   Database,
-  FolderKanban,
   GripVertical,
   Highlighter,
   DatabaseZap,
@@ -254,7 +241,6 @@ import {
   toDataQuery,
 } from "@/utils/table/dataBinding";
 import { TABLE_PAGE_SIZES, TABLE_ROWS_LIMIT } from "@/constants/reportDataConstants";
-import { useTableTotals } from "@/composables/useTableRows";
 import { createBinding, evenColumnWidths, toColumnBinding, totalsFor } from "@/utils/table/dataTable";
 import { resolveLook } from "@/utils/table/tableThemes";
 import type { TableElement } from "@/types";
@@ -264,7 +250,6 @@ import type {
   DataRow,
   DataSourceSchema,
   DataSourceSummary,
-  ReportProject,
   TableColumnBinding,
   TableDataBinding,
   TableFilter,
@@ -279,10 +264,7 @@ const props = defineProps<{
   // The table being set up; null when the table is created on Apply
   table: TableElement | null;
   tableWidth: number;
-  // The report's projects (the Report Data list)
-  projects: ReportProject[];
-  // Project, source (and column) dragged onto the table, if it was opened by a drop
-  initialProjectId?: string;
+  // Source (and column) dragged onto the table, if it was opened by a drop
   initialSourceId?: string;
   initialColumnKey?: string;
   existingTableNames: string[];
@@ -304,25 +286,12 @@ const TYPE_ICONS: Record<DataColumnType, Component> = {
 };
 
 const sources = ref<DataSourceSummary[]>([]);
-const projectId = ref("");
 const sourceId = ref("");
 
-// The report's projects, plus the table's own if it was removed from the list
-const projectOptions = computed<ReportProject[]>(() => {
-  const list = [...props.projects];
-  const own = props.table?.binding;
-  if (own?.projectId && !list.some((p) => p.id === own.projectId)) {
-    list.push({ id: own.projectId, name: own.projectName });
-  }
-  return list;
-});
-const projectName = computed(
-  () => projectOptions.value.find((p) => p.id === projectId.value)?.name ?? projectId.value,
-);
 const schema = ref<DataSourceSchema | null>(null);
 const loadError = ref(false);
-// Waiting for the project's tables, or for the chosen table's columns
-const sourcesLoading = computed(() => !!projectId.value && !sources.value.length && !loadError.value);
+// Waiting for the tables, or for the chosen table's columns
+const sourcesLoading = computed(() => !sources.value.length && !loadError.value);
 const schemaLoading = computed(() => !!sourceId.value && !schema.value && !loadError.value);
 
 // The draft setup; nothing changes on the table until Apply
@@ -344,7 +313,7 @@ const replacedSource = computed(() => {
   const current = props.table?.binding;
   return current &&
     sourceId.value &&
-    (sourceId.value !== current.sourceId || projectId.value !== current.projectId)
+    sourceId.value !== current.sourceId
     ? current.sourceName
     : "";
 });
@@ -364,11 +333,11 @@ function loadDraft(binding: TableDataBinding) {
 // Filter choices of the source (values with counts, ranges)
 const facets = ref<SourceFacets | null>(null);
 
-async function loadFacets(project: string, id: string) {
+async function loadFacets(id: string) {
   facets.value = null;
-  const stillCurrent = () => projectId.value === project && sourceId.value === id;
+  const stillCurrent = () => sourceId.value === id;
   try {
-    const loaded = await fetchFacets(project, id);
+    const loaded = await fetchFacets(id);
     if (stillCurrent()) facets.value = loaded;
   } catch {
     if (stillCurrent()) facets.value = {};
@@ -380,17 +349,15 @@ const look = computed(() => resolveLook(props.table?.binding));
 
 async function useSchema(id: string, freshColumns: boolean) {
   loadError.value = false;
-  const project = projectId.value;
-  const stillCurrent = () => projectId.value === project && sourceId.value === id;
+  const stillCurrent = () => sourceId.value === id;
   try {
-    const loaded = await fetchSchema(project, id);
+    const loaded = await fetchSchema(id);
     if (!stillCurrent()) return;
     schema.value = loaded;
-    loadFacets(project, id);
+    loadFacets(id);
     if (freshColumns) {
       // A new source: start with as many of its columns as fit; keep the look
       const start = createBinding({
-        project: { id: project, name: projectName.value },
         schema: loaded,
         tableName: draftName.value,
         datasetName: datasetName.value,
@@ -414,13 +381,9 @@ async function useSchema(id: string, freshColumns: boolean) {
   }
 }
 
-function loadSources(project: string) {
-  sources.value = [];
-  if (!project) return;
-  fetchSources(project)
-    .then((list) => {
-      if (projectId.value === project) sources.value = list;
-    })
+function loadSources() {
+  fetchSources()
+    .then((list) => (sources.value = list))
     .catch(() => (loadError.value = true));
 }
 
@@ -442,31 +405,15 @@ watch(
       showTotals.value = false;
       highlights.value = [];
     }
-    // A dropped source, the table's own, or the only project there is
-    const project =
-      props.initialProjectId ??
-      (current?.projectId || undefined) ??
-      (projectOptions.value.length === 1 ? projectOptions.value[0]!.id : "");
-    const id = props.initialSourceId ?? (project === current?.projectId ? current?.sourceId : "") ?? "";
-    projectId.value = project;
+    // A dropped source, else the table's own
+    const id = props.initialSourceId ?? current?.sourceId ?? "";
     sourceId.value = id;
     loadError.value = false;
-    loadSources(project);
-    if (project && id) {
-      await useSchema(id, id !== current?.sourceId || project !== current?.projectId);
-    }
+    loadSources();
+    if (id) await useSchema(id, id !== current?.sourceId);
   },
   { immediate: true },
 );
-
-// Another project: choose one of its sources again
-function changeProject(id: string) {
-  projectId.value = id;
-  sourceId.value = "";
-  schema.value = null;
-  loadError.value = false;
-  loadSources(id);
-}
 
 function changeSource(id: string) {
   sourceId.value = id;
@@ -578,12 +525,10 @@ const current = computed(() => props.table?.binding);
 
 // The setup as it would be applied
 const draftBinding = computed<TableDataBinding | null>(() => {
-  if (!schema.value || !sourceId.value || !projectId.value) return null;
+  if (!schema.value || !sourceId.value) return null;
   return {
     tableName: draftName.value,
     datasetName: datasetName.value,
-    projectId: projectId.value,
-    projectName: projectName.value,
     sourceId: sourceId.value,
     sourceName: cdpTableName(schema.value.entityName ?? sourceId.value, schema.value.name),
     columns: evenColumnWidths(
@@ -617,7 +562,7 @@ function setPageSize(size: number) {
 
 // Other rows (filters, sort, columns, source) start again at the first page
 watch(
-  () => (draftBinding.value ? JSON.stringify([projectId.value, sourceId.value, toDataQuery(draftBinding.value)]) : ""),
+  () => (draftBinding.value ? JSON.stringify([sourceId.value, toDataQuery(draftBinding.value)]) : ""),
   () => (pageIndex.value = 0),
 );
 
@@ -628,56 +573,46 @@ const pageQuery = (binding: TableDataBinding): DataQuery => ({
   limit: pageSize.value,
 });
 
-// The grid's rows and totals: asked for shortly after typing stops, whenever
-// the request changes (the last rows stay while the next ones load)
-type PreviewRequest = [projectId: string, sourceId: string, query: DataQuery];
-const previewRequest = shallowRef<PreviewRequest | null>(null);
-const previewBinding = shallowRef<TableDataBinding | null>(null);
+// The grid's rows: every project's (no project is sent: a template has
+// none), asked for shortly after typing stops, whenever the request changes
+// (the last rows stay while the next ones load)
+const previewRequest = shallowRef<[sourceId: string, query: DataQuery] | null>(null);
 const previewWaiting = ref(false);
 let previewTimer: ReturnType<typeof setTimeout> | undefined;
 
 watch(
   () =>
     draftBinding.value && props.visible
-      ? JSON.stringify([[projectId.value, sourceId.value, pageQuery(draftBinding.value)], draftBinding.value])
+      ? JSON.stringify([sourceId.value, pageQuery(draftBinding.value)])
       : "",
   (key) => {
     clearTimeout(previewTimer);
     if (!key) {
       previewRequest.value = null;
-      previewBinding.value = null;
       previewWaiting.value = false;
       return;
     }
     previewWaiting.value = true;
     previewTimer = setTimeout(() => {
-      const [request, binding] = JSON.parse(key) as [PreviewRequest, TableDataBinding];
-      previewRequest.value = request;
-      previewBinding.value = binding;
+      previewRequest.value = JSON.parse(key) as [string, DataQuery];
       previewWaiting.value = false;
     }, 250);
   },
   { immediate: true },
 );
 
-// The totals row: the backend's totals over every matching row, like the PDF's
-const { totals: previewTotals, loading: totalsLoading } = useTableTotals(previewBinding);
-
 const previewQuery = useQuery(
   computed(() => {
-    const [project = "", source = "", query = {} as DataQuery] = previewRequest.value ?? [];
-    return { ...rowsQuery(project, source, query), enabled: !!previewRequest.value, placeholderData: keepPreviousData };
+    const [source = "", query = {} as DataQuery] = previewRequest.value ?? [];
+    return { ...rowsQuery("", source, query), enabled: !!previewRequest.value, placeholderData: keepPreviousData };
   }),
 );
 const previewRows = computed<DataRow[]>(() => (previewRequest.value ? (previewQuery.data.value?.rows ?? []) : []));
-const previewTotal = computed(() => (previewRequest.value ? (previewQuery.data.value?.totalCount ?? 0) : 0));
 const previewLoading = computed(() => previewWaiting.value || (!!previewRequest.value && previewQuery.isFetching.value));
 const previewFailed = computed(() => !!previewRequest.value && previewQuery.isError.value);
-
-// Rows the report will print, as far as the preview can tell
-const printedRowCount = computed(() => previewTotal.value);
-
-const previewSummary = computed(() => t("dataTable.config.rowCount", printedRowCount.value));
+// Rows that match (every project's)
+const previewTotal = computed(() => (previewRequest.value ? (previewQuery.data.value?.totalCount ?? 0) : 0));
+const previewSummary = computed(() => t("dataTable.config.rowCount", previewTotal.value));
 
 const applyBlockedReason = computed(() => {
   if (!schema.value) return t("dataTable.config.pickSourceFirst");
@@ -688,15 +623,12 @@ const applyBlockedReason = computed(() => {
 function apply() {
   // The rows still on their way: Apply waits for them (it needs their count)
   if (!draftBinding.value || applyBlockedReason.value || schemaLoading.value || previewLoading.value) return;
-  emit("apply", draftBinding.value, printedRowCount.value);
+  emit("apply", draftBinding.value, previewTotal.value);
   emit("update:visible", false);
 }
 </script>
 
 <style scoped>
-.tcm-page-size {
-  margin-left: auto;
-}
 
 .tcm-skeleton {
   display: grid;
@@ -961,6 +893,10 @@ function apply() {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+}
+
+.tcm-page-size {
+  margin-left: auto;
 }
 
 .tcm-preview-head {

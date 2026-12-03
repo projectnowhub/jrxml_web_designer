@@ -103,7 +103,6 @@ import {
   FilePlus,
   Files,
   FolderOpen,
-  FolderKanban,
   Keyboard,
   ListChecks,
   MousePointer2,
@@ -134,7 +133,6 @@ function openGuides() {
 // From the home page to the PDF, in the order a report is made
 const STEPS = [
   { id: "start", icon: FilePlus },
-  { id: "project", icon: FolderKanban },
   { id: "add", icon: MousePointerClick },
   { id: "change", icon: SlidersHorizontal },
   { id: "pages", icon: Files },
