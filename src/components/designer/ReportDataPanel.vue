@@ -419,9 +419,9 @@ function dragColumn(event: DragEvent, source: DataSourceSummary, column: DataCol
 .rdp-sample-note {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-  margin: 0 0 8px;
-  padding: 7px 9px;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
   border: 1px solid #ddd6fe;
   border-radius: 8px;
   background: #f7f5ff;
@@ -457,6 +457,7 @@ function dragColumn(event: DragEvent, source: DataSourceSummary, column: DataCol
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin-bottom: 10px;
 }
 
 .rdp-head h4 {
@@ -515,9 +516,9 @@ function dragColumn(event: DragEvent, source: DataSourceSummary, column: DataCol
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 10px 0 6px;
-  padding: 0 8px;
-  height: 30px;
+  margin: 0 0 12px;
+  padding: 0 10px;
+  height: 32px;
   border: 1px solid var(--prop-border-color, #e5e7eb);
   border-radius: 6px;
   background: #fff;
@@ -535,8 +536,9 @@ function dragColumn(event: DragEvent, source: DataSourceSummary, column: DataCol
   color: #1f2937;
 }
 
+/* Sits right under the search (which keeps its gap when the hint is hidden) */
 .rdp-hint {
-  margin: 6px 0 8px;
+  margin: -6px 0 12px;
   font-size: 11px;
   line-height: 1.4;
   color: #9ca3af;
