@@ -180,7 +180,23 @@ function dismiss(toast: HTMLElement) {
 
 const showNotification = (message: string, type: NotificationType = 'info', duration = DURATIONS[type]) => {
   const box = container();
+  // The same message still on screen (a button clicked again): it starts its
+  // time again instead of a second copy stacking under it
+  const same = [...box.querySelectorAll<HTMLElement>('.app-toast:not(.is-leaving)')].find(
+    (t) => t.dataset.message === message && t.dataset.type === type,
+  );
+  if (same) {
+    const bar = same.querySelector<HTMLElement>('.app-toast-timer');
+    if (bar) {
+      bar.style.animation = 'none';
+      void bar.offsetWidth;
+      bar.style.animation = '';
+    }
+    return nextId++;
+  }
   const toast = document.createElement('div');
+  toast.dataset.message = message;
+  toast.dataset.type = type;
   toast.className = `app-toast is-${type}`;
   toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
 

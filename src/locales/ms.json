@@ -198,7 +198,17 @@
     "coverClassic": "Klasik",
     "location": "Lokasi",
     "projectValue": "Butiran projek",
-    "projectDate": "Tarikh projek"
+    "projectDate": "Tarikh projek",
+    "partSignatureBlock": "Blok Tandatangan",
+    "partApprovalBlock": "Tandatangan Kelulusan",
+    "partExecutiveSummary": "Ringkasan Eksekutif",
+    "partKeyPoints": "Perkara Utama",
+    "partQuote": "Petikan",
+    "partDisclaimer": "Penafian",
+    "partSectionDivider": "Pemisah Bahagian",
+    "partSummaryCards": "Kad Ringkasan",
+    "partInfoBox": "Kotak Maklumat",
+    "tableRevisionHistory": "Sejarah Semakan"
   },
   "properties": {
     "title": "Tetapan",
@@ -552,7 +562,7 @@
     "customPaperSize": "Tersuai",
     "maximize": "Ketinggian penuh (hingga ke pengepala). Petua: klik dua kali pada tepi atas panel.",
     "restore": "Kembali ke ketinggian sebelumnya",
-    "reportBands": "Jalur Laporan",
+    "reportBands": "Kawasan",
     "userDefaultsJson": "JSON Tetapan Lalai Pengguna",
     "developerDefaultsJson": "JSON Tetapan Lalai Pembangun",
     "copyFailed": "Tidak dapat menyalin\nPilih teks dan salin sendiri."
@@ -1033,7 +1043,7 @@
       "pasteHere": "Tampal di tempat yang anda klik",
       "delete": "Padam item yang dipilih",
       "moreOptions": "Lebih banyak pilihan untuk item (Padam, Bawa ke Hadapan, Hantar ke Belakang…); jika beberapa item dipilih, untuk semuanya",
-      "editItem": "Taip dalam teks, sediakan jadual atau carta, tukar gambar (tarikh, butiran projek atau senarai projek memberitahu di mana untuk mengubahnya)",
+      "editItem": "Taip dalam teks, sediakan carta, tukar gambar (jadual data: butang Edit datanya; tarikh, butiran projek atau senarai projek memberitahu di mana untuk mengubahnya)",
       "finishTyping": "Selesai menaip dan simpan",
       "cancelTyping": "Berhenti menaip dan buang apa yang baru ditaip",
       "bold": "Tebal",
@@ -1113,7 +1123,7 @@
       "typedTableTitle": "Menaip dalam jadual",
       "typedTableText": "Klik dua kali pada jadual untuk menaip di dalamnya. Klik kanan pada sel untuk menambah baris atau lajur, atau untuk menggabungkan sel.",
       "dataTableTitle": "Data projek dalam jadual",
-      "dataTableText": "Klik dua kali pada jadual untuk memilih jadual, lajur dan penapisnya. Baris diisi dengan sendiri.",
+      "dataTableText": "Klik Edit data di atas jadual untuk memilih jadual, lajur dan penapisnya. Baris diisi dengan sendiri.",
       "chartTitle": "Menyediakan carta",
       "chartText": "Klik dua kali pada carta untuk memilih data yang ditunjukkannya.",
       "locationTitle": "Peta dan alamat",
@@ -1178,7 +1188,7 @@
           "tableTitle": "Tambah jadual",
           "tableText": "Klik Jadual dalam Pustaka Elemen dan pilih Guna data projek.",
           "tableDataTitle": "Pilih datanya",
-          "tableDataText": "Dalam tetingkap yang terbuka, pilih data dan lajurnya, kemudian klik Guna. Klik dua kali pada jadual untuk mengubahnya kemudian.",
+          "tableDataText": "Dalam tetingkap yang terbuka, pilih data dan lajurnya, kemudian klik Guna. Untuk mengubahnya kemudian, pilih jadual dan klik Edit data di atasnya.",
           "previewTitle": "Semak hasilnya",
           "previewText": "Klik Pratonton PDF di bahagian atas untuk melihat dengan tepat apa yang akan dicetak."
         }
@@ -1442,14 +1452,14 @@
         }
       },
       "presetSignOff": {
-        "title": "Tambah pengesahan",
-        "intro": "Ruang untuk tandatangan, nama, jawatan dan tarikh.",
-        "aiPrompt": "Tambah pengesahan di hujung dengan nama dan jawatan saya.",
+        "title": "Tambah tandatangan",
+        "intro": "Ruang untuk tandatangan, dengan nama, jawatan dan tarikh.",
+        "aiPrompt": "Tambah tandatangan kelulusan di hujung: disediakan, disemak dan diluluskan oleh.",
         "steps": {
-          "addTitle": "Tambah pengesahan",
-          "addText": "Klik Pengesahan di bawah Preset Elemen.",
+          "addTitle": "Tambah tandatangan",
+          "addText": "Klik Blok Tandatangan atau Tandatangan Kelulusan di bawah Preset Elemen → Pengesahan.",
           "typeTitle": "Isi nama",
-          "typeText": "Klik pengesahan, klik nama, kemudian klik dua kali dan taip. Lakukan yang sama untuk jawatan. Tarikh diisi dengan sendirinya; klik padanya untuk memilih yang lain.",
+          "typeText": "Klik blok, klik nama, kemudian klik dua kali dan taip. Lakukan perkara yang sama untuk jawatan.",
           "previewTitle": "Semak",
           "previewText": "Klik Pratonton PDF di bahagian atas untuk melihat dengan tepat apa yang akan dicetak."
         }
@@ -1477,6 +1487,19 @@
           "placeTitle": "Tetapkan tempat",
           "placeText": "Klik lokasi itu. Di sebelah kanan taip alamat, latitud dan longitud, salin daripada projek, atau klik peta kecil untuk meletakkan pin di situ.",
           "previewTitle": "Semaknya",
+          "previewText": "Klik Pratonton PDF di bahagian atas untuk melihat dengan tepat apa yang akan dicetak."
+        }
+      },
+      "presetText": {
+        "title": "Tambah preset teks",
+        "intro": "Ringkasan Eksekutif, Perkara Utama, Petikan, Penafian dan Pemisah Bahagian, sedia untuk diisi.",
+        "aiPrompt": "Tambah ringkasan eksekutif di bahagian atas halaman pertama.",
+        "steps": {
+          "addTitle": "Tambah preset teks",
+          "addText": "Klik salah satu di bawah Preset Elemen → Tajuk & Teks, contohnya Ringkasan Eksekutif.",
+          "typeTitle": "Gantikan perkataan contoh",
+          "typeText": "Klik blok, klik perkataan di dalamnya, kemudian klik dua kali dan taip perkataan anda sendiri.",
+          "previewTitle": "Semak",
           "previewText": "Klik Pratonton PDF di bahagian atas untuk melihat dengan tepat apa yang akan dicetak."
         }
       }
@@ -1811,7 +1834,17 @@
       "coverFullPhoto": "Halaman kulit penuh: satu foto besar dan jalur tajuk gelap.",
       "coverMinimal": "Halaman kulit penuh: logo, tajuk besar dan garisan aksen.",
       "coverColourBlock": "Halaman kulit penuh: separuh atas berwarna dengan tajuk dan foto di bawah.",
-      "coverProjectCard": "Halaman kulit penuh: kad di tengah dengan tajuk dan fakta utama."
+      "coverProjectCard": "Halaman kulit penuh: kad di tengah dengan tajuk dan fakta utama.",
+      "partSignatureBlock": "Ruang untuk seorang menandatangani: garisan untuk tandatangan, kemudian nama, jawatan dan tarikh.",
+      "partApprovalBlock": "Tiga orang menandatangani bersebelahan: Disediakan oleh, Disemak oleh dan Diluluskan oleh, masing-masing dengan garisan tandatangan, nama, jawatan dan tarikh.",
+      "partExecutiveSummary": "Panel lembut dengan jalur berwarna: tajuk dan perenggan yang meringkaskan laporan. Perenggan membesar mengikut perkataan anda.",
+      "partKeyPoints": "Kotak bergaris luar dengan tajuk dan tiga titik peluru untuk perkara utama.",
+      "partQuote": "Kenyataan yang diasingkan dengan jalur berwarna: perkataan dalam huruf condong dan siapa yang menyatakannya.",
+      "partDisclaimer": "Cetakan kecil di hujung laporan: garisan nipis dan perenggan pendek berwarna kelabu.",
+      "partSectionDivider": "Tajuk di antara dua garisan, untuk memisahkan bahagian halaman.",
+      "partSummaryCards": "Tiga angka bersebelahan pada satu panel, masing-masing dengan label dan kapsyen pendek.",
+      "partInfoBox": "Panel biru muda dengan jalur berwarna: tajuk pendek dan satu baris maklumat berguna.",
+      "tableRevisionHistory": "Satu baris bagi setiap keluaran dokumen: semakan, tarikh, perubahan, siapa yang menyediakan dan siapa yang meluluskannya."
     },
     "placeholder": {
       "headerLine1": "Pelanggan - Nama Projek",
@@ -1827,7 +1860,35 @@
       "signOffName": "Nama Penuh",
       "signOffRole": "Jawatan",
       "signOffDate": "Hari Bulan Tahun",
-      "signOffDateLabel": "Tarikh"
+      "signOffDateLabel": "Tarikh",
+      "signatureLabel": "Tandatangan",
+      "signatureRole": "Jawatan",
+      "signatureDate": "Tarikh:",
+      "preparedBy": "DISEDIAKAN OLEH",
+      "reviewedBy": "DISEMAK OLEH",
+      "approvedBy": "DILULUSKAN OLEH",
+      "nameLabel": "Nama:",
+      "positionLabel": "Jawatan:",
+      "dateLabel": "Tarikh:",
+      "summaryTitle": "RINGKASAN EKSEKUTIF",
+      "summaryBody": "Ringkaskan dapatan utama laporan ini dalam beberapa ayat: apa yang telah dibuat, apa yang ditemui dan langkah seterusnya.",
+      "keyPointsTitle": "PERKARA UTAMA",
+      "pointOne": "Perkara utama pertama",
+      "pointTwo": "Perkara utama kedua",
+      "pointThree": "Perkara utama ketiga",
+      "quoteText": "“Tambah kenyataan atau petikan penting di sini.”",
+      "quoteBy": "— Nama, Jawatan",
+      "disclaimerText": "Penafian: Laporan ini berdasarkan maklumat yang tersedia semasa ia ditulis. Ia hanya untuk kegunaan pembaca yang dimaksudkan dan tidak boleh disalin atau dikongsi tanpa kebenaran.",
+      "dividerTitle": "GAMBARAN KESELURUHAN",
+      "card1Label": "JUMLAH",
+      "card1Value": "120",
+      "card2Label": "SELESAI",
+      "card2Value": "85",
+      "card3Label": "DALAM PROSES",
+      "card3Value": "35",
+      "cardCaption": "Tempoh ini",
+      "infoTitle": "NOTA",
+      "infoBody": "Tambah maklumat berguna untuk pembaca di sini."
     },
     "tables": {
       "keyValueTitle": "STATISTIK UTAMA",
@@ -1871,7 +1932,14 @@
       "risk": "RISIKO",
       "issueN": "Isu {n}",
       "high": "Tinggi",
-      "moderate": "Sederhana"
+      "moderate": "Sederhana",
+      "rev": "SEMAKAN",
+      "date": "TARIKH",
+      "preparedBy": "DISEDIAKAN OLEH",
+      "approvedBy": "DILULUSKAN OLEH",
+      "dateSample": "HH/BB/TTTT",
+      "firstIssue": "Keluaran pertama",
+      "revisedIssue": "Disemak selepas ulasan"
     }
   },
   "sectionFit": {
@@ -2385,7 +2453,7 @@
     "dragColumnEdge": "Seret untuk menukar lebar kedua-dua lajur ini",
     "dragHeaderEdge": "Seret untuk menukar ketinggian baris tajuk",
     "dragRowEdge": "Seret untuk menukar ketinggian baris (semua baris)",
-    "dropHint": "Seret data jadual ke sini, atau klik dua kali untuk menyediakannya",
+    "dropHint": "Seret data jadual ke sini, atau klik Sediakan data di atas",
     "placeholderColumn": "Lajur {n}",
     "loading": "Memuatkan data…",
     "loadFailed": "Data tidak dapat dimuatkan",
@@ -2541,7 +2609,7 @@
       "defaultName": "Gaya saya",
       "saved": "Gaya jadual \"{name}\" disimpan",
       "updated": "Gaya jadual \"{name}\" dikemas kini",
-      "deleteConfirm": "Padam \"{name}\"?",
+      "deleteConfirm": "Padam \"{name}\" untuk semua templat?",
       "needData": "Tambah data pada jadual dahulu, kemudian ubah rupanya di sini.",
       "usingStyle": "Menggunakan {name}",
       "rowColors": "Warna baris",
@@ -2610,79 +2678,26 @@
       "sortBy": "Klik untuk mengisih: {order}",
       "sortedThen": "Diisih: {now}. Klik untuk {next}",
       "sortedOff": "Diisih: {now}. Klik untuk kembali ke susunan asal"
-    }
+    },
+    "editDataHint": "Pilih data, lajur, penapis dan jumlah jadual ini",
+    "setUpData": "Sediakan data",
+    "useEditButton": "Klik Edit data untuk mengubah data jadual\nButang itu berada di atas penjuru kanan atas jadual (juga dalam Tetapan Asas)."
   },
   "reportBands": {
-    "draft": "Draf",
-    "draftNote": "Dibina di sini daripada reka bentuk. Pelayan laporan akan menyimpannya sebagai laporan Jmix templat apabila templat disimpan di sana (belum lagi).",
-    "views": {
-      "tree": "Jalur",
-      "sent": "Dihantar",
-      "stored": "Disimpan"
-    },
-    "viewHints": {
-      "tree": "Setiap jalur memuatkan satu bahagian data templat apabila laporan dijalankan.",
-      "sent": "Dihantar sebagai \"bands\" bersama nama dan JRXML templat apabila ia disimpan (PUT /v2/api/reporter/templates/{id}).",
-      "stored": "Laporan yang disimpan oleh pelayan dalam REPORT_REPORT.xml (pelayan memberikan ID sendiri)."
-    },
     "copied": "Disalin",
-    "parametersTitle": "Parameter jalanan",
-    "templateTitle": "Templat",
-    "templateLine": "{code} · PDF · {className} (kelas tersuai)",
-    "empty": "Belum ada data projek\nSeret jadual, carta atau butiran projek dari Medan Projek: jalurnya ditunjukkan di sini.",
-    "today": "hari ini",
-    "groovy": "Groovy",
-    "dataSet": "Set data (Groovy)",
-    "request": "Permintaan (jsonSourceText)",
-    "kinds": {
-      "projectValues": "Butiran projek",
-      "entityRows": "Baris jadual",
-      "projectList": "Senarai projek",
-      "aggregate": "Nombor carta",
-      "map": "Peta dan alamat"
-    },
-    "fills": {
-      "fields": "mengisi {count} medan | mengisi {count} medan",
-      "table": "mengisi jadualnya",
-      "chart": "mengisi gambarnya",
-      "map": "mengisi peta dan alamatnya"
-    },
-    "fields": {
-      "name": "Nama jalur",
-      "kind": "Jenis",
-      "source": "Sumber",
-      "projectProperty": "Projek melalui",
-      "fetchPlan": "Pelan ambil",
-      "columns": "Medan",
-      "filters": "Penapis",
-      "noFilters": "Tiada (setiap baris projek)",
-      "sort": "Isih",
-      "sortAsc": "{property}, rendah ke tinggi",
-      "sortDesc": "{property}, tinggi ke rendah",
-      "maxRows": "Sehingga",
-      "maxRowsValue": "{count} baris",
-      "list": "Senarai pada projek",
-      "single": "satu rekod",
-      "chartType": "Jenis carta",
-      "requests": "Permintaan",
-      "picture": "Gambar",
-      "pictureSize": "{width} × {height} px",
-      "coordinates": "Koordinat",
-      "addressLines": "Baris alamat",
-      "zoom": "Zum",
-      "linked": "rekod terpaut",
-      "userDefined": "medan takrifan pengguna {code}"
-    },
-    "labels": {
-      "project": "Butiran projek",
-      "chart": "Carta",
-      "map": "Lokasi"
-    },
-    "parameters": {
-      "project": "Projek",
-      "reportDate": "Tarikh laporan"
-    },
-    "chosenInPreview": "dipilih dalam Pratonton PDF"
+    "regions": {
+      "title": "Kawasan dihantar ({count})",
+      "record": "Satu rekod",
+      "rows": "Baris (berjadual)",
+      "collection": "Koleksi",
+      "projectRecord": "— rekod projek itu sendiri",
+      "attributes": "Atribut | Atribut",
+      "tables": "Jadual",
+      "defaultRegion": "Kawasan lalai: belum ada yang dipautkan",
+      "detailsOnly": "Butiran projek yang dipautkan sahaja",
+      "hint": "Dihantar sebagai \"regions\" dengan setiap simpanan (PUT /v2/reports/{'{'}id{'}'}/edit); pelayan membuat satu jalur bagi setiap kawasan.",
+      "jsonTitle": "regions (seperti dihantar)"
+    }
   },
   "reportData": {
     "title": "Medan Projek",
@@ -2755,6 +2770,9 @@
     "retry": "Cuba lagi",
     "dropTextOnText": "Lepaskan pada teks\nButiran teks (nama, tarikh, bajet…) pada elemen teks atau ruang kosong.",
     "dropImageOnImage": "Lepaskan logo pada elemen imej, atau di ruang kosong.",
+    "dropNotInTable": "Butiran projek tidak boleh dimasukkan ke dalam jadual\nLepaskannya pada elemen teks, atau pada ruang kosong di sebelah jadual.",
+    "dropNotOnContents": "Jadual Kandungan menyenaraikan tajuk anda\nLepaskan butiran pada tajuk Heading atau Sub-heading, dan kandungan akan menunjukkannya.",
+    "dropNotOnHeadingNumber": "Nombor tajuk dikira untuk anda\nLepaskan butiran pada tajuk heading itu.",
     "dropNotOnPageNumber": "Nombor halaman tidak boleh memaparkan data projek\nLepaskannya pada elemen teks lain.",
     "dropNotOnDate": "Tarikh hanya menerima tarikh projek\nLepaskan Tarikh Mula atau Tarikh Siap padanya, atau lepaskan butiran ini pada elemen teks.",
     "projectSource": "{project} · {source}",
@@ -3527,10 +3545,12 @@
       },
       "pageSettings": {
         "title": "Tetapan Lalai",
-        "what": "Apa yang digunakan oleh setiap templat baharu: kertas, jidar, fon, bahagian halaman dan ketinggian bahagian. Bukanya dari menu akaun anda (gambar anda di kanan atas) → Tetapan Lalai.",
+        "what": "Perkara yang digunakan oleh setiap templat baharu pada permulaan: kertas, margin, fon, bahagian halaman dan ketinggian bahagian, serta gaya jadual yang anda simpan. Bukanya dari menu akaun anda (gambar anda di bahagian atas kanan) → Tetapan Lalai.",
         "work": [
-          "Kertas, Jidar Halaman, Fon, Bahagian Halaman dan Ketinggian Bahagian berfungsi seperti dalam Tetapan Templat, tetapi hanya untuk templat yang anda buat mulai sekarang.",
-          "Asal pada kad (atau Set semula semua ke asal di bahagian atas) mengembalikan tetapan asal aplikasi: A4 potret, jidar 20 px dan bahagian biasa.",
+          "Klik Edit untuk mengubahnya, kemudian Simpan untuk mengekalkan perubahan anda (Batal mengembalikan semuanya). Keluar dengan perubahan yang belum disimpan akan bertanya dahulu.",
+          "Kertas, Margin Halaman, Fon, Bahagian Halaman dan Ketinggian Bahagian berfungsi seperti dalam Tetapan Templat, tetapi hanya untuk templat yang anda cipta mulai sekarang.",
+          "Asal pada kad (atau Set semula semua ke asal di atas) mengembalikan tetapan asal aplikasi: A4 potret, margin 20 px dan bahagian biasa.",
+          "Gaya jadual saya menyenaraikan rupa jadual yang anda simpan (Simpan sebagai gaya jadual dalam Tetapan Gaya jadual): namakan semula, tukar warna atau padamnya di sini.",
           "Untuk menggunakannya dalam templat sedia ada, bukanya dan klik Guna lalai pada kad dalam Tetapan Templat."
         ],
         "good": [
@@ -3658,7 +3678,7 @@
         "work": [
           "Jadual yang ditaip: klik dua kali untuk menaip dalam sel; Tab bergerak ke sel seterusnya. Pemegang di atas lajur dan di sebelah baris memilih seluruh lajur atau baris; kemudian Sisip di atas / di bawah / di kiri / di kanan, Padam, Gabung dan Pisah ada dalam Tetapan Asas dan pada klik kanan. Warna, huruf tebal, penjajaran dan saiz teks sel yang dipilih ada dalam Tetapan Gaya.",
           "Saiz: seret garisan antara lajur untuk menukar lebarnya, dan garisan di bawah baris untuk menukar ketinggiannya. Jadual yang ditaip: buka (klik dua kali) dan gunakan garisan pendek antara huruf di atasnya dan nombor di sebelahnya. Jadual data projek: pilih jadual, kemudian seret garisan ungu padanya (baris tajuk dan baris masing-masing mempunyai satu ketinggian), atau seret pemegang atas atau bawahnya untuk meninggikan atau merendahkan tajuk dan setiap baris bersama-sama.",
-          "Jadual data projek: klik dua kali padanya (atau Edit data) untuk memilih data, lajur, penapis, jumlah dan peraturan penyerlahan di sebelah kiri. Di sebelah kanan ialah baris jadual daripada semua projek: klik tajuk lajur untuk mengisih (laporan dicetak mengikut tertib ini), dan beralih halaman dengan 25, 50 atau 100 baris setiap halaman. PDF mencetak setiap baris projek yang anda pilih dalam Pratonton PDF, dengan jumlah dikira daripada semuanya.",
+          "Jadual data projek: pilihnya dan klik Edit data di atas penjuru kanan atasnya (atau dalam Tetapan Asas) untuk memilih data, lajur, penapis, jumlah dan peraturan penyerlahan di sebelah kiri. Di sebelah kanan ialah baris jadual daripada semua projek: klik tajuk lajur untuk mengisih (laporan dicetak mengikut tertib ini), dan beralih halaman dengan 25, 50 atau 100 baris setiap halaman. PDF mencetak setiap baris projek yang anda pilih dalam Pratonton PDF, dengan jumlah dikira daripada semuanya.",
           "Tetapan Gaya: Sesuaikan menetapkan rupa seluruh jadual; klik lajur jadual data projek pada halaman untuk menggayakan sel Pengepala, Data dan Jumlahnya secara berasingan. Peraturan penyerlahan, yang mewarnakan baris atau sel mengikut nilainya (Status ialah Lewat, Stok hingga 100, tarikh sebelum hari ini), ditetapkan dalam persediaan data, di sebelah Tapis. Peraturan baharu bermula dengan warna sel jadual itu sendiri; Set semula ke lalai mengembalikannya.",
           "Rupa menetapkan gaya jadual; Sesuaikan mengubah warna jadual ini sahaja, dan Simpan sebagai gaya jadual menyimpannya untuk jadual lain.",
           "Kandungan jadual menukar jadual antara ditaip dan data projek."
@@ -3723,7 +3743,7 @@
       },
       "presetBoxes": {
         "title": "Kotak siap sedia",
-        "what": "Kotak dengan bahagiannya sudah tersedia: Kotak KPI (satu angka penting), Kotak Amaran (amaran), Kotak Seksyen (kawasan bertajuk) dan Kotak Foto (foto dengan kapsyen).",
+        "what": "Kotak dengan bahagiannya sudah tersedia: Kotak KPI (satu angka penting), Kotak Amaran (amaran), Kotak Seksyen (kawasan bertajuk), Kotak Foto (foto dengan kapsyen), Kad Ringkasan (tiga angka bersebelahan) dan Kotak Maklumat (nota untuk pembaca).",
         "add": "Klik satu di bawah Preset Elemen → Kotak, atau seretnya.",
         "work": [
           "Klik sekali untuk memilih kotak; klik lagi untuk memilih bahagiannya, seperti nombor atau label.",
@@ -3752,18 +3772,18 @@
         ]
       },
       "presetSignOff": {
-        "title": "Pengesahan",
-        "what": "Tandatangan di atas garisan, dengan nama, jawatan dan tarikh.",
-        "add": "Klik Pengesahan di bawah Preset Elemen, atau seretnya.",
+        "title": "Tandatangan",
+        "what": "Ruang untuk menandatangani: Blok Tandatangan (seorang) dan Tandatangan Kelulusan (Disediakan oleh, Disemak oleh dan Diluluskan oleh, bersebelahan). Setiap satu mempunyai garisan untuk tandatangan, dengan nama, jawatan dan tarikh di bawahnya.",
+        "add": "Klik salah satu di bawah Preset Elemen → Pengesahan, atau seretnya.",
         "work": [
-          "Lepaskan gambar tandatangan ke atas tempat gambarnya.",
-          "Klik dua kali pada teks untuk menaip nama dan jawatan.",
-          "Tarikh diisi dengan sendirinya dengan hari laporan dicetak. Klik padanya untuk memilih tarikh atau rupa lain."
+          "Klik blok, klik teks, kemudian klik dua kali untuk menaip nama atau jawatan.",
+          "Garisan dibiarkan kosong supaya laporan bercetak boleh ditandatangani dengan tangan.",
+          "Letakkannya di hujung halaman terakhir, atau dalam Pengaki Halaman supaya ada pada setiap halaman."
         ]
       },
       "presetTables": {
         "title": "Jadual siap sedia",
-        "what": "Jadual taip yang sudah disusun untuk laporan bulanan: Statistik Utama, Ringkasan Kewangan, Jadual Kemajuan, Jadual Perbandingan, Pelan Tindakan dan Daftar Risiko.",
+        "what": "Jadual taip yang sudah disusun untuk laporan: Statistik Utama, Ringkasan Kewangan, Jadual Kemajuan, Jadual Perbandingan, Pelan Tindakan, Daftar Risiko dan Sejarah Semakan.",
         "add": "Klik satu di bawah Preset Elemen → Jadual, atau seretnya.",
         "work": [
           "Klik dua kali padanya untuk menaip di atas perkataan contoh.",
@@ -3864,6 +3884,16 @@
           "Melepaskan Lokasi projek (atau satu medan, seperti Bandar) di atas Lokasi menukar tempatnya dan mengekalkan rupanya.",
           "Jika diseret dari Medan Projek, ia menggunakan tempat projek yang laporan dibuat untuknya (kosong pada halaman); menaip tempat menjadikannya milik anda.",
           "Ia satu elemen: item lain tidak boleh dilepaskan ke dalamnya, ia diletakkan di atasnya pada halaman."
+        ]
+      },
+      "presetText": {
+        "title": "Preset teks",
+        "what": "Blok teks sedia ada yang digunakan oleh mana-mana laporan: Ringkasan Eksekutif, Perkara Utama, Petikan, Penafian dan Pemisah Bahagian.",
+        "add": "Klik salah satu di bawah Preset Elemen → Tajuk & Teks, atau seretnya.",
+        "work": [
+          "Klik sekali untuk memilih blok; klik sekali lagi untuk memilih bahagian, seperti tajuknya.",
+          "Klik dua kali pada teks untuk menaip perkataan anda sendiri. Perenggan membesar mengikut perkataan anda dalam PDF.",
+          "Tukar warna panel dalam Tetapan Gaya, dan rupa teks di bawah Teks."
         ]
       }
     },
@@ -4126,6 +4156,11 @@
       "watermarkPageMenu": {
         "title": "Tera air",
         "text": "Teks pudar atau logo pudar yang dicetak di belakang setiap halaman templat ini. Ia tidak boleh diklik pada halaman: buka menu ⋯ di atas mana-mana halaman dan pilih Ubah tera air untuk kembali ke tetapan ini."
+      },
+      "defaultTableStyles": {
+        "title": "Gaya jadual saya",
+        "text": "Rupa jadual yang anda simpan dengan Simpan sebagai gaya jadual, untuk setiap templat. Klik gaya untuk melihatnya. Dengan Edit, anda boleh menamakannya semula, menukar warnanya atau memadamnya, kemudian Simpan. Jadual yang menggunakan gaya yang dipadam mengekalkan warnanya sebagai perubahan sendiri.",
+        "example": "Simpan gaya \"Biru kewangan\" sekali dan gunakannya dalam setiap laporan bulanan."
       }
     }
   },
@@ -4143,7 +4178,7 @@
   },
   "defaultSettings": {
     "saveFailed": "Tidak dapat menyimpan Tetapan Lalai anda\nIa disimpan dalam pelayar ini dan disimpan semula dengan perubahan anda yang seterusnya.",
-    "intro": "Templat baharu bermula dengan tetapan ini. Untuk mengubah satu templat sahaja, bukanya dan gunakan Tetapan Templat (klik bahagian halaman yang kosong).",
+    "intro": "Templat baharu bermula dengan tetapan ini, dan gaya jadual yang anda simpan ada di sini. Klik Edit untuk mengubahnya. Untuk mengubah satu templat sahaja, bukanya dan gunakan Tetapan Templat.",
     "reset": "Set semula ke lalai aplikasi",
     "resetDone": "Tetapan Lalai kembali kepada tetapan asal.",
     "bandsHint": "Bahagian yang ada pada setiap templat baharu. Butiran, tempat kandungan anda, sentiasa ada.",
@@ -4153,7 +4188,24 @@
     "page": {
       "eyebrow": "Akaun",
       "title": "Tetapan Lalai",
-      "subtitle": "Kertas, jidar, fon, bahagian halaman dan ketinggian bahagian yang digunakan oleh setiap templat baharu. Disimpan dengan akaun anda."
+      "subtitle": "Kertas, margin, fon, bahagian halaman dan ketinggian bahagian yang digunakan oleh setiap templat baharu, serta gaya jadual yang anda simpan. Disimpan bersama akaun anda."
+    },
+    "editingNote": "Anda sedang mengubah Tetapan Lalai anda. Tiada apa-apa disimpan sehingga anda klik Simpan; Batal mengembalikan semuanya.",
+    "edit": "Edit",
+    "save": "Simpan",
+    "savedDone": "Tetapan Lalai disimpan",
+    "leaveTitle": "Keluar tanpa menyimpan?",
+    "leaveMessage": "Perubahan anda pada Tetapan Lalai belum disimpan. Jika anda keluar sekarang, ia akan hilang.",
+    "leave": "Keluar tanpa menyimpan",
+    "keepEditing": "Teruskan mengedit",
+    "tableStyles": {
+      "title": "Gaya jadual saya",
+      "count": "Tiada gaya | 1 gaya | {count} gaya",
+      "empty": "Belum ada gaya jadual yang disimpan. Dalam templat, ubah rupa jadual (Tetapan Gaya → Sesuaikan) dan klik Simpan sebagai gaya jadual: ia akan muncul di sini dan dalam setiap templat.",
+      "viewHint": "Gunakannya pada mana-mana jadual dalam mana-mana templat: pilih jadual, kemudian pilih gaya ini di bawah Gaya saya. Klik Edit di atas untuk menamakan semula, menukar warna atau memadamnya.",
+      "column": "Lajur {n}",
+      "sample": "Contoh",
+      "deleteQuestion": "Padam \"{name}\"? Jadual yang menggunakannya mengekalkan warnanya."
     }
   },
   "myTemplates": {
@@ -4613,9 +4665,9 @@
     }
   },
   "projectList": {
-    "noSetup": "Baris daripada {list} projek\nJadual ini menyenaraikan setiap item projek yang laporan dibuat untuknya. Ubah rupa dan tajuknya dalam sifatnya.",
+    "noSetup": "{list}: seluruh senarai dicetak\nSenarai projek menunjukkan setiap item projek yang dipilih semasa laporan dibuat, jadi tiada apa-apa untuk disediakan. Untuk memilih lajur, penapis atau jumlah, gunakan jadual daripada Medan Projek → Jadual. Ubah rupanya dalam Tetapan Gaya.",
     "rowsFrom": "{list} (daripada projek)",
-    "hint": "Setiap item senarai ini bagi projek yang laporan dibuat untuknya. Halaman menunjukkan satu baris nama lajur."
+    "hint": "Setiap item senarai ini dicetak, bagi projek yang dipilih semasa laporan dibuat. Lajurnya tetap: tiada apa-apa untuk disediakan. Ubah rupanya dalam Tetapan Gaya."
   },
   "defaultSettingsJson": {
     "copied": "Disalin",
@@ -4631,5 +4683,8 @@
   "projectPicker": {
     "label": "Projek",
     "choose": "Pilih projek…"
+  },
+  "workingCopy": {
+    "restored": "Perubahan anda yang belum disimpan telah kembali\nIa disimpan dalam pelayar ini dan sedang disimpan di pelayan sekarang. Buat asal berfungsi seperti biasa."
   }
 }

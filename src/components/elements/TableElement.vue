@@ -12,14 +12,16 @@
     @drag-start="(e, b, i) => emit('dragStart', e, b, i, parentFrameIndex)"
     @resize-start="(e, b, i, _f, dir) => emit('resizeStart', e, b, i, parentFrameIndex, dir)"
     @contextmenu="(e, b, i) => emit('contextmenu', e, b, i, parentFrameIndex)"
-    @start-editing="(b, i) => emit('startEditing', b, i, parentFrameIndex)"
+    @start-editing="onDoubleClick"
   >
     <div
       ref="tableRef"
       class="data-table"
-      :class="{ 'is-drop-target': isDropTarget }"
+      :class="{ 'is-drop-target': isDropTarget, 'is-line-dragging': draggingLine !== null }"
+      :style="{ '--dt-edge': `${EDGE_GRAB_PX / zoomLevel}px` }"
       :data-table-uuid="element.uuid"
       @mousedown.capture="wasSelected = isSelected"
+      @dblclick.capture="onTableDoubleClick"
       @dragenter="onDragOver"
       @dragover="onDragOver"
       @dragleave="onDragLeave"
@@ -117,18 +119,21 @@
           v-for="(edge, i) in columnEdges"
           :key="`c${i}`"
           class="dt-col-edge"
+          :class="{ 'is-active': draggingLine === `c${i}` }"
           :style="{ left: `${edge}px` }"
-          :title="t('dataTable.dragColumnEdge')"
+          :title="draggingLine ? undefined : t('dataTable.dragColumnEdge')"
           @mousedown.stop.prevent="startColumnDrag($event, i)"
+          @dblclick.stop.prevent
         />
         <div
           v-for="edge in rowEdges"
           :key="`r${edge.index}`"
           class="dt-row-edge"
-          :class="{ 'is-bottom': edge.y >= element.height - 1 }"
+          :class="{ 'is-active': draggingLine === `r${edge.index}` }"
           :style="{ top: `${edge.y}px` }"
-          :title="t(edge.index < 0 ? 'dataTable.dragHeaderEdge' : 'dataTable.dragRowEdge')"
+          :title="draggingLine ? undefined : t(edge.index < 0 ? 'dataTable.dragHeaderEdge' : 'dataTable.dragRowEdge')"
           @mousedown.stop.prevent="startRowDrag($event, edge.index)"
+          @dblclick.stop.prevent
         />
       </template>
 
@@ -142,6 +147,23 @@
         }"
       />
     </div>
+
+    <!-- While selected: the button that opens the data setup (a double-click
+         no longer does: adjusting the column / row lines opened it by accident) -->
+    <!-- (not on a project list: it shows every item of the list, nothing to set up) -->
+    <button
+      v-if="isSelected && !isDragging && !binding?.list"
+      type="button"
+      class="dt-edit-data"
+      data-help="table-edit-data"
+      :title="t('dataTable.editDataHint')"
+      @mousedown.stop
+      @dblclick.stop
+      @click.stop="openDataSetup"
+    >
+      <DatabaseZap :size="12" :stroke-width="2.2" aria-hidden="true" />
+      <span>{{ binding ? t("dataTable.panel.editData") : t("dataTable.setUpData") }}</span>
+    </button>
   </BaseElement>
 </template>
 
@@ -173,6 +195,7 @@ import { useSelectionStore } from "@/stores/selection";
 import { useReportStore } from "@/stores/report";
 import { useEditorStore } from "@/stores/editor";
 import { storeToRefs } from "pinia";
+import notification from "@/utils/notification";
 import type { SelectedElementInfo, TableElement } from "@/types";
 import type { DataRow, TableColumnBinding } from "@/types/dataSource";
 
@@ -321,12 +344,32 @@ const columnEdges = computed(() => {
   return edges;
 });
 
-// The line under the heading (index -1) and under each sample row shown
+// The line under the heading (index -1) and under each sample row shown. Not
+// the table's bottom edge: that is the table's own resize handle (every row
+// taller or shorter together), and two grips on one line fought each other.
 const rowEdges = computed(() => {
   const edges = [{ index: -1, y: headerHeight.value }];
   rowSlotsShown.value.forEach((_, k) => edges.push({ index: k, y: headerHeight.value + (k + 1) * rowHeight.value }));
-  return edges;
+  return edges.filter((edge) => edge.y < props.element.height - EDGE_GRAB_PX / zoomLevel.value);
 });
+
+// The grab strip of a line: the same size on screen at any zoom
+const EDGE_GRAB_PX = 12;
+const { zoomLevel } = storeToRefs(useEditorStore());
+
+// The line being dragged (kept highlighted while the pointer is off it)
+const draggingLine = ref<string | null>(null);
+// When a line drag last ended: a second press on a line soon after (adjusting
+// it twice) is not a double-click that opens the table's data setup
+let lineDragEndedAt = 0;
+const LINE_DOUBLE_CLICK_GUARD_MS = 600;
+function onTableDoubleClick(event: MouseEvent) {
+  const onLine = (event.target as HTMLElement | null)?.closest?.(".dt-col-edge, .dt-row-edge");
+  if (onLine || draggingLine.value || Date.now() - lineDragEndedAt < LINE_DOUBLE_CLICK_GUARD_MS) {
+    event.stopPropagation();
+    event.preventDefault();
+  }
+}
 
 // How many canvas pixels one design pixel takes (the page's zoom)
 const tableRef = ref<HTMLElement | null>(null);
@@ -338,7 +381,8 @@ const scale = () => {
 let stopDrag: (() => void) | null = null;
 onBeforeUnmount(() => stopDrag?.());
 
-function track(onMove: (e: MouseEvent) => void) {
+function track(line: string, onMove: (e: MouseEvent) => void) {
+  draggingLine.value = line;
   const onUp = () => {
     stopDrag?.();
     report.updateJrxml();
@@ -346,6 +390,8 @@ function track(onMove: (e: MouseEvent) => void) {
   stopDrag = () => {
     document.removeEventListener("mousemove", onMove);
     document.removeEventListener("mouseup", onUp);
+    draggingLine.value = null;
+    lineDragEndedAt = Date.now();
     stopDrag = null;
   };
   document.addEventListener("mousemove", onMove);
@@ -363,7 +409,7 @@ function startColumnDrag(event: MouseEvent, index: number) {
   const startX = event.clientX;
   const startLeft = left.width;
   const pair = left.width + right.width;
-  track((e) => {
+  track(`c${index}`, (e) => {
     const width = Math.round(startLeft + (e.clientX - startX) / zoom);
     left.width = Math.min(pair - MIN_TABLE_COLUMN_WIDTH, Math.max(MIN_TABLE_COLUMN_WIDTH, width));
     right.width = pair - left.width;
@@ -380,7 +426,7 @@ function startRowDrag(event: MouseEvent, index: number) {
   const slots = rowSlots(table);
   const startHeader = headerHeight.value;
   const startRow = rowHeight.value;
-  track((e) => {
+  track(`r${index}`, (e) => {
     const delta = (e.clientY - startY) / zoom;
     const clamp = (value: number) => Math.round(Math.min(MAX_TABLE_ROW_SIZE, Math.max(MIN_TABLE_ROW_SIZE, value)));
     if (index < 0) table.headerHeight = clamp(startHeader + delta);
@@ -389,6 +435,17 @@ function startRowDrag(event: MouseEvent, index: number) {
     const row = table.rowHeight ?? TABLE_ROW_HEIGHT;
     table.height = header + slots * row + (showTotals.value ? row : 0);
   });
+}
+
+// The data setup opens from the Edit data button (and Basic Settings), not on
+// a double-click: one while adjusting a line opened it by accident
+function openDataSetup() {
+  emit("startEditing", props.bandIndex, props.elementIndex, props.parentFrameIndex);
+}
+function onDoubleClick() {
+  // A project list has no setup: what it shows is said instead
+  if (binding.value?.list) emit("startEditing", props.bandIndex, props.elementIndex, props.parentFrameIndex);
+  else notification.info(t("dataTable.useEditButton"));
 }
 
 // Highlight while a data source is dragged over this table
@@ -438,7 +495,8 @@ function onDragLeave(event: DragEvent) {
   border-top: none !important;
 }
 
-/* Lines to drag (shown while the table is selected) */
+/* Lines to drag (shown while the table is selected): a grab strip of the
+   same size on screen at any zoom (--dt-edge), the line in its middle */
 .dt-col-edge,
 .dt-row-edge {
   position: absolute;
@@ -448,67 +506,93 @@ function onDragLeave(event: DragEvent) {
 .dt-col-edge {
   top: 0;
   bottom: 0;
-  width: 9px;
-  margin-left: -4px;
+  width: var(--dt-edge, 12px);
+  transform: translateX(-50%);
   cursor: col-resize;
 }
 
 .dt-row-edge {
   left: 0;
   right: 0;
-  height: 9px;
-  margin-top: -4px;
+  height: var(--dt-edge, 12px);
+  transform: translateY(-50%);
   cursor: row-resize;
-}
-
-/* A line on the table's bottom edge: its strip stays inside */
-.dt-row-edge.is-bottom {
-  margin-top: -9px;
 }
 
 .dt-col-edge::after,
 .dt-row-edge::after {
   content: "";
   position: absolute;
-  background: rgba(100, 64, 244, 0.35);
+  background: rgba(100, 64, 244, 0.3);
   transition: background 0.12s ease;
 }
 
 .dt-col-edge::after {
   top: 0;
   bottom: 0;
-  left: 4px;
-  width: 1px;
+  left: 50%;
+  width: calc(var(--dt-edge, 12px) / 12);
+  transform: translateX(-50%);
 }
 
 .dt-row-edge::after {
   left: 0;
   right: 0;
-  top: 4px;
-  height: 1px;
-}
-
-.dt-row-edge.is-bottom::after {
-  top: 8px;
+  top: 50%;
+  height: calc(var(--dt-edge, 12px) / 12);
+  transform: translateY(-50%);
 }
 
 .dt-col-edge:hover::after,
-.dt-col-edge:active::after {
-  left: 3px;
-  width: 3px;
+.dt-col-edge.is-active::after {
+  width: calc(var(--dt-edge, 12px) / 4);
   background: #6440f4;
 }
 
 .dt-row-edge:hover::after,
-.dt-row-edge:active::after {
-  top: 3px;
-  height: 3px;
+.dt-row-edge.is-active::after {
+  height: calc(var(--dt-edge, 12px) / 4);
   background: #6440f4;
 }
 
-.dt-row-edge.is-bottom:hover::after,
-.dt-row-edge.is-bottom:active::after {
-  top: 6px;
+/* While a line is dragged the others step back */
+.data-table.is-line-dragging .dt-col-edge:not(.is-active),
+.data-table.is-line-dragging .dt-row-edge:not(.is-active) {
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Above the selection frame's top right corner, the same size on screen at
+   any zoom (like the handles) */
+.dt-edit-data {
+  --hs: var(--handle-scale, 1);
+  position: absolute;
+  bottom: calc(100% + 16px * var(--hs));
+  right: calc(-10px * var(--hs));
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid #6440f4;
+  border-radius: 999px;
+  background: #6440f4;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(100, 64, 244, 0.3);
+  transform: scale(var(--hs));
+  transform-origin: bottom right;
+  transition: background 0.12s ease;
+}
+
+.dt-edit-data:hover {
+  background: #5530e0;
 }
 
 .dt-column-frame {

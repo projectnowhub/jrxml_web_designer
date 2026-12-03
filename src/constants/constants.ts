@@ -250,12 +250,23 @@ export const GLOBAL_BAND_LIMITS_STORAGE_KEY = "jrxml_global_band_limits";
 // (stores/userSettings.ts)
 export const REPORT_DEFAULTS_STORAGE_KEY = "designer.reportDefaults";
 export const SNAP_SETTINGS_STORAGE_KEY = "designerSnapSettings";
+// The user's saved table styles ("My styles"), kept with the Default Settings
+// (utils/userTableStyles.ts)
+export const TABLE_STYLES_STORAGE_KEY = "designer.tableStyles";
+// The open template's working copy (utils/workingCopy.ts): one template only,
+// dropped when another one is opened or the user signs out
+export const WORKING_COPY_STORAGE_KEY = "designer.workingCopy";
+// Written this long after the last change (a burst of changes is one write)
+export const WORKING_COPY_WRITE_DELAY_MS = 600;
+// Undo / redo steps kept in it at most (fewer when the browser's storage is full)
+export const WORKING_COPY_MAX_STEPS = 30;
 // The browser keys holding the user's Default Settings (cleared on sign-out:
 // the next person's come from the server)
 export const USER_SETTINGS_STORAGE_KEYS = [
   REPORT_DEFAULTS_STORAGE_KEY,
   GLOBAL_BAND_LIMITS_STORAGE_KEY,
   SNAP_SETTINGS_STORAGE_KEY,
+  TABLE_STYLES_STORAGE_KEY,
 ] as const;
 // The user's Default Settings are saved on the server this long after the last change
 export const USER_SETTINGS_SAVE_DELAY_MS = 1000;

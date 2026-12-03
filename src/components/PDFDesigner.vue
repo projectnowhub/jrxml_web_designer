@@ -852,6 +852,7 @@ import type {
 import {
   applyProjectValue,
   canTakeProjectField,
+  isHeadingNumberPart,
   projectFieldSize,
 } from "@/utils/projectFields";
 import { buildProjectListTable } from "@/utils/projectTables";
@@ -940,7 +941,10 @@ import {
   UI_CONSTANTS,
   TEMPLATE_NAME_MAX_LENGTH,
   getEffectiveDefaultBandConfig,
+  WORKING_COPY_WRITE_DELAY_MS,
 } from "../constants/constants";
+import { clearWorkingCopy, markWorkingCopySaved, readWorkingCopy, writeWorkingCopy } from "@/utils/workingCopy";
+import type { TemplateWorkingCopy } from "@/types/template";
 
 // Import newly created utility functions and constants
 import { getBandDisplayName } from "../utils/bandUtils";
@@ -990,6 +994,7 @@ import {
   minContentsListWidth,
   minContentsRowHeight,
   rowsThatFit,
+  sectionHeadingParts,
   SECTION_HEADING_PROPERTY,
   shownCount,
   SUB_HEADING_PROPERTY,
@@ -1270,8 +1275,44 @@ const serverSave = useServerTemplateSave({
       openedTemplateName = saved.name;
       savedTemplateId = saved.id;
     }
+    // The browser's working copy of it is now on the server too
+    writeWorkingCopyNow();
+    markWorkingCopySaved(saved.id, saved.jrxml, saved.name);
   },
 });
+
+// ---- The open template's working copy in this browser (utils/workingCopy.ts)
+// Every change is kept here too (model, undo / redo steps, JRXML, name), so a
+// refresh or a closed tab loses nothing while the server's edit request is on
+// its way or failed. One template only: opening another one drops it.
+let workingCopyTimer: ReturnType<typeof setTimeout> | null = null;
+// The last write held the current changes (closing then needn't ask)
+let workingCopyHoldsChanges = false;
+function writeWorkingCopyNow(): void {
+  if (workingCopyTimer) clearTimeout(workingCopyTimer);
+  workingCopyTimer = null;
+  const id = currentFileId.value;
+  // Only the tenant's own server templates that were changed (a default is read only)
+  if (isLoadingFile.value || templateBusy.value || !isServerTemplateId(id) || readOnlyTemplate.value) return;
+  if (!changedSinceOpen(id)) return;
+  const name = currentFileName.value.trim() || openedTemplateName;
+  const jrxml = reportStore.jrxmlContent;
+  const before = readWorkingCopy();
+  // Still what the server has (the same JRXML and name as a copy it confirmed)
+  const serverHas = !!before && before.templateId === id && before.serverHas && before.jrxml === jrxml && before.name === name;
+  workingCopyHoldsChanges = writeWorkingCopy({
+    templateId: id,
+    name,
+    jrxml,
+    serverHas,
+    updatedAt: Date.now(),
+    state: reportStore.workingState(),
+  });
+}
+function scheduleWorkingCopy(): void {
+  if (workingCopyTimer) clearTimeout(workingCopyTimer);
+  workingCopyTimer = setTimeout(writeWorkingCopyNow, WORKING_COPY_WRITE_DELAY_MS);
+}
 
 // Every label the save badge can show (it keeps the widest one's room)
 const saveStatusLabels = computed(() => [t("editorHeader.saving"), t("editorHeader.saved"), t("editorHeader.saveFailed")]);
@@ -1292,7 +1333,9 @@ function flushAutoSave(): void {
 // server doesn't have the changes yet (they exist nowhere else)
 function handleBeforeUnload(event: BeforeUnloadEvent) {
   flushAutoSave();
-  if (serverSave.hasUnsaved()) {
+  writeWorkingCopyNow();
+  // Kept in this browser: they come back when the template is opened again
+  if (serverSave.hasUnsaved() && !workingCopyHoldsChanges) {
     event.preventDefault();
     event.returnValue = "";
   }
@@ -1300,7 +1343,9 @@ function handleBeforeUnload(event: BeforeUnloadEvent) {
 
 // The tab hidden (switched away, minimised, closed on a phone): saved at once
 function handleVisibilityChange() {
-  if (document.visibilityState === "hidden") flushAutoSave();
+  if (document.visibilityState !== "hidden") return;
+  flushAutoSave();
+  writeWorkingCopyNow();
 }
 
 // A change: saved on the server once the changes pause (`immediate`: at
@@ -1308,6 +1353,7 @@ function handleVisibilityChange() {
 // "Saving…" in the header)
 function scheduleAutoSave(immediate = false, quiet = false) {
   if (isLoadingFile.value) return;
+  scheduleWorkingCopy();
   if (immediate) void serverSave.flush();
   else serverSave.schedule(quiet);
 }
@@ -3721,14 +3767,39 @@ const fillDroppedProjectValue = (
   drag: Extract<DataSourceDragPayload, { kind: "projectField" }>,
 ): boolean => {
   const target = (event.target as HTMLElement)?.closest?.("[data-element-uuid]") as HTMLElement | null;
-  const location = target?.dataset.elementUuid ? findElementByUuid(target.dataset.elementUuid) : null;
-  const element = location ? elementAtLocation(location) : undefined;
+  let location = target?.dataset.elementUuid ? findElementByUuid(target.dataset.elementUuid) : null;
+  let element = location ? elementAtLocation(location) : undefined;
+  // Onto a Heading (its box, not one of its parts): its title takes the detail,
+  // never a new text inside the heading
+  if (location && element?.type === "frame" && hasProperty(element, SECTION_HEADING_PROPERTY)) {
+    const heading = element as FrameElement;
+    const title = sectionHeadingParts(heading).titleParts.find((part) => part.type === "textField");
+    const index = title ? (heading.elements ?? []).indexOf(title) : -1;
+    if (index !== -1 && location.parentFrameIndex === undefined) {
+      location = { bandIndex: location.bandIndex, elementIndex: index, parentFrameIndex: location.elementIndex };
+      element = title;
+    }
+  }
   if (location && element && (isLocationElement(element) || isLocationPart(element))) {
     fillDroppedLocation(location, drag);
     return true;
   }
   // The whole location dropped elsewhere: a new Location there
   if (drag.field.type === "location") return false;
+  // Tables, the Table of Contents and charts don't take a detail: a new text
+  // dropped on top of them would cover their rows
+  if (element && ["table", "customTable", "contentsList", "chart"].includes(element.type)) {
+    notification.warning(
+      t(
+        element.type === "contentsList"
+          ? "reportData.dropNotOnContents"
+          : element.type === "chart"
+            ? "reportData.dropTextOnText"
+            : "reportData.dropNotInTable",
+      ),
+    );
+    return true;
+  }
   if (!location || !element || !["textField", "image", "barcode"].includes(element.type)) return false;
 
   // A barcode holds a fixed code its type must accept: a detail has no value
@@ -3745,6 +3816,10 @@ const fillDroppedProjectValue = (
           ? "reportData.dropImageOnImage"
           : isPagination(element)
             ? "reportData.dropNotOnPageNumber"
+            : isHeadingNumberPart(element)
+            ? "reportData.dropNotOnHeadingNumber"
+            : isWatermark(element)
+            ? "reportData.dropTextOnText"
             : isDateElement(element)
             ? "reportData.dropNotOnDate"
             : "reportData.dropTextOnText",
@@ -5428,98 +5503,48 @@ const ensureMaps = () => ensureLocationMaps(() => bands.value, updateJRXML);
 // changed, in the same undo step as that change
 watch(() => reportStore.jrxmlVersion, () => refreshWatermarks(() => bands.value, updateJRXML));
 const ensureWatermark = () => ensureWatermarks(() => bands.value, updateJRXML);
+// The user's saved table styles read again when their settings arrive from
+// the server (changed on another device or in Default Settings): the open
+// template's tables follow them (a style gone: its tables keep their colours)
+watch(() => userSettings.fromServer, () => reportStore.refreshTableStyles());
 
-// Copy an element to the clipboard
+// Copy an element to the clipboard (and to this tab's sessionStorage, so
+// Ctrl+V still works where the browser won't let the page read the clipboard)
 const copyElement = async () => {
-  if (selectedElement.value) {
-    const { bandIndex, elementIndex } = selectedElement.value;
-    const band = bands.value[bandIndex];
-    if (band && band.elements && band.elements[elementIndex]) {
-      try {
-        // Deep-clone the element data
-        let elementData = JSON.parse(
-          JSON.stringify(band.elements[elementIndex]),
-        );
-
-        // Generate a new UUID rather than duplicating the original
-        elementData.uuid = crypto.randomUUID();
-
-        // Process border properties, keeping only borders with a width greater than 0
-        if (elementData.box) {
-          // Handle the new border model
-          if (elementData.box.pen && elementData.box.pen.lineWidth <= 0) {
-            delete elementData.box.pen;
-          }
-
-          // Handle borders on each side
-          ["topPen", "leftPen", "bottomPen", "rightPen"].forEach((penType) => {
-            if (
-              elementData.box[penType] &&
-              elementData.box[penType].lineWidth <= 0
-            ) {
-              delete elementData.box[penType];
-            }
-          });
-
-          // If the box object is empty, remove the entire box property
-          if (Object.keys(elementData.box).length === 0) {
-            delete elementData.box;
-          }
-        }
-
-        // Build the data object to copy, including a metadata marker to identify it as a PDF Designer element
-        const clipboardData = {
-          type: "PDF_DESIGNER_ELEMENT",
-          version: "1.0",
-          elementData: elementData,
-          // Ctrl+V pastes back into the section it was copied from
-          sourceBandType: band.type,
-        };
-        // Convert the data to a JSON string and write it to the clipboard
-        await navigator.clipboard.writeText(JSON.stringify(clipboardData));
-        console.log("Element copied to clipboard:", elementData);
-        // Optional: show a "copied successfully" notification
-      } catch (err) {
-        console.error("Failed to copy to clipboard:", err);
-        // Fallback: use the legacy in-memory storage approach as a backup
-        let elementData = JSON.parse(
-          JSON.stringify(band.elements[elementIndex]),
-        );
-
-        // Process border properties, keeping only borders with a width greater than 0
-        if (elementData.box) {
-          // Handle the new border model
-          if (elementData.box.pen && elementData.box.pen.lineWidth <= 0) {
-            delete elementData.box.pen;
-          }
-
-          // Handle borders on each side
-          ["topPen", "leftPen", "bottomPen", "rightPen"].forEach((penType) => {
-            if (
-              elementData.box[penType] &&
-              elementData.box[penType].lineWidth <= 0
-            ) {
-              delete elementData.box[penType];
-            }
-          });
-
-          // If the box object is empty, remove the entire box property
-          if (Object.keys(elementData.box).length === 0) {
-            delete elementData.box;
-          }
-        }
-
-        sessionStorage.setItem(
-          "pdfDesignerCopiedElement",
-          JSON.stringify({
-            type: "PDF_DESIGNER_ELEMENT",
-            version: "1.0",
-            elementData: elementData,
-            sourceBandType: band.type,
-          }),
-        );
-      }
-    }
+  if (!selectedElement.value) return;
+  const { bandIndex, elementIndex, parentFrameIndex } = selectedElement.value;
+  const band = bands.value[bandIndex];
+  const box =
+    parentFrameIndex !== undefined ? (band?.elements?.[parentFrameIndex] as FrameElement | undefined) : undefined;
+  const source = box ? box.elements?.[elementIndex] : band?.elements?.[elementIndex];
+  if (!band || !source) return;
+  const elementData = JSON.parse(JSON.stringify(source));
+  // An item copied out of a box is pasted on the page: its place in the band
+  if (box) {
+    elementData.x = (elementData.x || 0) + box.x;
+    elementData.y = (elementData.y || 0) + box.y;
+    if (box.pageIndex !== undefined) elementData.pageIndex = box.pageIndex;
+  }
+  // Keep only borders with a width greater than 0
+  if (elementData.box) {
+    if (elementData.box.pen && elementData.box.pen.lineWidth <= 0) delete elementData.box.pen;
+    ["topPen", "leftPen", "bottomPen", "rightPen"].forEach((penType) => {
+      if (elementData.box[penType] && elementData.box[penType].lineWidth <= 0) delete elementData.box[penType];
+    });
+    if (Object.keys(elementData.box).length === 0) delete elementData.box;
+  }
+  const clipboardData = JSON.stringify({
+    type: "PDF_DESIGNER_ELEMENT",
+    version: "1.0",
+    elementData,
+    // Ctrl+V pastes back into the section it was copied from
+    sourceBandType: band.type,
+  });
+  sessionStorage.setItem("pdfDesignerCopiedElement", clipboardData);
+  try {
+    await navigator.clipboard.writeText(clipboardData);
+  } catch (err) {
+    console.error("Failed to copy to clipboard:", err);
   }
 };
 
@@ -5797,6 +5822,28 @@ const processPastedElement = (
 // The File menu, for the Open shortcut
 const fileManagerRef = ref<InstanceType<typeof FileManager> | null>(null);
 
+// A click on the page takes the keyboard back from a field outside it (a
+// settings field, the search box): until now the field kept the focus and any
+// text selected in it, so Ctrl+C / Ctrl+V / Delete went to the field and the
+// selected element was not copied, pasted or deleted. A click inside a text
+// being typed in, or on a field on the page, keeps it.
+const takeKeyboardForPage = (event: PointerEvent) => {
+  const target = event.target as HTMLElement | null;
+  if (!target?.closest?.(".designer-canvas")) return;
+  if (target.closest("input, textarea, select, [contenteditable='true']")) return;
+  const active = document.activeElement as HTMLElement | null;
+  const typing = (el: Element | null) =>
+    !!el && (["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || (el as HTMLElement).isContentEditable);
+  if (active && typing(active) && !active.closest(".designer-canvas")) active.blur();
+  // Text selected outside a field on the page (a word in a panel) is let go
+  const selection = window.getSelection();
+  const anchor = selection?.anchorNode;
+  const anchorEl = anchor instanceof Element ? anchor : anchor?.parentElement ?? null;
+  if (selection && !selection.isCollapsed && !anchorEl?.closest("[contenteditable='true'], input, textarea")) {
+    selection.removeAllRanges();
+  }
+};
+
 // Define the handleKeyDown function at the top level of the component
 const handleKeyDown = (event: KeyboardEvent) => {
   // Get the currently active element, used to determine focus state
@@ -5814,6 +5861,9 @@ const handleKeyDown = (event: KeyboardEvent) => {
 
   // Detect whether the Ctrl key (Windows) or Meta key (Mac) is pressed
   const isCtrlOrMetaPressed = event.ctrlKey || event.metaKey;
+  // The letter pressed, the same with Caps Lock or Shift on ("C" → "c"), and
+  // on a keyboard whose letters aren't Latin (the key's place: KeyC → "c")
+  const letter = /^Key[A-Z]$/.test(event.code) ? event.code.slice(3).toLowerCase() : event.key.toLowerCase();
 
   // CTRL/CMD+0 resets the zoom level
   if (isCtrlOrMetaPressed && event.key === "0") {
@@ -5862,14 +5912,14 @@ const handleKeyDown = (event: KeyboardEvent) => {
   if (readOnlyTemplate.value) return;
 
   // CTRL/CMD+S saves the template on the report server now
-  if (isCtrlOrMetaPressed && event.key === "s") {
+  if (isCtrlOrMetaPressed && letter === "s") {
     event.preventDefault();
     void saveNow();
     return;
   }
 
   // CTRL/CMD+B toggles the bottom panel (developers only)
-  if (SHOW_DEVELOPER_TOOLS && isCtrlOrMetaPressed && event.key === "b") {
+  if (SHOW_DEVELOPER_TOOLS && isCtrlOrMetaPressed && letter === "b" && !isTyping) {
     event.preventDefault();
     toggleBottomPanel();
     return;
@@ -5881,23 +5931,23 @@ const handleKeyDown = (event: KeyboardEvent) => {
     activeEl?.tagName === "TEXTAREA" ||
     (activeEl as HTMLElement | null)?.isContentEditable ||
     (activeEl instanceof HTMLInputElement && ["text", "search", "email", "url", "tel", "password"].includes(activeEl.type));
-  if (isCtrlOrMetaPressed && event.key === "z" && !isTypingText) {
+  if (isCtrlOrMetaPressed && letter === "z" && !event.shiftKey && !isTypingText) {
     event.preventDefault();
     undo();
     return;
   }
 
-  // CTRL/CMD+Y redoes an action
-  if (isCtrlOrMetaPressed && event.key === "y" && !isTypingText) {
+  // CTRL/CMD+Y (or CTRL/CMD+Shift+Z) redoes an action
+  if (isCtrlOrMetaPressed && (letter === "y" || (letter === "z" && event.shiftKey)) && !isTypingText) {
     event.preventDefault();
     redo();
     return;
   }
 
   // CTRL/CMD+C handling: first check whether an input is focused, and if so, fall back to the browser's default copy behavior
-  if (isCtrlOrMetaPressed && event.key === "c") {
-    // If an input is focused, use the browser's default copy behavior
-    if (isInputFocused) {
+  if (isCtrlOrMetaPressed && letter === "c" && !event.shiftKey && !event.altKey) {
+    // If an input is focused (or a text on the page is being typed in), use the browser's default copy behavior
+    if (isInputFocused || isTyping) {
       // Don't prevent the default behavior; let the browser perform its default text copy
       return;
     }
@@ -5924,15 +5974,15 @@ const handleKeyDown = (event: KeyboardEvent) => {
   }
 
   // CTRL/CMD+V handling: first check whether an input is focused, and if so, fall back to the browser's default paste behavior
-  if (isCtrlOrMetaPressed && event.key === "v") {
+  if (isCtrlOrMetaPressed && letter === "v" && !event.shiftKey && !event.altKey) {
     // If an input is focused, use the browser's default paste behavior
     if (isInputFocused) {
       // Don't prevent the default behavior; let the browser perform its default text paste
       return;
     }
 
-    // Paste an element (custom paste only runs while the design area is focused and we're not in a textarea)
-    if (isDesignAreaFocused.value && !isTextareaFocused) {
+    // Paste an element (not while typing in a text or table cell on the page)
+    if (isDesignAreaFocused.value && !isTextareaFocused && !isTyping) {
       event.preventDefault();
       pasteElement();
       return;
@@ -5945,7 +5995,8 @@ const handleKeyDown = (event: KeyboardEvent) => {
     (selectedElement.value ||
       (selectedElements.value && selectedElements.value.length > 0)) &&
     !editingElement.value &&
-    !isInputFocused
+    !isInputFocused &&
+    !isTyping
   ) {
     event.preventDefault();
     deleteElement();
@@ -5954,8 +6005,8 @@ const handleKeyDown = (event: KeyboardEvent) => {
 
   // Arrow key handling: Shift+Arrow nudges the element's position, Arrow alone selects a neighboring component
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
-    // If an input is focused, use the default behavior (move the cursor)
-    if (isInputFocused) {
+    // If an input is focused (or a text is typed in), use the default behavior (move the cursor)
+    if (isInputFocused || isTyping) {
       return;
     }
 
@@ -6259,6 +6310,29 @@ function duplicateOpenedTemplate(): void {
 // JRXML, else an empty layout with a warning. A default stays read only; one of
 // the tenant's own keeps the server's id. Fails with a message, leaving the
 // template that was open
+// A template's working copy put back when it opens: changes the server never
+// confirmed come back and are saved again (they win over the server's
+// content); a copy the server has comes back only for its undo steps, when
+// the server still holds exactly that content (else the server's newer
+// content wins and the copy goes)
+function restoreWorkingCopy(copy: TemplateWorkingCopy, serverJrxml: string): void {
+  const sameOnServer = serverJrxml.trim() === copy.jrxml.trim() || reportStore.jrxmlContent === copy.jrxml;
+  if (copy.serverHas && !sameOnServer) {
+    clearWorkingCopy();
+    return;
+  }
+  reportStore.restoreWorkingState(copy.state);
+  if (!copy.serverHas) {
+    currentFileName.value = copy.name;
+    saveAnywayId = copy.templateId;
+    notification.info(t("workingCopy.restored"));
+  } else {
+    // The server has it: only the steps came back
+    savedTemplateId = copy.templateId;
+    openedTemplateName = copy.name;
+  }
+}
+
 let openingTemplateId = "";
 async function openDefaultTemplate(id: string): Promise<void> {
   // Asked twice for the same template (mount and address): opened once
@@ -6297,6 +6371,9 @@ async function openDefaultTemplate(id: string): Promise<void> {
     templateReportParameters = template.reportParameters ?? [];
     openedWithoutJrxml = false;
     serverSave.startTemplate();
+    // The browser keeps one template's working copy: another template's goes
+    const workingCopy = readWorkingCopy();
+    if (workingCopy && (workingCopy.templateId !== id || template.isDefault)) clearWorkingCopy();
     if (uploaded) {
       applyJrxml(uploaded, template.name, "server", id);
       // Saved on the server at once (below), so the server holds the JRXML
@@ -6326,6 +6403,11 @@ async function openDefaultTemplate(id: string): Promise<void> {
         giveTemplateUserDefaults();
         saveAnywayId = id;
       }
+    }
+    // This template's working copy in the browser: its changes and undo steps
+    // come back (changes the server never got are sent again)
+    if (!uploaded && !madeHere && !template.isDefault && workingCopy?.templateId === id) {
+      restoreWorkingCopy(workingCopy, template.jrxml);
     }
     // Saved on the server at once, so the template holds those settings
     // (quietly for a template just made here: the badge stays Saved)
@@ -6386,6 +6468,7 @@ onMounted(() => {
 
   // Add the keyboard event listener
   document.addEventListener("keydown", handleKeyDown);
+  document.addEventListener("pointerdown", takeKeyboardForPage, true);
 
   // Add a mouse wheel event listener, used for the zoom feature
   const handleWheel = (event: Event) => {
@@ -6420,6 +6503,7 @@ onUnmounted(() => {
   document.removeEventListener("visibilitychange", handleVisibilityChange);
 
   // Remove the keyboard event listener
+  document.removeEventListener("pointerdown", takeKeyboardForPage, true);
   const keydownListener = (window as any).pdfDesignerKeydownListener;
   if (keydownListener) {
     document.removeEventListener("keydown", keydownListener);
@@ -6621,7 +6705,6 @@ const applyJrxml = (
         reportParameters: parsedData.parameters,
         reportVariables: parsedData.variables,
         reportGroups: parsedData.groups,
-        tableStyles: parsedData.tableStyles,
         subDatasets: (parsedData.datasets ?? []).map((dataset) => ({
           uuid: crypto.randomUUID(),
           name: dataset.name,
@@ -8449,7 +8532,7 @@ const saveTableStyle = (name: string): void => {
     name,
     look: copyLook(resolveLook(binding)),
   };
-  tableStyles.value = [...tableStyles.value, style];
+  reportStore.setTableStyles([...tableStyles.value, style]);
   binding.theme = style.id;
   binding.look = copyLook(style.look);
   binding.customized = undefined;
@@ -8464,7 +8547,7 @@ const updateTableStyle = (id: string): void => {
   if (!binding || !style) return;
   saveStateToHistory();
   const look = copyLook(resolveLook(binding));
-  tableStyles.value = tableStyles.value.map((s) => (s.id === id ? { ...s, look } : s));
+  reportStore.setTableStyles(tableStyles.value.map((s) => (s.id === id ? { ...s, look } : s)));
   for (const holder of tablesUsingStyle(id)) holder.look = copyLook(look);
   binding.theme = id;
   binding.look = copyLook(look);
@@ -8473,17 +8556,18 @@ const updateTableStyle = (id: string): void => {
   updateJRXML();
 };
 
+// A style's name is the user's (Default Settings), not part of the template:
+// no undo step, nothing written to the JRXML
 const renameTableStyle = (id: string, name: string): void => {
-  saveStateToHistory();
-  tableStyles.value = tableStyles.value.map((s) => (s.id === id ? { ...s, name } : s));
-  updateJRXML();
+  reportStore.setTableStyles(tableStyles.value.map((s) => (s.id === id ? { ...s, name } : s)));
 };
 
-// Tables using a deleted style keep their look, as changes of their own
+// Tables using a deleted style keep their look, as changes of their own (in
+// other templates too, when they are next opened)
 const deleteTableStyle = (id: string): void => {
   saveStateToHistory();
   for (const holder of tablesUsingStyle(id)) holder.customized = true;
-  tableStyles.value = tableStyles.value.filter((s) => s.id !== id);
+  reportStore.setTableStyles(tableStyles.value.filter((s) => s.id !== id));
   updateJRXML();
 };
 

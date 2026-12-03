@@ -1,17 +1,37 @@
 <template>
   <!-- Default Settings: what new templates start with (paper, margins, font,
-       page sections, Section Heights), saved in this browser and with the
-       user's account (utils/reportDefaults.ts, stores/userSettings.ts). Each card
-       has Original (back to the developer defaults); the open template's own
-       settings are Template Settings, in the designer. -->
-  <div class="default-settings-editor">
+       page sections, Section Heights) and the user's saved table styles, kept
+       in this browser and with the user's account (utils/reportDefaults.ts,
+       utils/userTableStyles.ts, stores/userSettings.ts). Shown as they are
+       until Edit; changes are only drafts until Save (Cancel drops them). Each
+       card has Original (back to the developer defaults) while editing; the
+       open template's own settings are Template Settings, in the designer. -->
+  <div class="default-settings-editor" :class="{ 'is-editing': editing }">
     <div class="defaults-intro">
-      <Info :size="15" :stroke-width="2" aria-hidden="true" />
-      <span>{{ t("defaultSettings.intro") }}</span>
-      <button type="button" class="defaults-reset" @click="resetAllToOriginal">
-        <RotateCcw :size="12" :stroke-width="2.2" aria-hidden="true" />
-        {{ t("defaultSettings.resetAll") }}
-      </button>
+      <component :is="editing ? PencilLine : Info" :size="15" :stroke-width="2" aria-hidden="true" />
+      <span>{{ editing ? t("defaultSettings.editingNote") : t("defaultSettings.intro") }}</span>
+      <div class="defaults-actions">
+        <template v-if="!editing">
+          <button type="button" class="defaults-btn is-primary" @click="startEditing">
+            <Pencil :size="12" :stroke-width="2.2" aria-hidden="true" />
+            {{ t("defaultSettings.edit") }}
+          </button>
+        </template>
+        <template v-else>
+          <button type="button" class="defaults-reset" @click="resetAllToOriginal">
+            <RotateCcw :size="12" :stroke-width="2.2" aria-hidden="true" />
+            {{ t("defaultSettings.resetAll") }}
+          </button>
+          <button type="button" class="defaults-btn" :disabled="saving" @click="cancelEditing">
+            {{ t("common.cancel") }}
+          </button>
+          <button type="button" class="defaults-btn is-primary" :disabled="saving || !dirty" @click="saveSettings">
+            <LoaderCircle v-if="saving" :size="12" class="spin" aria-hidden="true" />
+            <Check v-else :size="12" :stroke-width="2.4" aria-hidden="true" />
+            {{ t("defaultSettings.save") }}
+          </button>
+        </template>
+      </div>
     </div>
     <div class="settings-grid">
       <PageSetupSection
@@ -21,10 +41,12 @@
         :title="t(card.title)"
         :value="defaults"
         :bands-hint="t('defaultSettings.bandsHint')"
+        :inert="!editing"
+        class="defaults-card"
         @change="changeDefaults"
       >
         <template #actions>
-          <button type="button" class="defaults-reset" @click="useOriginal(card.section)">
+          <button v-if="editing" type="button" class="defaults-reset" @click="useOriginal(card.section)">
             <RotateCcw :size="11" :stroke-width="2.2" aria-hidden="true" />
             {{ t("defaultSettings.original") }}
           </button>
@@ -32,12 +54,12 @@
       </PageSetupSection>
 
       <!-- Section Heights: each header / footer section's height and limits -->
-      <div class="settings-section band-limits-section">
+      <div class="settings-section band-limits-section defaults-card" :inert="!editing">
         <div class="band-limits-header">
           <div class="band-limits-title-area">
             <h5>{{ t("bottomPanel.defaultBandSettings") }}</h5>
           </div>
-          <button type="button" class="defaults-reset" @click="resetBandLimitsToDefault">
+          <button v-if="editing" type="button" class="defaults-reset" @click="resetBandLimitsToDefault">
             <RotateCcw :size="11" :stroke-width="2.2" aria-hidden="true" />
             {{ t("defaultSettings.original") }}
           </button>
@@ -115,16 +137,34 @@
           </div>
         </div>
       </div>
+
+      <!-- The user's saved table styles -->
+      <TableStylesCard v-model:styles="styles" :editing="editing" />
     </div>
+
+    <!-- Leaving with changes that aren't saved -->
+    <ConfirmModal
+      v-model:visible="askLeave"
+      :title="t('defaultSettings.leaveTitle')"
+      :message="t('defaultSettings.leaveMessage')"
+      :confirm-text="t('defaultSettings.leave')"
+      :cancel-text="t('defaultSettings.keepEditing')"
+      danger
+      @confirm="answerLeave(true)"
+      @cancel="answerLeave(false)"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { Info, RotateCcw } from "@lucide/vue";
+import { onBeforeRouteLeave } from "vue-router";
+import { Check, Info, LoaderCircle, Pencil, PencilLine, RotateCcw } from "@lucide/vue";
 import notification from "@/utils/notification";
 import PageSetupSection, { type PageSetupValue } from "@/components/designer/PageSetupSection.vue";
+import ConfirmModal from "@/components/modals/ConfirmModal.vue";
+import TableStylesCard from "@/components/settings/TableStylesCard.vue";
 import { useUserSettingsStore } from "@/stores/userSettings";
 import {
   BAND_TYPE_CONSTANTS,
@@ -136,10 +176,11 @@ import {
   DEFAULT_BAND_CHOICES,
   builtInReportDefaults,
   loadReportDefaults,
-  resetReportDefaults,
   saveReportDefaults,
   type ReportDefaults,
 } from "@/utils/reportDefaults";
+import { loadUserTableStyles, storeUserTableStyles } from "@/utils/userTableStyles";
+import type { SavedTableStyle } from "@/types/dataSource";
 
 type BandConfig = { defaultHeight: number; min: number; max: number };
 
@@ -162,9 +203,89 @@ const MIN_SECTION_HEIGHT = 10;
 const { t } = useI18n();
 const userSettings = useUserSettingsStore();
 
+// The settings as shown: what is saved, or the drafts while editing
 const defaults = ref<ReportDefaults>(loadReportDefaults());
 const bands = ref<Record<string, BandConfig>>(getEffectiveDefaultBandConfig());
+const styles = ref<SavedTableStyle[]>(loadUserTableStyles());
 
+const editing = ref(false);
+const saving = ref(false);
+const snapshot = () => JSON.stringify({ defaults: defaults.value, bands: bands.value, styles: styles.value });
+const savedSnapshot = ref(snapshot());
+// Something was changed since Edit (Save is on)
+const dirty = computed(() => snapshot() !== savedSnapshot.value);
+
+// What is saved, shown again (drafts dropped)
+function reload(): void {
+  defaults.value = loadReportDefaults();
+  bands.value = getEffectiveDefaultBandConfig();
+  styles.value = loadUserTableStyles();
+  savedSnapshot.value = snapshot();
+}
+
+function startEditing(): void {
+  reload();
+  editing.value = true;
+}
+
+function cancelEditing(): void {
+  reload();
+  editing.value = false;
+}
+
+// Save: the drafts are kept in this browser and sent to the server at once
+async function saveSettings(): Promise<void> {
+  if (saving.value) return;
+  saving.value = true;
+  try {
+    saveReportDefaults(defaults.value);
+    try {
+      if (JSON.stringify(bands.value) === JSON.stringify(DEVELOPER_DEFAULT_BAND_CONFIG)) {
+        localStorage.removeItem(GLOBAL_BAND_LIMITS_STORAGE_KEY);
+      } else {
+        localStorage.setItem(GLOBAL_BAND_LIMITS_STORAGE_KEY, JSON.stringify(bands.value));
+      }
+    } catch (error) {
+      console.error("Failed to save the default section heights:", error);
+    }
+    storeUserTableStyles(styles.value);
+    const sent = await userSettings.saveNow();
+    savedSnapshot.value = snapshot();
+    editing.value = false;
+    if (sent) notification.success(t("defaultSettings.savedDone"));
+  } finally {
+    saving.value = false;
+  }
+}
+
+// The user's settings arrived from the server (another device or tab): shown,
+// unless the user is changing them here
+watch(
+  () => userSettings.fromServer,
+  () => {
+    if (!editing.value) reload();
+  },
+);
+
+// Leaving with changes that aren't saved: asked first
+const askLeave = ref(false);
+let leaveAnswer: ((leave: boolean) => void) | null = null;
+function answerLeave(leave: boolean): void {
+  leaveAnswer?.(leave);
+  leaveAnswer = null;
+}
+onBeforeRouteLeave(() => {
+  if (!editing.value || !dirty.value) return true;
+  askLeave.value = true;
+  return new Promise<boolean>((resolve) => {
+    leaveAnswer = resolve;
+  });
+});
+const warnBeforeClosing = (event: BeforeUnloadEvent) => {
+  if (editing.value && dirty.value) event.preventDefault();
+};
+onMounted(() => window.addEventListener("beforeunload", warnBeforeClosing));
+onBeforeUnmount(() => window.removeEventListener("beforeunload", warnBeforeClosing));
 
 const pageOrder = (type: string) => {
   const index = PAGE_ORDER.indexOf(type);
@@ -198,15 +319,6 @@ function maxAllowed(type: string): number {
   return Math.max(MIN_SECTION_HEIGHT, printableHeight.value - othersMin - MIN_SECTION_HEIGHT);
 }
 
-function saveBands(): void {
-  try {
-    localStorage.setItem(GLOBAL_BAND_LIMITS_STORAGE_KEY, JSON.stringify(bands.value));
-  } catch (error) {
-    console.error("Failed to save the default section heights:", error);
-  }
-  userSettings.noteChange();
-}
-
 function onDefaultHeightChange(type: string): void {
   const conf = bandConfig(type);
   if (typeof conf.defaultHeight === "number") {
@@ -214,7 +326,6 @@ function onDefaultHeightChange(type: string): void {
     if (conf.defaultHeight > conf.max) conf.max = conf.defaultHeight;
     if (conf.defaultHeight < conf.min) conf.min = conf.defaultHeight;
   }
-  saveBands();
 }
 
 function onMinChange(type: string): void {
@@ -224,7 +335,6 @@ function onMinChange(type: string): void {
     if (conf.min > conf.max) conf.max = conf.min;
     if (conf.defaultHeight < conf.min) conf.defaultHeight = conf.min;
   }
-  saveBands();
 }
 
 function onMaxChange(type: string): void {
@@ -234,18 +344,12 @@ function onMaxChange(type: string): void {
     if (conf.max < conf.min) conf.min = conf.max;
     if (conf.defaultHeight > conf.max) conf.defaultHeight = conf.max;
   }
-  saveBands();
 }
 
+// Section Heights back to the original (a draft until Save)
 function resetBandLimitsToDefault(notify: boolean | Event = true): void {
   bands.value = JSON.parse(JSON.stringify(DEVELOPER_DEFAULT_BAND_CONFIG)) as Record<string, BandConfig>;
-  try {
-    localStorage.removeItem(GLOBAL_BAND_LIMITS_STORAGE_KEY);
-  } catch (error) {
-    console.error("Failed to remove the default section heights:", error);
-  }
-  userSettings.noteChange();
-  if (notify !== false) notification.success(t("defaultSettings.originalDone"));
+  if (notify !== false) notification.info(t("defaultSettings.originalDone"));
 }
 
 function changeDefaults(patch: Partial<PageSetupValue>): void {
@@ -253,10 +357,9 @@ function changeDefaults(patch: Partial<PageSetupValue>): void {
     ? DEFAULT_BAND_CHOICES.filter((type) => patch.bandTypes!.includes(type) || type === BAND_TYPE_CONSTANTS.DETAIL)
     : defaults.value.bandTypes;
   defaults.value = { ...defaults.value, ...patch, bandTypes };
-  saveReportDefaults(defaults.value);
 }
 
-// One card back to the app's original settings
+// One card back to the app's original settings (a draft until Save)
 function useOriginal(section: (typeof DEFAULT_CARDS)[number]["section"]): void {
   const original = builtInReportDefaults();
   if (section === "paper") changeDefaults({ pageWidth: original.pageWidth, pageHeight: original.pageHeight });
@@ -265,14 +368,15 @@ function useOriginal(section: (typeof DEFAULT_CARDS)[number]["section"]): void {
     changeDefaults({ leftMargin, rightMargin, topMargin, bottomMargin });
   } else if (section === "font") changeDefaults({ font: { ...original.font } });
   else changeDefaults({ bandTypes: original.bandTypes });
-  notification.success(t("defaultSettings.originalDone"));
+  notification.info(t("defaultSettings.originalDone"));
 }
 
-// Every card and the section heights back to the original settings
+// Every card and the section heights back to the original settings (saved
+// table styles stay: they are the user's own)
 function resetAllToOriginal(): void {
-  defaults.value = resetReportDefaults();
+  defaults.value = builtInReportDefaults();
   resetBandLimitsToDefault(false);
-  notification.success(t("defaultSettings.resetDone"));
+  notification.info(t("defaultSettings.resetDone"));
 }
 </script>
 
@@ -322,6 +426,52 @@ function resetAllToOriginal(): void {
 .defaults-apply {
   border-color: rgba(124, 92, 247, 0.35);
   color: #6440f4;
+}
+.defaults-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border: 1px solid #e6e5ee;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #45425a;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.defaults-btn.is-primary {
+  border-color: #6440f4;
+  background: #6440f4;
+  color: #ffffff;
+}
+.defaults-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.defaults-btn:not(:disabled):hover {
+  border-color: rgba(124, 92, 247, 0.55);
+}
+.defaults-btn.is-primary:not(:disabled):hover {
+  background: #5530e0;
+}
+.spin {
+  animation: defaults-spin 0.9s linear infinite;
+}
+@keyframes defaults-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Being changed: the bar says so */
+.is-editing .defaults-intro {
+  border-color: rgba(100, 64, 244, 0.45);
+  background: rgba(100, 64, 244, 0.1);
+}
+/* Only looked at: the cards show their values, nothing can be changed */
+.default-settings-editor:not(.is-editing) .defaults-card {
+  cursor: default;
 }
 .defaults-reset:hover,
 .defaults-apply:hover {

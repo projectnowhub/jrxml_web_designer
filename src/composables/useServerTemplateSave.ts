@@ -12,9 +12,10 @@
 // The header's save badge follows it (files store saveStatus); a failure
 // shows the server's reason once and is tried again with the next change, the
 // badge or Ctrl+S, never by itself (a failing request used to be sent again
-// and again until the tab crashed). Nothing is kept in this browser: until
-// the server has them, the changes are only in the open designer (closing the
-// page asks first).
+// and again until the tab crashed). Until the server has them, the changes
+// are also in the browser's working copy of the open template
+// (utils/workingCopy.ts, written by PDFDesigner.vue), so a refresh or a
+// closed tab brings them back.
 import { useI18n } from "vue-i18n";
 import { useFilesStore } from "@/stores/files";
 import { saveServerTemplate } from "@/queries/reportCatalogQueries";

@@ -19,6 +19,7 @@ export const TABLE_PRESET_TYPES = [
   "tableComparison",
   "tableActionPlan",
   "tableRiskRegister",
+  "tableRevisionHistory",
 ] as const;
 
 export type TablePresetType = (typeof TABLE_PRESET_TYPES)[number];
@@ -64,6 +65,18 @@ function table(
 
 const label = (ctx: FrameTemplateContext, key: string) => ctx.t(`reportParts.tables.${key}`);
 const numbered = (ctx: FrameTemplateContext, key: string, n: number) => ctx.t(`reportParts.tables.${key}`, { n });
+
+// REVISION HISTORY: one row per issue of the document (revision, date, what
+// changed, who prepared and approved it)
+function revisionHistory(ctx: FrameTemplateContext): CustomTableElement {
+  const l = (key: string) => label(ctx, key);
+  return table(ctx, [10, 16, 40, 17, 17], [
+    row(20, [l("rev"), l("date"), l("description"), l("preparedBy"), l("approvedBy")]),
+    row(18, [{ text: "0", align: "Center" }, l("dateSample"), l("firstIssue"), "", ""]),
+    row(18, [{ text: "1", align: "Center" }, l("dateSample"), l("revisedIssue"), "", ""]),
+    row(18, [{ text: "2", align: "Center" }, "", "", "", ""]),
+  ]);
+}
 
 // KEY STATISTICS: a heading across, then a bold label and its value per row
 function keyValue(ctx: FrameTemplateContext): CustomTableElement {
@@ -196,6 +209,7 @@ function riskRegister(ctx: FrameTemplateContext): CustomTableElement {
 
 const BUILDERS: Record<TablePresetType, (ctx: FrameTemplateContext) => CustomTableElement> = {
   tableKeyValue: keyValue,
+  tableRevisionHistory: revisionHistory,
   tableFinancial: financial,
   tableProgress: progress,
   tableComparison: comparison,

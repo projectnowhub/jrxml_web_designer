@@ -198,7 +198,17 @@
     "coverClassic": "Classic",
     "location": "Location",
     "projectValue": "Project detail",
-    "projectDate": "Project date"
+    "projectDate": "Project date",
+    "partSignatureBlock": "Signature Block",
+    "partApprovalBlock": "Approval Signatures",
+    "partExecutiveSummary": "Executive Summary",
+    "partKeyPoints": "Key Points",
+    "partQuote": "Quote",
+    "partDisclaimer": "Disclaimer",
+    "partSectionDivider": "Section Divider",
+    "partSummaryCards": "Summary Cards",
+    "partInfoBox": "Info Box",
+    "tableRevisionHistory": "Revision History"
   },
   "properties": {
     "title": "Settings",
@@ -552,7 +562,7 @@
     "customPaperSize": "Custom",
     "maximize": "Full height (up to the header). Tip: double-click the panel's top edge.",
     "restore": "Back to the height before",
-    "reportBands": "Report Bands",
+    "reportBands": "Regions",
     "userDefaultsJson": "User Defaults JSON",
     "developerDefaultsJson": "Developer Defaults JSON",
     "copyFailed": "Couldn't copy\nSelect the text and copy it yourself."
@@ -1033,7 +1043,7 @@
       "pasteHere": "Paste where you clicked",
       "delete": "Delete the selected item",
       "moreOptions": "More options for an item (Delete, Bring to Front, Send to Back…); with several selected, for all of them",
-      "editItem": "Type in a text, set up a table or chart, change a picture (a date, a project detail or a project list says where to change it instead)",
+      "editItem": "Type in a text, set up a chart, change a picture (a data table: its Edit data button; a date, a project detail or a project list says where to change it instead)",
       "finishTyping": "Finish typing and keep it",
       "cancelTyping": "Stop typing and throw away what you just typed",
       "bold": "Bold",
@@ -1113,7 +1123,7 @@
       "typedTableTitle": "Typing in a table",
       "typedTableText": "Double-click the table to type in it. Right-click a cell to add rows or columns, or to merge cells.",
       "dataTableTitle": "Project data in a table",
-      "dataTableText": "Double-click the table to choose its table, columns and filters. The rows fill in by themselves.",
+      "dataTableText": "Click Edit data above the table to choose its table, columns and filters. The rows fill in by themselves.",
       "chartTitle": "Setting up a chart",
       "chartText": "Double-click the chart to choose the data it shows.",
       "locationTitle": "A map and an address",
@@ -1178,7 +1188,7 @@
           "tableTitle": "Add a table",
           "tableText": "Click Table in the Element Library and choose Use project data.",
           "tableDataTitle": "Choose its data",
-          "tableDataText": "In the window that opens, pick the data and the columns, then click Apply. Double-click the table to change it later.",
+          "tableDataText": "In the window that opens, pick the data and the columns, then click Apply. To change it later, select the table and click Edit data above it.",
           "previewTitle": "Check it",
           "previewText": "Click Preview PDF at the top to see exactly what will print."
         }
@@ -1442,14 +1452,14 @@
         }
       },
       "presetSignOff": {
-        "title": "Add a sign-off",
-        "intro": "A place for a signature, name, role and date.",
-        "aiPrompt": "Add a sign-off at the end with my name and role.",
+        "title": "Add a signature",
+        "intro": "A place for a signature, with the name, position and date.",
+        "aiPrompt": "Add approval signatures at the end: prepared, reviewed and approved by.",
         "steps": {
-          "addTitle": "Add a sign-off",
-          "addText": "Click Sign-off under Element Presets.",
+          "addTitle": "Add a signature",
+          "addText": "Click Signature Block or Approval Signatures under Element Presets → Sign-off.",
           "typeTitle": "Fill in the name",
-          "typeText": "Click the sign-off, click the name, then double-click it and type. Do the same for the role. The date fills itself in; click it to choose another.",
+          "typeText": "Click the block, click the name, then double-click it and type. Do the same for the position.",
           "previewTitle": "Check it",
           "previewText": "Click Preview PDF at the top to see exactly what will print."
         }
@@ -1476,6 +1486,19 @@
           "addText": "Click Location in the Element Library, or drag Location from Project Fields.",
           "placeTitle": "Set the place",
           "placeText": "Click the location. On the right type the address, latitude and longitude, copy them from a project, or click the small map to put the pin there.",
+          "previewTitle": "Check it",
+          "previewText": "Click Preview PDF at the top to see exactly what will print."
+        }
+      },
+      "presetText": {
+        "title": "Add a text preset",
+        "intro": "Executive Summary, Key Points, Quote, Disclaimer and Section Divider, ready to fill in.",
+        "aiPrompt": "Add an executive summary at the top of the first page.",
+        "steps": {
+          "addTitle": "Add a text preset",
+          "addText": "Click one under Element Presets → Headings & Text, for example Executive Summary.",
+          "typeTitle": "Replace the sample words",
+          "typeText": "Click the block, click the words inside, then double-click them and type your own.",
           "previewTitle": "Check it",
           "previewText": "Click Preview PDF at the top to see exactly what will print."
         }
@@ -1811,7 +1834,17 @@
       "coverFullPhoto": "A whole cover page: one large photo and a dark title band.",
       "coverMinimal": "A whole cover page: logo, large title and an accent line.",
       "coverColourBlock": "A whole cover page: a coloured top half with the title and a photo below.",
-      "coverProjectCard": "A whole cover page: a centred card with the title and key facts."
+      "coverProjectCard": "A whole cover page: a centred card with the title and key facts.",
+      "partSignatureBlock": "A place for one person to sign: a line to sign on, then their name, position and the date.",
+      "partApprovalBlock": "Three people sign side by side: Prepared by, Reviewed by and Approved by, each with a line to sign on, name, position and date.",
+      "partExecutiveSummary": "A soft panel with a coloured bar: a title and a paragraph that summarises the report. The paragraph grows with your words.",
+      "partKeyPoints": "An outlined box with a title and three bullet points for the main points.",
+      "partQuote": "A statement set apart with a coloured bar: the words in italics and who said them.",
+      "partDisclaimer": "The small print at the end of a report: a thin line and a short grey paragraph.",
+      "partSectionDivider": "A title between two lines, to separate the parts of a page.",
+      "partSummaryCards": "Three figures side by side on one panel, each with a label and a short caption.",
+      "partInfoBox": "A light blue panel with a coloured bar: a short title and a line of useful information.",
+      "tableRevisionHistory": "One row per issue of the document: revision, date, what changed, who prepared it and who approved it."
     },
     "placeholder": {
       "headerLine1": "Client - Project Name",
@@ -1827,7 +1860,35 @@
       "signOffName": "Full Name",
       "signOffRole": "Job Title",
       "signOffDate": "Day Month Year",
-      "signOffDateLabel": "Date"
+      "signOffDateLabel": "Date",
+      "signatureLabel": "Signature",
+      "signatureRole": "Position",
+      "signatureDate": "Date:",
+      "preparedBy": "PREPARED BY",
+      "reviewedBy": "REVIEWED BY",
+      "approvedBy": "APPROVED BY",
+      "nameLabel": "Name:",
+      "positionLabel": "Position:",
+      "dateLabel": "Date:",
+      "summaryTitle": "EXECUTIVE SUMMARY",
+      "summaryBody": "Summarise the main findings of this report in a few sentences: what was done, what was found and what comes next.",
+      "keyPointsTitle": "KEY POINTS",
+      "pointOne": "First key point",
+      "pointTwo": "Second key point",
+      "pointThree": "Third key point",
+      "quoteText": "“Add an important statement or quote here.”",
+      "quoteBy": "— Name, Position",
+      "disclaimerText": "Disclaimer: This report is based on the information available at the time it was written. It is for the use of the intended readers only and may not be copied or shared without permission.",
+      "dividerTitle": "OVERVIEW",
+      "card1Label": "TOTAL",
+      "card1Value": "120",
+      "card2Label": "COMPLETED",
+      "card2Value": "85",
+      "card3Label": "IN PROGRESS",
+      "card3Value": "35",
+      "cardCaption": "This period",
+      "infoTitle": "NOTE",
+      "infoBody": "Add useful information for the reader here."
     },
     "tables": {
       "keyValueTitle": "KEY STATISTICS",
@@ -1871,7 +1932,14 @@
       "risk": "RISK",
       "issueN": "Issue {n}",
       "high": "High",
-      "moderate": "Moderate"
+      "moderate": "Moderate",
+      "rev": "REV",
+      "date": "DATE",
+      "preparedBy": "PREPARED BY",
+      "approvedBy": "APPROVED BY",
+      "dateSample": "DD/MM/YYYY",
+      "firstIssue": "First issue",
+      "revisedIssue": "Revised after comments"
     }
   },
   "sectionFit": {
@@ -2385,7 +2453,7 @@
     "dragColumnEdge": "Drag to change these two columns' widths",
     "dragHeaderEdge": "Drag to change the heading row's height",
     "dragRowEdge": "Drag to change the height of the rows (all rows)",
-    "dropHint": "Drag table data here, or double-click to set it up",
+    "dropHint": "Drag table data here, or click Set up data above",
     "placeholderColumn": "Column {n}",
     "loading": "Loading data…",
     "loadFailed": "Couldn't load the data",
@@ -2541,7 +2609,7 @@
       "defaultName": "My style",
       "saved": "Table style \"{name}\" saved",
       "updated": "Table style \"{name}\" updated",
-      "deleteConfirm": "Delete \"{name}\"?",
+      "deleteConfirm": "Delete \"{name}\" for all templates?",
       "needData": "Add data to the table first, then change its look here.",
       "usingStyle": "Using {name}",
       "rowColors": "Row colours",
@@ -2610,79 +2678,26 @@
       "sortBy": "Click to sort: {order}",
       "sortedThen": "Sorted: {now}. Click for {next}",
       "sortedOff": "Sorted: {now}. Click to go back to the default order"
-    }
+    },
+    "editDataHint": "Choose this table's data, columns, filters and totals",
+    "setUpData": "Set up data",
+    "useEditButton": "Click Edit data to change the table's data\nThe button sits above the table's top right corner (also in Basic Settings)."
   },
   "reportBands": {
-    "draft": "Draft",
-    "draftNote": "Built here from the design. The report server will store it as the template's Jmix report once templates are saved there (not yet).",
-    "views": {
-      "tree": "Bands",
-      "sent": "Sent",
-      "stored": "Stored"
-    },
-    "viewHints": {
-      "tree": "Each band loads one part of the template's data when the report runs.",
-      "sent": "Sent as \"bands\" with the template's name and JRXML when it is saved (PUT /v2/api/reporter/templates/{id}).",
-      "stored": "The report the server stores in REPORT_REPORT.xml (the server gives its own ids)."
-    },
     "copied": "Copied",
-    "parametersTitle": "Run parameters",
-    "templateTitle": "Template",
-    "templateLine": "{code} · PDF · {className} (custom class)",
-    "empty": "No project data yet\nDrag a table, chart or project detail from Project Fields: its band shows here.",
-    "today": "today",
-    "groovy": "Groovy",
-    "dataSet": "Data set (Groovy)",
-    "request": "Request (jsonSourceText)",
-    "kinds": {
-      "projectValues": "Project details",
-      "entityRows": "Table rows",
-      "projectList": "Project list",
-      "aggregate": "Chart numbers",
-      "map": "Map and address"
-    },
-    "fills": {
-      "fields": "fills {count} field | fills {count} fields",
-      "table": "fills its table",
-      "chart": "fills its picture",
-      "map": "fills its map and address"
-    },
-    "fields": {
-      "name": "Band name",
-      "kind": "Kind",
-      "source": "Source",
-      "projectProperty": "Project through",
-      "fetchPlan": "Fetch plan",
-      "columns": "Fields",
-      "filters": "Filters",
-      "noFilters": "None (every row of the project)",
-      "sort": "Sort",
-      "sortAsc": "{property}, low to high",
-      "sortDesc": "{property}, high to low",
-      "maxRows": "Up to",
-      "maxRowsValue": "{count} rows",
-      "list": "List on the project",
-      "single": "one record",
-      "chartType": "Chart type",
-      "requests": "Requests",
-      "picture": "Picture",
-      "pictureSize": "{width} × {height} px",
-      "coordinates": "Coordinates",
-      "addressLines": "Address lines",
-      "zoom": "Zoom",
-      "linked": "linked record",
-      "userDefined": "user-defined field {code}"
-    },
-    "labels": {
-      "project": "Project details",
-      "chart": "Chart",
-      "map": "Location"
-    },
-    "parameters": {
-      "project": "Project",
-      "reportDate": "Report date"
-    },
-    "chosenInPreview": "chosen in Preview PDF"
+    "regions": {
+      "title": "Regions sent ({count})",
+      "record": "One record",
+      "rows": "Rows (tabulated)",
+      "collection": "Collection",
+      "projectRecord": "— the project record itself",
+      "attributes": "Attribute | Attributes",
+      "tables": "Tables",
+      "defaultRegion": "Default region: nothing is linked yet",
+      "detailsOnly": "Linked project details only",
+      "hint": "Sent as \"regions\" with every save (PUT /v2/reports/{'{'}id{'}'}/edit); the server makes one band per region.",
+      "jsonTitle": "regions (as sent)"
+    }
   },
   "reportData": {
     "title": "Project Fields",
@@ -2755,6 +2770,9 @@
     "retry": "Try again",
     "dropTextOnText": "Drop it on a text\nText details (name, dates, budget…) go on a text element or empty space.",
     "dropImageOnImage": "Drop the logo on an image element, or on empty space.",
+    "dropNotInTable": "Project details can't go in a table\nDrop it on a text element, or on empty space next to the table.",
+    "dropNotOnContents": "The Table of Contents lists your headings\nDrop the detail on a Heading's title or a Sub-heading, and the contents show it.",
+    "dropNotOnHeadingNumber": "The heading's number is counted for you\nDrop the detail on the heading's title instead.",
     "dropNotOnPageNumber": "A page number can't show project data\nDrop it on another text element.",
     "dropNotOnDate": "A date only takes a project date\nDrop Start Date or Finish Date on it, or drop this detail on a text element.",
     "projectSource": "{project} · {source}",
@@ -3527,10 +3545,12 @@
       },
       "pageSettings": {
         "title": "Default Settings",
-        "what": "What every new template starts with: its paper, margins, font, page sections and section heights. Open them from your account menu (your picture at the top right) → Default Settings.",
+        "what": "What every new template starts with: its paper, margins, font, page sections and section heights, and your saved table styles. Open them from your account menu (your picture at the top right) → Default Settings.",
         "work": [
+          "Click Edit to change them, then Save to keep your changes (Cancel puts everything back). Leaving with changes that aren't saved asks first.",
           "Paper, Page Margins, Font, Page Sections and Section Heights work as in Template Settings, but only for templates you create from now on.",
           "Original on a card (or Reset all to original at the top) puts back what the app came with: A4 portrait, 20 px margins and the usual sections.",
+          "My table styles lists the table looks you saved (Save as table style in a table's Style Settings): rename, recolour or delete them here.",
           "To use them in a template you already have, open it and click Use default on a card in Template Settings."
         ],
         "good": [
@@ -3658,7 +3678,7 @@
         "work": [
           "A typed table: double-click it to type in the cells; Tab moves to the next cell. Handles above the columns and beside the rows choose a whole column or row; then Insert above / below / left / right, Delete, Merge and Split are in Basic Settings and on right-click. The chosen cells' colours, bold, alignment and text size are in Style Settings.",
           "Sizes: drag the lines between columns to change their widths, and the lines under rows to change their heights. A typed table: open it (double-click) and use the short lines between the letters above it and the numbers beside it. A project data table: select it, then drag the purple lines on it (the heading row and the rows have one height each), or drag its top or bottom handle to make the heading and every row taller or shorter together.",
-          "A project data table: double-click it (or Edit data) to choose the data, the columns, filters, totals and highlight rules on the left. On the right are the table's rows from all projects: click a column heading to sort them (the report prints in this order), and page through them with 25, 50 or 100 rows a page. The PDF prints every row of the project you pick in Preview PDF, with totals worked out over all of them.",
+          "A project data table: select it and click Edit data above its top right corner (or in Basic Settings) to choose the data, the columns, filters, totals and highlight rules on the left. On the right are the table's rows from all projects: click a column heading to sort them (the report prints in this order), and page through them with 25, 50 or 100 rows a page. The PDF prints every row of the project you pick in Preview PDF, with totals worked out over all of them.",
           "Style Settings: Customize sets the whole table's look; click a column of a project data table on the page to style its Header, Data and Total cells on their own. Highlight rules, which colour rows or cells by their values (Status is Delayed, Stock up to 100, a date before today), are set in the data setup, next to Filters. A new rule starts with the table's own cell colours; Reset to default puts them back.",
           "Look sets the table style; Customize changes this table's colours only, and Save as table style keeps them for other tables.",
           "Table content switches a table between typed and project data."
@@ -3723,7 +3743,7 @@
       },
       "presetBoxes": {
         "title": "Ready-made boxes",
-        "what": "Boxes with their parts already in place: KPI Box (one important number), Alert Box (a warning), Section Box (a titled area) and Photo Box (a photo with a caption).",
+        "what": "Boxes with their parts already in place: KPI Box (one important number), Alert Box (a warning), Section Box (a titled area), Photo Box (a photo with a caption), Summary Cards (three figures side by side) and Info Box (a note for the reader).",
         "add": "Click one under Element Presets → Boxes, or drag it.",
         "work": [
           "Click once to select the box; click again to select a part, such as the number or the label.",
@@ -3752,18 +3772,18 @@
         ]
       },
       "presetSignOff": {
-        "title": "Sign-off",
-        "what": "A signature above a line, with the name, job title and date.",
-        "add": "Click Sign-off under Element Presets, or drag it.",
+        "title": "Signatures",
+        "what": "A place to sign: Signature Block (one person) and Approval Signatures (Prepared by, Reviewed by and Approved by, side by side). Each has a line to sign on, with the name, position and date under it.",
+        "add": "Click one under Element Presets → Sign-off, or drag it.",
         "work": [
-          "Drop a picture of the signature onto its picture spot.",
-          "Double-click the texts to type the name and job title.",
-          "The date fills itself in with the day the report is printed. Click it to choose another date or look."
+          "Click the block, click a text, then double-click it to type the name or position.",
+          "The line is left empty so the printed report can be signed by hand.",
+          "Put it at the end of the last page, or in the Page Footer to have it on every page."
         ]
       },
       "presetTables": {
         "title": "Ready-made tables",
-        "what": "Typed tables already laid out for monthly reports: Key Statistics, Financial Summary, Progress Table, Comparison Table, Action Plan and Risk Register.",
+        "what": "Typed tables already laid out for reports: Key Statistics, Financial Summary, Progress Table, Comparison Table, Action Plan, Risk Register and Revision History.",
         "add": "Click one under Element Presets → Tables, or drag it.",
         "work": [
           "Double-click it to type over the sample words.",
@@ -3864,6 +3884,16 @@
           "Dropping a project's Location (or one field, such as City) on a Location changes its place and keeps its look.",
           "Dropped from Project Fields, it uses the place of the project the report is made for (empty on the page); typing a place makes it your own.",
           "It is one element: other items can't be dropped into it, they go on top of it on the page."
+        ]
+      },
+      "presetText": {
+        "title": "Text presets",
+        "what": "Ready-made text blocks any report uses: Executive Summary, Key Points, Quote, Disclaimer and Section Divider.",
+        "add": "Click one under Element Presets → Headings & Text, or drag it.",
+        "work": [
+          "Click once to select the block; click again to select a part, such as its title.",
+          "Double-click a text to type your own words. Paragraphs grow with your words in the PDF.",
+          "Change the panel's colour in Style Settings, and the text's look under Text."
         ]
       }
     },
@@ -4126,6 +4156,11 @@
       "watermarkPageMenu": {
         "title": "Watermark",
         "text": "Faint text or a faded logo printed behind every page of this template. It can't be clicked on the page: open the ⋯ menu above any page and choose Change watermark to come back to these settings."
+      },
+      "defaultTableStyles": {
+        "title": "My table styles",
+        "text": "The table looks you saved with Save as table style, for every template. Click a style to see it. With Edit you can rename it, change its colours or delete it, then Save. A table using a deleted style keeps its colours as its own changes.",
+        "example": "Save a \"Finance blue\" style once and use it in every monthly report."
       }
     }
   },
@@ -4143,7 +4178,7 @@
   },
   "defaultSettings": {
     "saveFailed": "Couldn't save your Default Settings\nThey are kept in this browser and saved again with your next change.",
-    "intro": "New templates start with these settings. To change one template only, open it and use Template Settings (click an empty part of the page).",
+    "intro": "New templates start with these settings, and your saved table styles are here. Click Edit to change them. To change one template only, open it and use Template Settings.",
     "reset": "Reset to the app's defaults",
     "resetDone": "Default Settings are back to the original settings.",
     "bandsHint": "The sections every new template starts with. Detail, where your content goes, is always there.",
@@ -4153,7 +4188,24 @@
     "page": {
       "eyebrow": "Account",
       "title": "Default Settings",
-      "subtitle": "The paper, margins, font, page sections and section heights every new template starts with. Saved with your account."
+      "subtitle": "The paper, margins, font, page sections and section heights every new template starts with, and your saved table styles. Saved with your account."
+    },
+    "editingNote": "You are changing your Default Settings. Nothing is kept until you click Save; Cancel puts everything back.",
+    "edit": "Edit",
+    "save": "Save",
+    "savedDone": "Default Settings saved",
+    "leaveTitle": "Leave without saving?",
+    "leaveMessage": "Your changes to the Default Settings aren't saved yet. If you leave now, they are lost.",
+    "leave": "Leave without saving",
+    "keepEditing": "Keep editing",
+    "tableStyles": {
+      "title": "My table styles",
+      "count": "No styles | 1 style | {count} styles",
+      "empty": "No saved table styles yet. In a template, change a table's look (Style Settings → Customize) and click Save as table style: it shows here and in every template.",
+      "viewHint": "Use it on any table in any template: select the table, then choose this style under My styles. Click Edit at the top to rename, recolour or delete it.",
+      "column": "Column {n}",
+      "sample": "Sample",
+      "deleteQuestion": "Delete \"{name}\"? Tables using it keep their colours."
     }
   },
   "myTemplates": {
@@ -4613,9 +4665,9 @@
     }
   },
   "projectList": {
-    "noSetup": "Rows from the project's {list}\nThis table lists every item of the project the report is made for. Change its look and headings in its properties.",
+    "noSetup": "{list}: the whole list prints\nA project list shows every item of the project chosen when the report is made, so there is nothing to set up. To pick columns, filters or totals, use a table from Project Fields → Tables instead. Change its look in Style Settings.",
     "rowsFrom": "{list} (from the project)",
-    "hint": "Every item of this list for the project the report is made for. The page shows one row of the column names."
+    "hint": "Every item of this list prints, for the project chosen when the report is made. Its columns are fixed: there is nothing to set up. Change its look in Style Settings."
   },
   "defaultSettingsJson": {
     "copied": "Copied",
@@ -4631,5 +4683,8 @@
   "projectPicker": {
     "label": "Project",
     "choose": "Choose a project…"
+  },
+  "workingCopy": {
+    "restored": "Your unsaved changes are back\nThey were kept in this browser and are being saved on the server now. Undo works as before."
   }
 }

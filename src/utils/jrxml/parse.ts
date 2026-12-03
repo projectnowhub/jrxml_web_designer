@@ -27,7 +27,7 @@ import {
 } from "../specialPages";
 import { CHART_BINDING_PROPERTY, parseChartBinding } from "../chart/chartTypes";
 import { isWatermark } from "../watermark/watermarkElement";
-import { SAVED_TABLE_STYLES_PROPERTY, parseSavedTableStyles } from "../table/tableThemes";
+import { SAVED_TABLE_STYLES_PROPERTY } from "../table/tableThemes";
 import { BARCODE_TYPE_IDS, BARCODE_VALUES_PROPERTY, parseBarcodeValues } from "../barcode/barcodeTypes";
 import { joinSplitReferences } from "./javaString";
 import {
@@ -36,7 +36,6 @@ import {
   parseSectionLimits,
   parseTemplateFont,
 } from "./templateSettingsXml";
-import type { SavedTableStyle } from "@/types/dataSource";
 import type {
   ReportProperties,
   Field,
@@ -53,7 +52,6 @@ export function parseJRXMLContent(jrxmlContent: string): {
   datasets: SubDataset[];
   variables: Variable[];
   groups: ReportGroup[];
-  tableStyles: SavedTableStyle[];
   reportProperties: Array<{ name: string; value: string }>;
 } {
   const parser = new DOMParser();
@@ -637,11 +635,9 @@ export function parseJRXMLContent(jrxmlContent: string): {
     datasets,
     variables,
     groups,
-    // Report styles are not kept: tables rebuild theirs from their own look,
-    // and saved table styles come from their report property
-    tableStyles: parseSavedTableStyles(
-      reportProperties.find((p) => p.name === SAVED_TABLE_STYLES_PROPERTY)?.value,
-    ),
+    // Report styles are not kept: tables rebuild theirs from their own look;
+    // saved table styles are the user's (Default Settings), an older
+    // template's list is dropped
     reportProperties: reportProperties.filter(
       (p) =>
         p.name !== SAVED_TABLE_STYLES_PROPERTY &&

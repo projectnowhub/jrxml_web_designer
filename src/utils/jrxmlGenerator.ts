@@ -15,7 +15,7 @@ import {
 } from "./jrxml/templateSettingsXml";
 import { generateUUID } from "./jrxml/uuidGenerator";
 import { generateCustomTableXML } from "./jrxml/customTableXml";
-import { generateContentsListXML } from "./jrxml/contentsListXml";
+import { generateContentsListXML, type ContentsRowTarget } from "./jrxml/contentsListXml";
 import { CONTENTS_STYLES_PROPERTY, headingItems, matchHeadings, numberStarts, serializeContentsStyles, type HeadingItem, type NumberStart } from "./contentsList";
 
 import {
@@ -79,14 +79,17 @@ let contentsNumberStarts = new Map<string, NumberStart>();
 const pageBreakUuid = (page: number) => `b0b0b0b0-0000-4000-8000-${page.toString(16).padStart(12, "0")}`;
 const contentsPageUuid = (n: number) => `c0c0c0c0-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 // Headings' titles written as PDF bookmarks (utils/headingSync.ts), by uuid
-let bookmarks = new Map<string, { level: number; label: string }>();
+let bookmarks = new Map<string, { level: number; label: string; expression?: string }>();
 // Every heading with a bookmark, for the contents rows that jump to them
 let headingLinks: HeadingItem[] = [];
 
 // Per contents row: the bookmark of the heading with the same title and level
-// (the nth row with a title goes to the nth heading with it)
-const contentsLinks = (element: ContentsListElement): (string | undefined)[] =>
-  matchHeadings(element.list.entries, headingLinks).map((h) => h?.label);
+// (the nth row with a title goes to the nth heading with it), and the
+// heading's title printed with the project's value when it holds a linked detail
+const contentsLinks = (element: ContentsListElement): (ContentsRowTarget | undefined)[] =>
+  matchHeadings(element.list.entries, headingLinks).map((h) =>
+    h ? { anchor: h.labelExpression ?? javaString(h.label), ...(h.titleExpression ? { title: h.titleExpression } : {}) } : undefined,
+  );
 
 // Default font name
 const DEFAULT_FONT = DEFAULT_REPORT_FONT;
@@ -154,7 +157,8 @@ export function generateJRXMLContent(
   fields: Field[],
   parameters: Parameter[] = [],
   subDatasets: any[] = [],
-  tableStyles: SavedTableStyle[] = [],
+  // The user's saved table styles: not written (each table keeps its look)
+  _tableStyles: SavedTableStyle[] = [],
   variables: any[] = [],
   reportProperties: any[] = [],
   groups: ReportGroup[] = [],
@@ -240,7 +244,8 @@ export function generateJRXMLContent(
   // ============================================================
   // Order 1: properties (report properties)
   // ============================================================
-  // Saved table styles travel with the report as one JSON property
+  // Saved table styles are the user's (Default Settings), not the template's:
+  // each table keeps its own look, so an older template's list is dropped
   const allProperties = [...(reportProperties || [])].filter(
     (p) =>
       p?.name !== SAVED_TABLE_STYLES_PROPERTY &&
@@ -254,9 +259,6 @@ export function generateJRXMLContent(
   const fontValue = serializeTemplateFont(properties.defaultFont);
   if (fontValue) allProperties.push({ name: TEMPLATE_FONT_PROPERTY, value: fontValue });
   allProperties.push({ name: SECTION_LIMITS_PROPERTY, value: serializeSectionLimits(properties.bandLimits) });
-  if (tableStyles.length) {
-    allProperties.push({ name: SAVED_TABLE_STYLES_PROPERTY, value: JSON.stringify(tableStyles) });
-  }
   const specialPagesValue = serializeSpecialPages(properties);
   if (specialPagesValue) allProperties.push({ name: SPECIAL_PAGES_PROPERTY, value: specialPagesValue });
   const headingNumbersValue = serializeHeadingNumbers(properties);
@@ -1052,7 +1054,7 @@ function generateTextFieldXML(element: any): string {
   // A heading's title: a PDF bookmark (worked out each time, never stored)
   const bookmark = element?.uuid ? bookmarks.get(element.uuid) : undefined;
   if (bookmark) {
-    element = { ...element, bookmarkLevel: bookmark.level, anchorNameExpression: javaString(bookmark.label) };
+    element = { ...element, bookmarkLevel: bookmark.level, anchorNameExpression: bookmark.expression ?? javaString(bookmark.label) };
   }
   let xml = `<textField`;
 

@@ -71,6 +71,7 @@ export type SettingId =
   | "tableLook"
   | "tableRowSizes"
   | "tableCustomize"
+  | "defaultTableStyles"
   | "tableCells"
   | "tableHighlights"
   | "typedGrid"
@@ -109,6 +110,7 @@ export type DocPageId =
   | "presetBoxes"
   | "presetHeaderFooter"
   | "presetStatus"
+  | "presetText"
   | "presetSignOff"
   | "presetTables"
   | "pageBorder"
@@ -149,7 +151,7 @@ export const DOC_PAGES: DocPage[] = [
     group: "start",
     settings: ["templatePaper", "templateMargins", "templateFont", "templateBands", "reportSections"],
   },
-  { id: "pageSettings", group: "start", settings: [] },
+  { id: "pageSettings", group: "start", settings: ["defaultTableStyles"] },
   {
     id: "text",
     group: "basic",
@@ -290,6 +292,14 @@ export const DOC_PAGES: DocPage[] = [
     sample: (ctx) => [buildReportPart("partReportHeader", ctx)],
   },
   {
+    id: "presetText",
+    group: "presets",
+    tile: "partExecutiveSummary",
+    settings: ["positionSize", "boxStyle", "background", "textSettings"],
+    guides: ["presetText"],
+    sample: (ctx) => [buildReportPart("partExecutiveSummary", ctx)],
+  },
+  {
     id: "presetStatus",
     group: "presets",
     tile: "partRiskLegend",
@@ -300,10 +310,10 @@ export const DOC_PAGES: DocPage[] = [
   {
     id: "presetSignOff",
     group: "presets",
-    tile: "partSignOff",
-    settings: ["positionSize", "textSettings", "picture"],
+    tile: "partSignatureBlock",
+    settings: ["positionSize", "textSettings"],
     guides: ["presetSignOff"],
-    sample: (ctx) => [buildReportPart("partSignOff", ctx)],
+    sample: (ctx) => [buildReportPart("partSignatureBlock", ctx)],
   },
   {
     id: "presetTables",
@@ -374,7 +384,7 @@ export const DOC_PAGES: DocPage[] = [
 // page but those of tiles hidden for now (config/appEnvironment.ts); their
 // pages still open from This item for an element already on the page
 const HIDDEN_DOC_PAGES = new Set<string>([
-  ...(SHOW_IMAGE_ELEMENT ? [] : ["image", "presetSignOff"]),
+  ...(SHOW_IMAGE_ELEMENT ? [] : ["image"]),
   ...(SHOW_CHARTS ? [] : ["chart"]),
   ...(SHOW_LOCATION ? [] : ["location"]),
 ]);
@@ -434,7 +444,7 @@ export const TOOLS: { id: ToolId; keys?: string[][]; parts?: string[] }[] = [
   // The File menu and Download JRXML are shown to developers only
   ...(SHOW_DEVELOPER_TOOLS ? [{ id: "file" as const, keys: [["Alt", "N"], ["Mod", "O"], ["Mod", "S"]] }] : []),
   { id: "undo", keys: [["Mod", "Z"]] },
-  { id: "redo", keys: [["Mod", "Y"]] },
+  { id: "redo", keys: [["Mod", "Y"], ["Mod", "Shift", "Z"]] },
   // Its keys are shown next to each item of the Page menu (three combos in
   // one hover card read as a jumble)
   { id: "addPage" },

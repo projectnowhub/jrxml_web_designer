@@ -88,7 +88,26 @@ function backgroundOf(loc: Location): string {
 // Words that are only ever placeholders (not "Date", "Low Risk", "Table of Contents"…)
 const PLACEHOLDER_KEYS: Array<[string, string[]]> = [
   ["framePresets.placeholder", ["kpiLabel", "kpiValue", "kpiCaption", "alertTitle", "alertBody", "sectionTitle", "photoCaption", "photoMeta"]],
-  ["reportParts.placeholder", ["headerLine1", "headerLine2", "sectionTitle", "subHeading", "note", "signOffName", "signOffRole"]],
+  [
+    "reportParts.placeholder",
+    [
+      "headerLine1",
+      "headerLine2",
+      "sectionTitle",
+      "subHeading",
+      "note",
+      "signOffName",
+      "signOffRole",
+      "signatureRole",
+      "summaryBody",
+      "pointOne",
+      "pointTwo",
+      "pointThree",
+      "quoteText",
+      "quoteBy",
+      "infoBody",
+    ],
+  ],
   ["pageDesigns.placeholder", ["projectName", "reportNumber", "reportTitle", "preparedFor", "preparedBy", "client", "location", "contractSum"]],
 ];
 
@@ -214,7 +233,8 @@ export function elementChecks(loc: Location): ReportCheck[] {
   }
 
   // Words left from a design or ready-made piece
-  const words = e.type === "textField" ? printedText(e).trim().toLowerCase() : "";
+  // (a bullet point's "•" doesn't count: Key Points' placeholders are bullets)
+  const words = e.type === "textField" ? printedText(e).replace(/^\u2022\s*/, "").trim().toLowerCase() : "";
   if (words && placeholders().has(words)) check(`still shows the placeholder "${printedText(e).trim()}": put in the real words (ask the user when you don't know them)`);
   if (kind === "sectionHeading") {
     const title = sectionHeadingParts(e as FrameElement).titleParts[0];

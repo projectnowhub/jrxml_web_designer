@@ -48,11 +48,12 @@
     <template v-else>
       <TemplateList
         :kind="isDefault ? 'default' : 'server'"
-        :templates="listItems"
+        :templates="listChanging ? [] : listItems"
         :owner="t('reportCatalog.defaultTemplates.owner')"
         :sort="listSort"
         :dir="listDir"
-        :skeletons="list.isPending.value ? 4 : 0"
+        :skeletons="listSkeletons"
+        :aria-busy="listChanging || list.isPending.value"
         @sort="sortList"
       />
       <PageNavigation
@@ -122,7 +123,9 @@ const toCard = (item: ReportDefinitionSummary): TemplateCard => ({ ...item, owne
 const grid = useInfiniteQuery(
   computed(() => ({
     ...defaultTemplateGridQuery(
-      { isDefault: props.isDefault, sort: "name", dir: "asc" },
+      props.isDefault
+        ? { isDefault: true, sort: "name", dir: "asc" }
+        : { isDefault: false, sort: SERVER_SORT.lastModified, dir: "desc" },
       DEFAULT_TEMPLATE_PAGE_SIZE,
     ),
     enabled: view.value === "grid",
@@ -142,8 +145,11 @@ const gridSkeletons = computed(() =>
 );
 
 // List: one page, sorted by a heading click
-const listSort = ref<TemplateSort>("name");
-const listDir = ref<TemplateSortDirection>("asc");
+// The user's own templates: the last edited first (the one worked on most
+// recently is usually the next one opened); the default templates, a small
+// fixed set, A to Z
+const listSort = ref<TemplateSort>(props.isDefault ? "name" : "lastModified");
+const listDir = ref<TemplateSortDirection>(props.isDefault ? "asc" : "desc");
 const listPage = ref(1);
 const pageSizeKey = PAGE_SIZE_KEY_PREFIX + (props.isDefault ? "default" : "server");
 const listSize = ref<number>(storedListSize());
@@ -183,6 +189,13 @@ const list = useQuery(
   })),
 );
 const listItems = computed(() => list.data.value?.items.map(toCard) ?? []);
+// Another sort, page or Per page on its way: the last page's rows give way to
+// skeleton rows (as many as were shown, at least 4) until it arrives, so it's
+// clear the list is being fetched; the headings and page bar stay
+const listChanging = computed(() => list.isPlaceholderData.value && list.isFetching.value);
+const listSkeletons = computed(() =>
+  list.isPending.value ? 4 : listChanging.value ? Math.max(4, Math.min(listItems.value.length, listSize.value)) : 0,
+);
 
 function sortList(column: TemplateSort) {
   if (listSort.value === column) listDir.value = listDir.value === "asc" ? "desc" : "asc";

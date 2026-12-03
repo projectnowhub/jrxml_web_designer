@@ -63,6 +63,16 @@ export function useUndoRedo<State>(options: {
     options.onAfterRestore?.();
   }
 
+  // Every step as it is, and putting steps back (the browser's working copy
+  // of the open template, brought back after a refresh)
+  function stacks(): { undo: State[]; redo: State[] } {
+    return { undo: [...historyStack.value], redo: [...redoStack.value] };
+  }
+  function setStacks(undo: State[], redo: State[]) {
+    historyStack.value = undo.slice(-options.maxHistorySize);
+    redoStack.value = redo.slice(-options.maxHistorySize);
+  }
+
   // Forget every step (a fresh designer)
   function clear() {
     historyStack.value = [];
@@ -77,6 +87,8 @@ export function useUndoRedo<State>(options: {
     redo,
     snapshot,
     restore,
+    stacks,
+    setStacks,
     clear
   };
 }

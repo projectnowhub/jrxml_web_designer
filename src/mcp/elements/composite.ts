@@ -51,7 +51,7 @@ import {
   PAGE_BORDER_TYPE,
   setBoxCornerRadii,
 } from "@/utils/framePresets";
-import { buildReportPart, isReportPartType, reportPartBand, type ReportPartType } from "@/utils/reportParts";
+import { buildReportPart, COMMON_PART_TYPES, isReportPartType, reportPartBand, type ReportPartType } from "@/utils/reportParts";
 import { TABLE_PRESET_TYPES } from "@/utils/tablePresets";
 import { fitTableToBox, visibleCells } from "@/utils/customTable";
 import {
@@ -682,7 +682,15 @@ export const tableOfContentsKind: ElementKind = {
 // ---------------------------------------------------------------------------
 
 const BOX_PRESETS = FRAME_TEMPLATE_TYPES.filter((t) => t !== PAGE_BORDER_TYPE);
-const PART_PRESETS = ["partReportHeader", "partPageFooter", "partNote", "partRiskLegend", "partStatusDot", "partSignOff"] as const;
+const PART_PRESETS = [
+  "partReportHeader",
+  "partPageFooter",
+  "partNote",
+  "partRiskLegend",
+  "partStatusDot",
+  "partSignOff",
+  ...COMMON_PART_TYPES,
+] as const;
 export const PRESETS = [...BOX_PRESETS, ...PART_PRESETS, ...TABLE_PRESET_TYPES] as const;
 
 // The texts of a preset in reading order (top to bottom, left to right)
@@ -715,7 +723,7 @@ export const presetKind: ElementKind = {
   kind: "preset",
   tool: "create_preset",
   description:
-    "Add one of the library's ready-made pieces: frameKpiCard (label / big number / caption card), frameAlertBox (title + text on red tint), frameTitledSection (bordered block with dark title strip, full width), framePhotoCard (photo + caption + meta), partReportHeader (dark banner, 2 title lines and the report's month, a date that fills itself in; page header), partPageFooter (rule, \"Page X of N\", logo spot; page footer), partNote (small italic note), partRiskLegend (green / amber / red legend), partStatusDot, partSignOff (signature spot, name, role, and the date, which fills itself in), and typed tables tableKeyValue, tableFinancial, tableProgress, tableComparison, tableActionPlan, tableRiskRegister. Use texts to replace its placeholder words.",
+    "Add one of the library's ready-made pieces: frameKpiCard (label / big number / caption card), frameAlertBox (title + text on red tint), frameTitledSection (bordered block with dark title strip, full width), framePhotoCard (photo + caption + meta), partReportHeader (dark banner, 2 title lines and the report's month, a date that fills itself in; page header), partPageFooter (rule, \"Page X of N\", logo spot; page footer), partNote (small italic note), partRiskLegend (green / amber / red legend), partStatusDot, partSignOff (signature picture spot, name, role, and the date, which fills itself in), partSignatureBlock (one signer: a line to sign on, name, position, \"Date:\"; no picture), partApprovalBlock (Prepared by / Reviewed by / Approved by side by side, each a line to sign on with Name / Position / Date; full width), partExecutiveSummary (tinted panel: title + paragraph that grows), partKeyPoints (outlined box: title + 3 bullet lines), partQuote (accent bar, italic statement, who said it), partDisclaimer (thin line + small grey paragraph), partSectionDivider (a title between two lines), partSummaryCards (three label / figure / caption columns on one panel), partInfoBox (blue panel: title + one line of information), and typed tables tableKeyValue, tableFinancial, tableProgress, tableComparison, tableActionPlan, tableRiskRegister, tableRevisionHistory (rev / date / description / prepared by / approved by). Use texts to replace its placeholder words.",
   properties: {
     preset: { type: "string", enum: PRESETS },
     texts: {

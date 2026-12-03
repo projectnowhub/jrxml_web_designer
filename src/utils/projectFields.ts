@@ -12,6 +12,16 @@ import { isLocationElement, isLocationPart } from "./location/locationElement";
 import { getProjectValueLink, isLinkableField, isProjectDateKey, linkProjectValue, setProjectValueLink } from "./projectValue";
 import type { ProjectField } from "@/types/dataSource";
 
+// Marks read here by name, not imported: the generator loads this module, and
+// headingSync / the watermark module load the stores and the element registry
+// A Heading's number part (headingSync.ts HEADING_NUMBER_PROPERTY)
+const HEADING_NUMBER_MARK = "com.cdp.heading.number";
+// The watermark (watermark/watermarkElement.ts WATERMARK_PROPERTY)
+const WATERMARK_MARK = "com.cdp.watermark";
+const hasMark = (element: DesignElement, name: string) => !!element.properties?.some((p) => p?.name === name);
+export const isHeadingNumberPart = (element: DesignElement) => hasMark(element, HEADING_NUMBER_MARK);
+const isWatermark = (element: DesignElement) => element.type === "image" && hasMark(element, WATERMARK_MARK);
+
 // The project's whole location (a Location element) or one of its fields
 export const isLocationField = (field: ProjectField) => field.type === "location" || field.key.startsWith("location.");
 
@@ -24,6 +34,10 @@ export const isLocationField = (field: ProjectField) => field.type === "location
 export function canTakeProjectField(element: DesignElement, field: ProjectField): boolean {
   if (isLocationElement(element) || isLocationPart(element)) return isLocationField(field);
   if (field.type === "location") return false;
+  // A Heading's number is counted by the designer (its title takes a detail)
+  if (isHeadingNumberPart(element)) return false;
+  // The watermark is drawn from its own setup
+  if (isWatermark(element)) return false;
   if (element.type === "image") return field.type === "image";
   // A Date (e.g. a design's date) takes the project's start / finish date
   if (element.type === "textField" && isDateElement(element)) return isProjectDateKey(field.key);
