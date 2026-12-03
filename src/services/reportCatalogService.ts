@@ -4,7 +4,7 @@
 // Caching is TanStack Query's (queries/reportCatalogQueries.ts).
 //
 //   1. Templates        GET  /v2/table/rptadn_TenantReport?filter={isDefault = true|false}&limit&offset&returnCount&sort=<field>,id|-<field>,id   getReportDefinitionsFromServer
-//   2. One template     GET  /v2/table/rptadn_TenantReport/{id}?fetchPlan=tenantReport-list-fp (report.templates[].content = the JRXML)                                                getReportDefinition
+//   2. One template     GET  /v2/table/rptadn_TenantReport/{id}?fetchPlan=tenantReport-fetch-plan (report.templates[].content = the JRXML)                                                getReportDefinition
 //   2b. Duplicate       POST /v2/reports/copy  { id (the row's own id, never report.id) }  → the copy is one of the tenant's own (isDefault false)       postCopyTemplate
 //   6. Run a report     POST /rest/reports/run/{reportId}  { parameters } → the PDF (Preview PDF; reportId = the row's report.id)  postRunReport
 //
