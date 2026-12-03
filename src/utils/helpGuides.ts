@@ -99,7 +99,6 @@ const tile = (type: string) => [`.element-item[data-tile="${type}"]`, '[data-hel
 const PAGE_MENU = ['[data-help="add-page"]', ".more-menu"];
 const PREVIEW = ['[data-help="preview"]'];
 
-const hasProject = (ctx: GuideContext) => (ctx.properties.projects?.length ?? 0) > 0;
 const hasCover = (ctx: GuideContext) => !!ctx.properties.coverPage;
 const coverDesigned = (ctx: GuideContext) =>
   hasCover(ctx) &&
@@ -122,7 +121,6 @@ const contentsToc = (ctx: GuideContext) =>
       el.type === "contentsList" && band.type === "detail" && pageKind(ctx.properties, page) === "contents",
   )?.el ?? null;
 
-const PROJECT: GuideStep = { key: "project", done: hasProject, target: () => [".hpp-select"] };
 const PREVIEW_STEP: GuideStep = { key: "preview", done: previewed, target: () => PREVIEW };
 const ADD_COVER: GuideStep = { key: "cover", done: hasCover, target: () => PAGE_MENU };
 const COVER_DESIGN: GuideStep = {
@@ -352,7 +350,6 @@ const JOB_GUIDES: Guide[] = [
   {
     id: "dataTable",
     steps: [
-      PROJECT,
       { key: "table", done: (ctx) => !!dataTable(ctx), target: () => tile("table") },
       {
         key: "tableData",
@@ -365,7 +362,6 @@ const JOB_GUIDES: Guide[] = [
   {
     id: "chart",
     steps: [
-      PROJECT,
       { key: "chart", done: (ctx) => !!chart(ctx), target: () => tile("chart") },
       {
         key: "chartData",

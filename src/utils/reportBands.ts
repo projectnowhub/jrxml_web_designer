@@ -8,7 +8,7 @@
 
 import i18n from "@/i18n";
 import type { Band, ChartElement, DesignElement, FrameElement } from "@/types";
-import type { ChartBinding, ReportProject, TableFilter } from "@/types/dataSource";
+import type { ChartBinding, TableFilter } from "@/types/dataSource";
 import type {
   AggregateBand,
   BandField,
@@ -134,10 +134,10 @@ function tableBands(bands: Band[]): (EntityRowsBand | ProjectListBand)[] {
 function chartBands(bands: Band[]): AggregateBand[] {
   return [...charts(bands)].flatMap((element): AggregateBand[] => {
     const binding = normalizeChartBinding(element.binding);
-    const requests = chartRequests({ ...binding, projectId: binding.projectId ? PROJECT : undefined, filters: withPlaceholders(binding.filters) });
+    const requests = chartRequests({ ...binding, projectId: PROJECT, filters: withPlaceholders(binding.filters) });
     if (!requests.length || !element.uuid) return [];
     const entity = requests[0]!.entityName;
-    const { filters: _filters, projectName: _name, ...drawing } = binding;
+    const { filters: _filters, ...drawing } = binding;
     const chart: ChartBinding = { ...drawing, projectId: PROJECT };
     return [{
       name: bandName(CHART_BAND_PREFIX, element.uuid),
@@ -186,7 +186,8 @@ function mapBands(bands: Band[]): MapBand[] {
 
 // The report's run parameters: the project (the template's by default) and
 // the day the moving date ranges are worked out from (today by default)
-function runParameters(project: ReportProject | undefined): BandParameterSpec[] {
+// The project is chosen for each run (a template has none): no default
+function runParameters(): BandParameterSpec[] {
   return [
     {
       alias: PROJECT_PARAMETER,
@@ -194,7 +195,6 @@ function runParameters(project: ReportProject | undefined): BandParameterSpec[] 
       type: "ENTITY",
       entity: Entity.PROJECT,
       required: true,
-      ...(project?.id ? { defaultValue: project.id } : {}),
     },
     {
       alias: REPORT_DATE_PARAMETER,
@@ -206,7 +206,7 @@ function runParameters(project: ReportProject | undefined): BandParameterSpec[] 
   ];
 }
 
-export function buildReportBands(bands: Band[], project: ReportProject | undefined): ReportBandsPayload {
+export function buildReportBands(bands: Band[]): ReportBandsPayload {
   const details = projectBand(bands);
   const list: BandSpec[] = [
     ...(details ? [details] : []),
@@ -214,5 +214,5 @@ export function buildReportBands(bands: Band[], project: ReportProject | undefin
     ...chartBands(bands),
     ...mapBands(bands),
   ];
-  return { parameters: runParameters(project), bands: list };
+  return { parameters: runParameters(), bands: list };
 }

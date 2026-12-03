@@ -72,11 +72,12 @@ export function chartRequests(binding: ChartBinding, today = new Date()): Aggreg
   const base = {
     entityName,
     ...(binding.filters?.length ? { filter: toJmixFilter(binding.filters, today) } : {}),
-    globalFilter: {
-      group: "AND" as const,
-      // The chart's project, as the CDP app sends it ("contract.project.id" for contract records)
-      conditions: [projectCondition(entityName, binding.projectId!, "=")],
-    },
+    // The run's project, as the CDP app sends it ("contract.project.id" for
+    // contract records); none in the designer (every project's numbers: a
+    // template has no project)
+    ...(binding.projectId
+      ? { globalFilter: { group: "AND" as const, conditions: [projectCondition(entityName, binding.projectId, "=")] } }
+      : {}),
   };
   if (!base.filter) delete base.filter;
   switch (chartTypeInfo(binding.chartType).shape) {

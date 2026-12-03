@@ -20,8 +20,8 @@
         <Database :size="14" aria-hidden="true" />
         <span class="tdp-source-name">{{
           binding.list
-            ? t("projectList.rowsFrom", { project: binding.projectName, list: binding.sourceName })
-            : t("reportData.projectSource", { project: binding.projectName, source: binding.sourceName })
+            ? t("projectList.rowsFrom", { list: binding.sourceName })
+            : binding.sourceName
         }}</span>
         <span class="tdp-muted">{{ t("dataTable.panel.columnCount", binding.columns.length) }}</span>
       </div>

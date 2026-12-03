@@ -25,11 +25,12 @@
         </div>
         <div class="tables-list">
           <div v-if="!dataItems.length" class="empty-hint">{{ t("pdfPreview.data.none") }}</div>
+          <div v-else-if="!chosenProject.project" class="empty-hint">{{ t("pdfPreview.data.chooseProject") }}</div>
           <p v-else class="server-note">
             <Info :size="12" aria-hidden="true" />
             {{ t("pdfPreview.data.serverNote") }}
           </p>
-          <template v-for="entry in dataItems" :key="entry.element.uuid">
+          <template v-for="entry in chosenProject.project ? dataItems : []" :key="entry.element.uuid">
           <PreviewChartCard
             v-if="entry.kind === 'chart'"
             :chart="entry.element"
@@ -49,7 +50,7 @@
             </div>
             <div class="card-source">
               <Database :size="12" aria-hidden="true" />
-              {{ t("reportData.projectSource", { project: entry.binding.projectName, source: entry.binding.sourceName }) }}
+              {{ t("reportData.projectSource", { project: chosenProject.project?.name ?? "", source: entry.binding.sourceName }) }}
               <span class="muted">· {{ rowCountText(entry.binding.datasetName) }}</span>
             </div>
             <div class="chips">
@@ -103,15 +104,27 @@
       <!-- PDF Preview -->
       <div class="pdf-panel">
         <div class="pdf-toolbar">
-          <n-button type="primary" size="small" @click="generatePreview" :loading="isGenerating">
+          <!-- The project the report is made for: a template has none, so
+               it is picked here (kept for this session) -->
+          <div class="pdf-project" data-help="preview-project">
+            <span class="pdf-project-label">{{ t("pdfPreview.projectLabel") }}</span>
+            <ProjectPicker :project="chosenProject.project" @choose="chosenProject.choose" />
+          </div>
+          <n-button type="primary" size="small" :disabled="!chosenProject.project" @click="generatePreview" :loading="isGenerating">
             <template #icon><RefreshCw :size="13" /></template>
             {{ t("pdfPreview.generateBtn") }}
           </n-button>
         </div>
         <div class="pdf-stage">
           <iframe v-show="pdfState === 'ready'" ref="iframeRef" class="pdf-iframe" :src="previewUrl"></iframe>
+          <!-- No project yet: which one the report is for -->
+          <div v-if="pdfState === 'choose'" class="pdf-status" role="status">
+            <span class="status-icon is-ask"><FolderKanban :size="22" aria-hidden="true" /></span>
+            <strong>{{ t("pdfPreview.chooseTitle") }}</strong>
+            <span>{{ t("pdfPreview.chooseHint") }}</span>
+          </div>
           <!-- Being made: a page drawn as skeletons -->
-          <div v-if="pdfState === 'building'" class="pdf-status" role="status">
+          <div v-else-if="pdfState === 'building'" class="pdf-status" role="status">
             <div class="pdf-skeleton-page" aria-hidden="true">
               <SkeletonBlock width="55%" height="16px" />
               <SkeletonBlock width="35%" height="10px" />
@@ -160,6 +173,7 @@ import {
   Circle,
   CircleAlert,
   Database,
+  FolderKanban,
   Funnel,
   Info,
   LoaderCircle,
@@ -171,6 +185,8 @@ import BaseModal from "./BaseModal.vue";
 import DataGrid from "../common/DataGrid.vue";
 import PreviewChartCard from "./PreviewChartCard.vue";
 import SkeletonBlock from "../common/SkeletonBlock.vue";
+import ProjectPicker from "../common/ProjectPicker.vue";
+import { useChosenProjectStore } from "@/stores/chosenProject";
 import { ref, computed, watch, onUnmounted, reactive } from "vue";
 import { useI18n } from "vue-i18n";
 import { NButton } from "naive-ui";
@@ -191,8 +207,8 @@ const { t, locale } = useI18n();
 
 const props = defineProps<{
   visible: boolean;
-  // Gets the template ready (charts, barcodes, maps, project), saves it on the
-  // report server and gives the Jmix report to run
+  // Gets the template ready (charts, barcodes, maps), saves it on the report
+  // server and gives the Jmix report to run for the chosen project
   prepare: () => Promise<TemplatePdfRun>;
   // The template is saved before the run (not a default template, which is
   // only run): the popup shows the saving step first
@@ -208,12 +224,16 @@ const emit = defineEmits<{
   "edit-chart": [uuid: string];
 }>();
 
+// The project the report is made for (this session's; a template has none)
+const chosenProject = useChosenProjectStore();
+
 const showTables = ref(true);
 const isGenerating = ref(false);
 const iframeRef = ref<HTMLIFrameElement | null>(null);
 const previewUrl = ref<string>("about:blank");
-// The PDF: being made, shown, or couldn't be made (with what went wrong)
-const pdfState = ref<"building" | "ready" | "failed">("building");
+// The PDF: waiting for a project, being made, shown, or couldn't be made
+// (with what went wrong)
+const pdfState = ref<"choose" | "building" | "ready" | "failed">("building");
 // While building: saving the changes on the server, then making the PDF
 const step = ref<"saving" | "building">("saving");
 const pdfError = ref("");
@@ -283,14 +303,22 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message.trim() : "";
 }
 
-// One table's rows and totals (also its Try again)
+// One table's rows and totals for the chosen project (also its Try again)
 async function loadRows(binding: TableDataBinding): Promise<void> {
+  const projectId = chosenProject.project?.id;
+  if (!projectId) return;
   const state: TableRowsState = { rows: [], totalCount: 0, totals: {}, loading: true, failed: false };
   tableRows[binding.datasetName] = state;
   try {
-    const [result, totals] = await Promise.all([fetchTableRows(binding, TABLE_ROWS_LIMIT), fetchTableTotals(binding)]);
+    const [result, totals] = await Promise.all([
+      fetchTableRows(binding, TABLE_ROWS_LIMIT, projectId),
+      fetchTableTotals(binding, projectId),
+    ]);
+    // Another project picked meanwhile: its own rows are on their way
+    if (chosenProject.project?.id !== projectId) return;
     tableRows[binding.datasetName] = { ...state, rows: result.rows, totalCount: result.totalCount, totals, loading: false };
   } catch (error) {
+    if (chosenProject.project?.id !== projectId) return;
     tableRows[binding.datasetName] = { ...state, loading: false, failed: true, error: errorText(error) };
   }
 }
@@ -312,6 +340,14 @@ async function generatePreview() {
   // A newer preview replaces an older one: the older answer is ignored when it
   // arrives (requests are never cancelled, see apiClient)
   previewController?.abort();
+  // No project yet: the popup asks for one (the run needs it)
+  if (!chosenProject.project) {
+    previewController = null;
+    isGenerating.value = false;
+    pdfState.value = "choose";
+    return;
+  }
+  const projectId = chosenProject.project.id;
   const controller = new AbortController();
   previewController = controller;
   isGenerating.value = true;
@@ -320,11 +356,12 @@ async function generatePreview() {
   step.value = props.savesFirst ? "saving" : "building";
 
   try {
-    // The template made ready and saved, then its Jmix report run on the server
+    // The template made ready and saved, then its Jmix report run on the
+    // server for the chosen project
     const run = await props.prepare();
     if (controller.signal.aborted) return;
     step.value = "building";
-    const pdf = await runTemplatePdf(run);
+    const pdf = await runTemplatePdf({ ...run, projectId });
     if (controller.signal.aborted) return;
     setPreviewUrl(URL.createObjectURL(pdf));
     pdfState.value = "ready";
@@ -377,6 +414,17 @@ watch(
     loadAllRows();
   },
   { immediate: true },
+);
+
+// Another project picked: the PDF and the side panel's rows are made for it
+watch(
+  () => chosenProject.project?.id,
+  (id, before) => {
+    if (!props.visible || !id || id === before) return;
+    setPreviewUrl("about:blank");
+    generatePreview();
+    loadAllRows();
+  },
 );
 </script>
 
@@ -546,7 +594,23 @@ watch(
   padding: 8px 12px;
   border-bottom: 1px solid var(--border-color, #e0e0e0);
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pdf-project {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pdf-project-label {
+  flex-shrink: 0;
+  color: #45425a;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .pdf-stage {
@@ -649,6 +713,11 @@ watch(
   border-radius: 50%;
   background: rgba(229, 72, 77, 0.1);
   color: #e5484d;
+}
+
+.status-icon.is-ask {
+  background: rgba(100, 64, 244, 0.1);
+  color: #6440f4;
 }
 
 .error-details {

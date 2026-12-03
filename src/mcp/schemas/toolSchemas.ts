@@ -80,11 +80,11 @@ export const FIND_ELEMENTS_SCHEMA = tool(
 
 export const GET_REPORT_DATA_SCHEMA = tool(
   'get_report_data',
-  'List the projects whose data a report can show (the first 30 A to Z; search finds others by name or code); with projectId, that project\'s details, lists (team, companies, contracts, the manager\'s details: copy them into text / typed tables), data sources (tables of rows) and its location (for create_location); with projectId and sourceId, the source\'s columns (key, name, type). Needed for create_data_table and the data of create_chart.',
+  'What a report can show. A template has no project (every project has the same fields; the report prints the project chosen when it is made): without arguments, the project details (keys for projectValue, shown in the designer as «name»), the project\'s lists (manager, team, companies: list keys for create_data_table) and the data sources (tables of rows); with sourceId, the source\'s columns (key, name, type, filter values). search lists projects by name or code and projectId gives one project\'s location, only to copy a fixed place into create_location. Needed for projectValue, create_data_table and the data of create_chart.',
   {
-    projectId: { type: 'string' },
     sourceId: { type: 'string' },
-    search: { type: 'string', description: 'Only projects whose name or code contains this' }
+    search: { type: 'string', description: 'Projects whose name or code contains this (only to copy a place from)' },
+    projectId: { type: 'string', description: 'That project\'s location (only to copy a fixed place into create_location)' }
   },
   [],
   true

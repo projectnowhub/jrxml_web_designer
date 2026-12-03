@@ -145,7 +145,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const reportStore = useReportStore();
-const { bands, reportProperties } = storeToRefs(reportStore);
+const { bands } = storeToRefs(reportStore);
 const filesStore = useFilesStore();
 
 const view = ref<View>("tree");
@@ -157,7 +157,7 @@ const templateClassName = CUSTOM_TEMPLATE_CLASS.split(".").pop();
 const payload = computed(() => {
   void reportStore.jrxmlVersion;
   if (!props.active) return { parameters: [], bands: [] };
-  return buildReportBands(bands.value, reportProperties.value?.projects?.[0]);
+  return buildReportBands(bands.value);
 });
 
 const structure = computed(() =>
@@ -172,7 +172,7 @@ const shownJson = computed(() => JSON.stringify(view.value === "stored" ? struct
 
 function parameterValue(alias: string): string {
   if (alias !== PROJECT_PARAMETER) return t("reportBands.today");
-  return reportProperties.value?.projects?.[0]?.name || t("reportBands.noProject");
+  return t("reportBands.chosenInPreview");
 }
 
 function fillsText(band: BandSpec): string {

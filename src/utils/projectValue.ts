@@ -1,9 +1,10 @@
-// A project detail linked to the template's project: a Text element that
-// shows the project's value (name, status, a user-defined field…) and follows
-// it, so the same template prints the right value for another project. The
+// A project detail linked to the project's field: a Text element that shows
+// a project's value (name, status, a user-defined field…), so the same
+// template prints the right value for whichever project it is run for. The
 // link is kept as JSON in the `com.cdp.projectValue` property: which detail
-// (its Report Data key), its label, and in the designer the value last read
-// from the project (so the canvas and undo agree; syncProjectValues refreshes it).
+// (its Report Data key), its label, and in the designer the sample project's
+// value (a template has no project; so the canvas and undo agree,
+// syncProjectValues refreshes it).
 //
 // In the JRXML the text reads the project record's attribute: `$F{projectTitle}`,
 // `$F{projectManager.name}`, `$F{+BANK_NAME}` (a user-defined field), each a
@@ -13,7 +14,7 @@
 // for (the edit request's `regions`, toEditTemplateRegions) and its band row
 // fills the fields. The property in the JRXML holds only key, label, long and
 // the date look (linkForJrxml); the designer reads the values from the
-// project (syncProjectValues). "Type my own text instead" turns it into plain
+// sample project (syncProjectValues). "Type my own text instead" turns it into plain
 // text (unlinkProjectValue).
 
 import i18n from "@/i18n";
@@ -35,7 +36,7 @@ export interface ProjectValueLink {
   key: string;
   // The detail's name as Report Data showed it ("Status", "BANK NAME")
   label: string;
-  // The value last read from the project; null when it has none
+  // The sample project's value (designer only); null when it has none
   value: string | null;
   // Long texts (introductions, scope) grow downwards
   long?: boolean;
@@ -161,10 +162,14 @@ function linkExpression(link: ProjectValueLink): string {
 }
 
 // What a linked text shows: the words before it and the value (null when none)
-export function linkShownText(link: ProjectValueLink): string | null {
-  if (!link.value) return null;
+// What the canvas shows for a linked detail: its field name in « » (like a
+// mail-merge field: a template has no project, the report fills it in), after
+// the words before a date
+export const fieldMark = (label: string) => `«${label}»`;
+export function linkShownText(link: ProjectValueLink): string {
+  const shown = link.value || fieldMark(link.label);
   const before = link.before?.trim();
-  return before ? `${before} ${link.value}` : link.value;
+  return before ? `${before} ${shown}` : shown;
 }
 
 // Whether a detail can be linked (a text detail; not the logo, nor the whole place)
@@ -255,12 +260,14 @@ export function restoreProjectValue(element: DesignElement): boolean {
   return true;
 }
 
-// "Type my own text instead": plain text showing the value it shows now
+// "Type my own text instead": plain text, starting with the field's name
+// (and the words before a date) to type over
 export function unlinkProjectValue(element: TextFieldElement): void {
   const link = getProjectValueLink(element);
   element.properties = (element.properties ?? []).filter((p) => p?.name !== PROJECT_VALUE_PROPERTY);
   if (element.properties.length === 0) delete element.properties;
-  element.expression = `"${((link && linkShownText(link)) ?? "").replace(/\r\n|\r|\n/g, "\\n")}"`;
+  const words = link ? [link.before?.trim(), link.value || link.label].filter(Boolean).join(" ") : "";
+  element.expression = `"${words.replace(/\r\n|\r|\n/g, "\\n")}"`;
   element.markup = "none";
 }
 
@@ -278,8 +285,8 @@ export function* projectValueElements(bands: Band[]): Generator<TextFieldElement
   }
 }
 
-// The values of the template's project into its linked texts. Returns whether
-// anything changed. Nothing changes while the project isn't loaded.
+// The sample project's values into the linked texts. Returns whether
+// anything changed.
 export function syncProjectValues(bands: Band[], details: ProjectDetails | null | undefined): boolean {
   if (!details) return false;
   let changed = false;

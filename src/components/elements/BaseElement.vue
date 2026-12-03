@@ -532,7 +532,7 @@ const handleProjectDragOver = (event: DragEvent) => {
   // The innermost item under the pointer decides (an item inside a box)
   event.stopPropagation();
   event.preventDefault();
-  const ok = canTakeProjectField(props.element, drag.field, drag.value);
+  const ok = canTakeProjectField(props.element, drag.field);
   projectDrop.value = ok ? 'ok' : 'blocked';
   // A refused drop still reaches the designer, which says why
   if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';

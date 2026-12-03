@@ -92,7 +92,6 @@ import {
   TEXT_STYLE_PROPS,
   writeText,
 } from "./common";
-import { useReportStore } from "@/stores/report";
 import { SpecError, type ElementKind, type ElementSpec, type KindContext } from "./types";
 import i18n from "@/i18n";
 import {
@@ -110,6 +109,7 @@ import {
 } from "@/utils/location/locationElement";
 import { MAX_MAP_ZOOM, MIN_MAP_ZOOM } from "@/utils/location/locationMap";
 import { getProject } from "@/queries/projectQueries";
+import { projectFieldCatalog } from "@/utils/projectFieldCatalog";
 
 const uuid = () => crypto.randomUUID();
 
@@ -318,8 +318,13 @@ async function applyLocation(box: FrameElement, spec: ElementSpec, ctx: KindCont
     const place = toPlace(details.location);
     if (!PLACE_FIELDS.some((f) => place[f])) throw new SpecError(`projectId: ${details.name} has no location`);
     Object.assign(patch, place);
-    // The template's own project: its place is followed from now on
-    patch.fromProject = String(spec.projectId) === useReportStore().reportProperties.projects?.[0]?.id;
+    // A copy: a fixed place (followProject follows the run's project instead)
+    patch.fromProject = false;
+  }
+  // The project's own place: the sample project's here, the run's project's in the report
+  if (spec.followProject === true) {
+    Object.assign(patch, toPlace(projectFieldCatalog().location));
+    patch.fromProject = true;
   }
   for (const field of PLACE_FIELDS) {
     if (has(spec, field)) {
@@ -349,9 +354,10 @@ export const locationKind: ElementKind = {
   kind: "location",
   tool: "create_location",
   description:
-    "Add a Location: a map of a place with a pin on it (OpenStreetMap, drawn by the designer) and the place's address. Give projectId for a project's location (get_report_data with projectId shows it): the template's own project's place is followed (it changes with the template's project), another project's is copied. Or give the fields yourself; the map needs latitude and longitude. The box's height follows the layout and the address.",
+    "Add a Location: a map of a place with a pin on it (OpenStreetMap, drawn by the designer) and the place's address. Give followProject: true for the place of the project the report is made for (empty in the designer: a template has no project), or projectId to copy one project's place as a fixed place (get_report_data with search / projectId finds it). Or give the fields yourself; the map needs latitude and longitude. The box's height follows the layout and the address.",
   properties: {
-    projectId: { type: "string", description: "Copy this project's location (country, state, city, postcode, address, latitude, longitude)" },
+    followProject: { type: "boolean", description: "The place of the project the report is made for (empty in the designer: a template has no project)" },
+    projectId: { type: "string", description: "Copy this project's location as a fixed place (country, state, city, postcode, address, latitude, longitude)" },
     country: { type: "string" },
     state: { type: "string", description: "State / province" },
     city: { type: "string" },

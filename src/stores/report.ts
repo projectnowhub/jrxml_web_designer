@@ -27,7 +27,7 @@ import { syncTotals } from "@/utils/customTable";
 import { keepTextsOneLineTall } from "@/utils/textHeightSync";
 import { syncWatermarks } from "@/utils/watermark/watermarkElement";
 import { syncProjectValues } from "@/utils/projectValue";
-import { cachedProjectDetails } from "@/queries/projectQueries";
+import { projectFieldCatalog } from "@/utils/projectFieldCatalog";
 import { loadReportDefaults } from "@/utils/reportDefaults";
 import { useEditorStore } from "./editor";
 import { useSelectionStore } from "./selection";
@@ -330,10 +330,11 @@ export const useReportStore = defineStore("report", () => {
       // Headings renumbered, contents lists that follow them rebuilt (part of
       // the change being written, so the same undo step)
       syncHeadings(bands.value, reportProperties.value);
-      // Linked details and places show the template's project's (as far as it is loaded)
-      const project = cachedProjectDetails(reportProperties.value.projects?.[0]?.id);
-      syncProjectValues(bands.value, project);
-      syncProjectPlaces(bands.value, project?.location, !!project);
+      // Linked details show their field names and following places stay
+      // empty (a template has no project: the PDF prints the run's project's)
+      const catalog = projectFieldCatalog();
+      syncProjectValues(bands.value, catalog);
+      syncProjectPlaces(bands.value, catalog.location, true);
       // Locations: their parts laid out, their address written from the setup
       syncLocations(bands.value, {
         fontFamily: reportProperties.value.defaultFont?.name,
@@ -439,10 +440,6 @@ export const useReportStore = defineStore("report", () => {
       // Every header / footer section has its limits: the template's own,
       // else the Default Settings'
       bandLimits: { ...getEffectiveDefaultBandLimits(), ...(props.bandLimits ?? {}) },
-      // Each report has its own projects; a new template starts with the one
-      // last chosen in this browser
-      // A template's project is only what its JRXML names; a new one has none
-      projects: props.projects ?? [],
       // A new template numbers its Headings "1."; an opened one keeps its own
       // (none = "SECTION 1.", what templates used before)
       headingNumbers: data.reportProperties ? props.headingNumbers : { ...NEW_REPORT_HEADING_NUMBERING },

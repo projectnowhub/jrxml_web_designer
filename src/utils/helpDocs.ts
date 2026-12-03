@@ -408,7 +408,6 @@ export function docPageFor(element: DesignElement, bandType: string | undefined,
 
 // The header's tools, in the order they appear (hover cards and the Toolbar page)
 export type ToolId =
-  | "projects"
   | "reportName"
   | "file"
   | "undo"
@@ -431,7 +430,6 @@ export const keyLabel = (key: string) => (key === "Mod" ? (IS_MAC ? "⌘" : "Ctr
 // `keys`: its shortcuts ("Mod" = Ctrl, or ⌘ on a Mac); `parts`: switches
 // explained one by one (helpDocs.tools.<tool>.parts.<part>)
 export const TOOLS: { id: ToolId; keys?: string[][]; parts?: string[] }[] = [
-  { id: "projects" },
   { id: "reportName" },
   // The File menu and Download JRXML are shown to developers only
   ...(SHOW_DEVELOPER_TOOLS ? [{ id: "file" as const, keys: [["Alt", "N"], ["Mod", "O"], ["Mod", "S"]] }] : []),

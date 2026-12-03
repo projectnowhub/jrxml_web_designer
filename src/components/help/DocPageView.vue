@@ -96,7 +96,6 @@ import {
   Grid3x3,
   Info,
   CopyPlus,
-  FolderKanban,
   FolderOpen,
   ListChecks,
   Magnet,
@@ -120,7 +119,6 @@ const help = useHelpStore();
 const TEXT_PARTS = ["when", "add"] as const;
 
 const TOOL_ICONS: Record<ToolId, Component> = {
-  projects: FolderKanban,
   reportName: PencilLine,
   file: FolderOpen,
   undo: Undo2,

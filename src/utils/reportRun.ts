@@ -1,15 +1,12 @@
 // A template's PDF from the report server (Preview PDF, the AI's check_pdf):
-// - ensureTemplateProject: the template's project loaded, so its linked
-//   details show its values in the JRXML (their parameters' defaults)
-// - runTemplatePdf: the template's Jmix report run on the server as it is
-//   saved there (POST /rest/reports/run/{report.id} with only the
-//   parameters: its project parameters, read with the template, given the
-//   template's project). The designer saves the template first.
+// the template's Jmix report run on the server as it is saved there
+// (POST /rest/reports/run/{report.id} with only the parameters: its project
+// parameters, read with the template, given the project chosen in Preview
+// PDF; a template has no project). The designer saves the template first.
 
 import { ApiError } from "@/services/apiClient";
 import { postRunReport } from "@/services/reportCatalogService";
 import { reportServerErrorText, toPreviewRunRequest } from "@/services/helpers/reportCatalogMappers";
-import { fetchProject } from "@/queries/projectQueries";
 import i18n from "@/i18n";
 import type { TemplatePdfRun } from "@/types/reportCatalog";
 
@@ -24,12 +21,7 @@ async function runError(error: unknown): Promise<unknown> {
   return new Error(await reportServerErrorText(error, t("pdfPreview.errors.httpFailure", { status: error.status ?? "?" })));
 }
 
-// The template's project loaded (so its linked details show its values when the JRXML is written)
-export async function ensureTemplateProject(projectId: string | undefined): Promise<void> {
-  if (projectId) await fetchProject(projectId).catch(() => null);
-}
-
-// The template's PDF, made by the report server from the template as saved there
+// The template's PDF for a project, made by the report server from the template as saved there
 export async function runTemplatePdf(run: TemplatePdfRun): Promise<Blob> {
   const request = toPreviewRunRequest(run.parameters, run.projectId);
   if (!request) throw new Error(t("pdfPreview.errors.noProject"));

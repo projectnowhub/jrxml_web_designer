@@ -2,12 +2,49 @@
 // introduction…) and their table sources, and how a table uses one.
 // Rows and values are never stored in the design; they are fetched each time.
 
-import type { Project } from "./entities";
+import type { Contract, Project, ProjectTeam, Stakeholder } from "./entities";
 import type { JmixDynamicAttributeEntry, JmixDynamicAttributes, JmixFilter } from "./jmix";
 
 // A CDP project as the projects list answers it: the Project entity with its
 // own fields (dynamic attributes), as "+code" keys and with their names (dynamicAttr)
 export type ProjectRecord = Project & JmixDynamicAttributes & { dynamicAttr?: JmixDynamicAttributeEntry[] };
+
+// A team member as the details read one
+type ProjectPerson = Pick<ProjectTeam, "name" | "designation" | "email" | "dialCode" | "mobileNo" | "country">;
+
+// What a project's details (Report Data, linked texts, lists, place) are
+// built from: the fields of a ProjectRecord they read. A real project is one;
+// so is the designer's field catalogue (utils/projectFieldCatalog.ts: the
+// fields with no values, a template has no project)
+export type ProjectDetailsInput = Pick<Project, "id"> & Partial<Pick<
+  Project,
+  | "projectId"
+  | "projectTitle"
+  | "status"
+  | "description"
+  | "projectScope"
+  | "contractualMilestones"
+  | "country"
+  | "state"
+  | "city"
+  | "projectLocation"
+  | "latitude"
+  | "longitude"
+  | "startDate"
+  | "finishDate"
+>> &
+  JmixDynamicAttributes & {
+    projectManager?: ProjectPerson;
+    projectTeams?: ProjectPerson[];
+    companies?: (Pick<Stakeholder, "name" | "email" | "dialCode" | "mobileNo" | "country" | "website"> & {
+      businessTypes?: { name?: string }[];
+    })[];
+    contracts?: Pick<
+      Contract,
+      "contractName" | "contractNumber" | "contractType" | "originalContractSum" | "adjustedContractSum" | "contractStartDate" | "contractFinishDate"
+    >[];
+    dynamicAttr?: JmixDynamicAttributeEntry[];
+  };
 
 // A project the user can pick for a report. A report can use several.
 export interface ProjectSummary {
@@ -295,13 +332,11 @@ export interface TableDataBinding {
   tableName: string;
   // Unique and stable per table; rows are passed to the report under this name
   datasetName: string;
-  // The project the rows come from; each table can use a different project
-  projectId: string;
   // One of the project's own lists (team, companies, contracts): its rows come
   // from the project record, not a backend table (sourceId is the same key);
-  // no filters, sort, totals or highlights
+  // no filters, sort, totals or highlights. No project is stored: the rows
+  // are those of the project the report is run for (chosen in Preview PDF)
   list?: ProjectListKey;
-  projectName: string;
   sourceId: string;
   sourceName: string;
   columns: TableColumnBinding[];
@@ -419,9 +454,11 @@ export interface ChartBinding {
   colors?: Record<string, string>;
   // A short note printed under the chart (e.g. where the numbers come from)
   note?: string;
-  // Where the numbers come from
+  // Where the numbers come from. projectId is never stored by the designer
+  // (a template has no project): the report bands set it to the run's
+  // project ({{projectId}}) for the server; without it the designer's numbers
+  // are every project's
   projectId?: string;
-  projectName?: string;
   sourceId?: string;
   sourceName?: string;
   // The CDP entity the source reads (sent as entityName)
@@ -507,10 +544,8 @@ export interface AggregateResult {
   truncated: boolean;
 }
 
-// A project's table named by Report Data (its chart icon clicked)
+// A table named by Report Data (its chart icon clicked)
 export interface ReportSourceRef {
-  projectId: string;
-  projectName: string;
   sourceId: string;
   sourceName: string;
 }

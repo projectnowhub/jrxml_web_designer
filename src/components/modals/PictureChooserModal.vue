@@ -30,6 +30,13 @@
 
         <!-- Project photos -->
         <div v-if="tab === 'photos'" class="pc-body">
+          <!-- Whose photos: a template has no project, so one is picked here
+               (the same project as Preview PDF's, this session) -->
+          <div class="pc-field pc-project">
+            <span>{{ t("pictureChooser.project") }}</span>
+            <ProjectPicker :project="chosenProject.project" @choose="chosenProject.choose" />
+          </div>
+
           <div v-if="!projectId" class="pc-empty">
             <FolderKanban :size="28" aria-hidden="true" />
             <strong>{{ t("pictureChooser.noProject") }}</strong>
@@ -40,15 +47,6 @@
             <!-- Filters, laid out like the CDP Photos page's bar -->
             <div class="pc-filters">
               <div class="pc-filter-row">
-                <label v-if="projects.length > 1" class="pc-field">
-                  <span>{{ t("pictureChooser.project") }}</span>
-                  <span class="pc-select-wrap">
-                    <select v-model="projectId" class="pc-select">
-                      <option v-for="project in projects" :key="project.id" :value="project.id">{{ project.name }}</option>
-                    </select>
-                    <ChevronDown :size="13" aria-hidden="true" />
-                  </span>
-                </label>
                 <label class="pc-field">
                   <span>{{ t("pictureChooser.filterBy") }}</span>
                   <span class="pc-select-wrap">
@@ -178,7 +176,8 @@ import BaseModal from "./BaseModal.vue";
 import ProjectPhotoCard from "./ProjectPhotoCard.vue";
 import PageNavigation from "@/components/common/PageNavigation.vue";
 import SkeletonBlock from "@/components/common/SkeletonBlock.vue";
-import { useReportStore } from "@/stores/report";
+import ProjectPicker from "@/components/common/ProjectPicker.vue";
+import { useChosenProjectStore } from "@/stores/chosenProject";
 import { photoTagsQuery, projectPhotosQuery } from "@/queries/photoQueries";
 import { ImageUploadError, resolveImageSource } from "@/services/imageService";
 import { toFileRefParam } from "@/services/helpers/fileRefHelpers";
@@ -198,14 +197,13 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const report = useReportStore();
 
 const TABS = ["photos", "computer"] as const;
 const tab = ref<(typeof TABS)[number]>("photos");
 
-// The template's projects (one for now); photos come from the one chosen here
-const projects = computed(() => report.reportProperties.projects ?? []);
-const projectId = ref("");
+// Photos come from the project picked here (shared with Preview PDF)
+const chosenProject = useChosenProjectStore();
+const projectId = computed(() => chosenProject.project?.id ?? "");
 
 const dateKind = ref<PhotoDateKind>("uploadedAt");
 const period = ref<PhotoPeriod>("all");
@@ -222,8 +220,7 @@ watch(
   () => props.visible,
   (open) => {
     if (!open) return;
-    projectId.value = projects.value[0]?.id ?? "";
-    tab.value = props.initialTab ?? (projectId.value ? "photos" : "computer");
+    tab.value = props.initialTab ?? "photos";
     chosen.value = null;
     dragOver.value = false;
   },
@@ -395,6 +392,11 @@ function onDrop(event: DragEvent) {
   border-radius: 10px;
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(23, 20, 44, 0.04);
+}
+/* Whose photos, above the filters */
+.pc-project {
+  flex-shrink: 0;
+  margin-bottom: 10px;
 }
 .pc-filter-row {
   display: flex;

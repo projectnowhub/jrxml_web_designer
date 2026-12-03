@@ -1,44 +1,30 @@
 <template>
-  <!-- The report's project(s), chosen in the header: a field that opens a
-       searchable list. One project for now (MAX_REPORT_PROJECTS); several when
-       that allows. The list comes from the CDP backend a page at a time while
-       it is scrolled, and draws only the rows in view. Their details and
-       tables are in the Report Data list. -->
-  <div ref="rootEl" class="hpp-select" :class="{ 'is-compact': compact, 'is-open': open }" @keydown="onKeydown">
+  <!-- A project picked from the CDP projects: a field that opens a searchable
+       list (Preview PDF: the project the report is made for; the picture
+       chooser: whose photos). A template has no project. The list comes from
+       the CDP backend a page at a time while it is scrolled, and draws only
+       the rows in view. `inline`: the list opens in place under the field,
+       pushing what follows down (the Preview PDF question), never floating
+       outside its holder. -->
+  <div ref="rootEl" class="hpp-select" :class="{ 'is-open': open, 'is-inline': inline }" @keydown="onKeydown">
     <button
       ref="fieldEl"
       type="button"
       class="hpp-field"
-      :class="{ 'is-empty': !projects.length }"
-      :title="projectsTitle"
-      :aria-label="t('reportData.projects')"
+      :class="{ 'is-empty': !project }"
+      :title="project ? shownName : undefined"
+      :aria-label="t('projectPicker.label')"
       aria-haspopup="listbox"
       :aria-expanded="open"
       @click="toggleOpen"
     >
       <FolderKanban class="hpp-label-icon" :size="15" aria-hidden="true" />
-      <!-- The template (or its project's name) is still on its way: never
-           "Choose a project…" for a template that has one -->
-      <span v-if="loading || waiting" class="hpp-label-name hpp-label-loading" role="status">
-        <SkeletonBlock :width="compact ? '14px' : '70%'" height="10px" />
-        <span class="hpp-sr-only">{{ t("reportData.loadingProject") }}</span>
-      </span>
-      <template v-else-if="projects.length">
-        <!-- One project: its name; more: how many (narrow: the count only) -->
-        <span v-if="compact && !single" class="hpp-count">{{ projects.length }}</span>
-        <span v-else-if="!compact && projects.length === 1" class="hpp-label-name">{{ shownName(projects[0]!) }}</span>
-        <span v-else-if="!compact" class="hpp-label-name">{{ t("reportData.projectsSelected", projects.length) }}</span>
-      </template>
-      <template v-else>
-        <span v-if="!compact" class="hpp-label-name">{{ t("reportData.chooseProjects") }}</span>
-        <!-- Narrow: a "+" says projects can be added here -->
-        <span v-else class="hpp-count is-add" aria-hidden="true"><Plus :size="10" :stroke-width="3" /></span>
-      </template>
+      <span class="hpp-label-name">{{ project ? shownName : t("projectPicker.choose") }}</span>
       <ChevronDown class="hpp-caret" :class="{ 'is-open': open }" :size="15" aria-hidden="true" />
     </button>
 
     <Transition name="menu-pop">
-      <div v-if="open" class="hpp-menu">
+      <div v-if="open" class="hpp-menu" :class="{ 'is-inline': inline }">
         <label class="hpp-search">
           <Search class="hpp-search-icon" :size="14" aria-hidden="true" />
           <input
@@ -61,8 +47,7 @@
           ref="scrollEl"
           class="hpp-scroll"
           role="listbox"
-          :aria-label="t('reportData.projects')"
-          :aria-multiselectable="!single || undefined"
+          :aria-label="t('projectPicker.label')"
           :aria-busy="listLoading"
         >
           <div class="hpp-rows" :style="{ height: `${totalSize}px` }">
@@ -80,10 +65,9 @@
               @mousemove="pointer = item.index"
               @click="choose(rows[item.index])"
             >
-              <!-- One project: a round mark (one choice); several: a tick box -->
-              <span class="hpp-check" :class="{ 'is-on': isChosen(rows[item.index]), 'is-radio': single }">
-                <span v-if="single && isChosen(rows[item.index])" class="hpp-dot" aria-hidden="true"></span>
-                <Check v-else-if="isChosen(rows[item.index])" :size="11" :stroke-width="3" />
+              <!-- One choice: a round mark -->
+              <span class="hpp-check is-radio" :class="{ 'is-on': isChosen(rows[item.index]) }">
+                <span v-if="isChosen(rows[item.index])" class="hpp-dot" aria-hidden="true"></span>
               </span>
               <span class="hpp-name">{{ rows[item.index]?.name }}</span>
               <span class="hpp-code">{{ rows[item.index]?.code }}</span>
@@ -114,28 +98,25 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useQueries } from "@tanstack/vue-query";
-import { Plus, Check, ChevronDown, FolderKanban, LoaderCircle, Search } from "@lucide/vue";
+import { ChevronDown, FolderKanban, LoaderCircle, Search } from "@lucide/vue";
 import { matchesSearch, projectQuery, useProjectList } from "@/queries/projectQueries";
 import { useVirtualList } from "@/composables/useVirtualList";
-import SkeletonBlock from "@/components/common/SkeletonBlock.vue";
 import type { ProjectSummary, ReportProject } from "@/types/dataSource";
-import { MAX_REPORT_PROJECTS } from "@/constants/constants";
-
-// One project per template for now: picking another replaces it
-const single = MAX_REPORT_PROJECTS === 1;
 
 // Height of one row in the list (the virtual list needs it fixed)
 const ROW_HEIGHT = 34;
 // The next page is asked for when this many rows are left below the view
 const LOAD_AHEAD = 8;
 
-// `compact`: just the icon and how many projects (narrow screens); `loading`:
-// the template is being opened or made (its project isn't known yet)
-const props = defineProps<{ projects: ReportProject[]; compact?: boolean; loading?: boolean }>();
+const props = defineProps<{
+  project: ReportProject | null;
+  // The list opens in place under the field (nothing floating)
+  inline?: boolean;
+}>();
 
 const emit = defineEmits<{
-  // The new list of chosen projects
-  "update-projects": [projects: ReportProject[]];
+  // The project picked (clicking the chosen one keeps it)
+  choose: [project: ReportProject];
 }>();
 
 const { t } = useI18n();
@@ -158,27 +139,21 @@ const pointer = ref(0);
 // the search (while searching, the rest of the pages load too)
 const list = useProjectList(query, open);
 
-// The chosen projects, for their codes (also when not on the pages loaded;
-// a project seen on a list page is already in the cache)
-const chosen = useQueries({ queries: computed(() => props.projects.map((p) => projectQuery(p.id))) });
+// The chosen project, for its latest name and code (a project seen on a list
+// page is already in the cache)
+const chosenQueries = useQueries({ queries: computed(() => (props.project ? [projectQuery(props.project.id)] : [])) });
+const chosenData = computed(() => chosenQueries.value[0]?.data ?? null);
 
-// The template's chosen projects not on the loaded pages yet come first, so
-// the list shows them at once (after a refresh) while the rest loads
+// The chosen project when it isn't on the loaded pages yet comes first, so
+// the list shows it at once while the rest loads
 const chosenFirst = computed<ProjectSummary[]>(() => {
-  const loaded = new Set(list.projects.value.map((p) => p.id));
-  return props.projects
-    .map((p, i) => ({ id: p.id, name: p.name, code: chosen.value[i]?.data?.projectId ?? "" }))
-    .filter((p) => !loaded.has(p.id) && matchesSearch(p, query.value));
+  const project = props.project;
+  if (!project || props.inline || list.projects.value.some((p) => p.id === project.id)) return [];
+  const row = { id: project.id, name: shownName.value, code: chosenData.value?.projectId ?? "" };
+  return matchesSearch(row, query.value) ? [row] : [];
 });
 const rows = computed(() => [...chosenFirst.value, ...list.matching.value]);
 const listLoading = computed(() => list.isFetching.value);
-// The template names one project (the JRXML keeps only its id) whose name
-// isn't known yet: the field waits for the projects API instead of a blank
-const waiting = computed(() => {
-  if (props.projects.length !== 1 || props.projects[0]!.name) return false;
-  const query = chosen.value[0];
-  return !query?.data && !!query?.isPending;
-});
 const failed = computed(() => list.isError.value);
 
 const { items, totalSize, scrollToIndex } = useVirtualList({
@@ -210,6 +185,12 @@ async function openList() {
   document.addEventListener("pointerdown", onOutsidePointer, true);
   await nextTick();
   searchEl.value?.focus();
+  // The chosen project pointed at and in view (when it is on the loaded pages)
+  const chosen = rows.value.findIndex((row) => isChosen(row));
+  if (chosen >= 0) {
+    pointer.value = chosen;
+    scrollToIndex(chosen);
+  }
 }
 
 function closeList(focusField = false) {
@@ -221,6 +202,9 @@ function closeList(focusField = false) {
 }
 
 const toggleOpen = () => (open.value ? closeList() : openList());
+
+// The Preview PDF question opens the list at once when nothing is chosen yet
+defineExpose({ openList });
 
 function onOutsidePointer(event: PointerEvent) {
   if (!rootEl.value?.contains(event.target as Node)) closeList();
@@ -237,7 +221,7 @@ function movePointer(to: number) {
 }
 
 // The list's keys stay here, so the designer's own shortcuts (arrows nudge,
-// Esc clears the selection) don't act behind it
+// Esc closes the popup) don't act behind it
 function onKeydown(event: KeyboardEvent) {
   if (!open.value) {
     if (event.key === "ArrowDown") {
@@ -265,46 +249,25 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-const isChosen = (project: ProjectSummary | undefined) =>
-  !!project && props.projects.some((p) => p.id === project.id);
+const isChosen = (project: ProjectSummary | undefined) => !!project && project.id === props.project?.id;
 
-// The chosen project as the field shows it: its name (the list's rows show
-// the name and the code), the latest one read once the project is loaded;
-// one the projects API doesn't have says so (Report Data says why)
-const shownName = (project: ReportProject) =>
-  chosen.value[props.projects.findIndex((p) => p.id === project.id)]?.data?.projectTitle ||
-  project.name ||
-  t("reportData.projectNotFound");
+// The chosen project's name: the latest one read once the project is loaded
+const shownName = computed(() => chosenData.value?.projectTitle || props.project?.name || "");
 
-const projectsTitle = computed(() =>
-  props.projects.length
-    ? `${t("reportData.projects")}: ${props.projects.map(shownName).join(", ")}`
-    : t("reportData.projects"),
-);
-
-// The designer refuses (with a message) to remove a project still in use;
-// the field keeps showing the report's projects then
 function choose(project: ProjectSummary | undefined) {
   if (!project) return;
-  const picked: ReportProject = { id: project.id, name: project.name };
-  if (single) {
-    emit("update-projects", isChosen(project) ? [] : [picked]);
-    closeList(true);
-    return;
-  }
-  emit(
-    "update-projects",
-    isChosen(project) ? props.projects.filter((p) => p.id !== project.id) : [...props.projects, picked],
-  );
+  if (!isChosen(project)) emit("choose", { id: project.id, name: project.name });
+  closeList(true);
 }
+
 </script>
 
 <style scoped>
 .hpp-select {
   position: relative;
-  flex: 0 1 230px;
-  width: 230px;
-  min-width: 150px;
+  flex: 0 1 260px;
+  width: 260px;
+  min-width: 160px;
   margin: 0;
 }
 
@@ -396,6 +359,30 @@ function choose(project: ProjectSummary | undefined) {
   outline: none;
 }
 
+/* In place: the field takes its holder's width and the list opens under
+   it in the page flow (its holder grows), never floating over anything */
+.hpp-select.is-inline {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+
+.hpp-select.is-inline .hpp-field {
+  min-height: 38px;
+  font-size: 13.5px;
+}
+
+.hpp-menu.is-inline {
+  position: static;
+  margin-top: 6px;
+  width: 100%;
+  box-shadow: 0 2px 6px rgba(23, 20, 44, 0.06);
+}
+
+.hpp-menu.is-inline .hpp-scroll {
+  max-height: 15rem;
+}
+
 .hpp-scroll {
   max-height: 18rem;
   overflow-y: auto;
@@ -461,32 +448,6 @@ function choose(project: ProjectSummary | undefined) {
   background: #f5f3ff;
 }
 
-/* Narrow screens: icon and count only; the list spans the screen under the header */
-.hpp-select.is-compact {
-  flex: 0 0 auto;
-  width: 50px;
-  min-width: 50px;
-}
-
-.hpp-select.is-compact .hpp-field {
-  justify-content: center;
-  gap: 4px;
-  padding: 5px 6px;
-}
-
-.hpp-select.is-compact .hpp-caret {
-  display: none;
-}
-
-.hpp-select.is-compact .hpp-menu {
-  position: fixed;
-  top: 52px;
-  left: 8px;
-  right: 8px;
-  width: auto;
-  max-width: 360px;
-}
-
 .hpp-label-icon {
   flex-shrink: 0;
   color: #6440f4;
@@ -496,55 +457,12 @@ function choose(project: ProjectSummary | undefined) {
   color: #9ca3af;
 }
 
-.hpp-select.is-compact .hpp-label-icon {
-  color: #6440f4;
-}
-
 .hpp-label-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* The pulsing bar while the template / its project's name is on its way */
-.hpp-label-loading {
-  display: flex;
-  align-items: center;
-}
-
-.hpp-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.hpp-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #6440f4;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  box-sizing: border-box;
-}
-
-.hpp-count.is-add {
-  min-width: 16px;
-  height: 16px;
-  padding: 0;
-  background: #f1edff;
-  color: #6440f4;
 }
 
 .hpp-check {
@@ -562,16 +480,12 @@ function choose(project: ProjectSummary | undefined) {
   box-sizing: border-box;
 }
 
-.hpp-check.is-on {
-  border-color: #7c5cf7;
-  background: #7c5cf7;
-}
-
 .hpp-check.is-radio {
   border-radius: 50%;
 }
 
 .hpp-check.is-radio.is-on {
+  border-color: #7c5cf7;
   background: #fff;
 }
 

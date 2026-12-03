@@ -152,7 +152,7 @@ import { DatabaseZap } from "@lucide/vue";
 import BaseElement from "./BaseElement.vue";
 import BarcodeCell from "@/components/common/BarcodeCell.vue";
 import { tableColumnBarcode } from "@/utils/barcode/barcodeTypes";
-import { useTableRows, useTableTotals } from "@/composables/useTableRows";
+import { useTableRows } from "@/composables/useTableRows";
 import {
   CANVAS_SAMPLE_ROWS,
   MAX_TABLE_ROW_SIZE,
@@ -207,13 +207,9 @@ const { rows, totalCount, loading, failed } = useTableRows(
   CANVAS_SAMPLE_ROWS,
 );
 
-const { totals } = useTableTotals(toRef(() => binding.value));
-
-function totalText(col: TableColumnBinding): string {
-  const value = totals.value[col.key];
-  if (value === undefined || value === null) return t(`dataTable.totals.${col.total}`);
-  return formatCellValue(value, col.total === "count" ? "number" : col.type, locale.value);
-}
+// A total is worked out in the PDF over the chosen project's rows: the canvas
+// names the function ("Sum"), never a total of sample rows
+const totalText = (col: TableColumnBinding): string => t(`dataTable.totals.${col.total}`);
 
 type PreviewColumn = Pick<TableColumnBinding, "key" | "label" | "width" | "type">;
 
@@ -233,7 +229,9 @@ type Slot =
   | { kind: "more"; count: number }
   | { kind: "message"; text: string };
 
-// Fill the table's height with sample rows; the last slot says how many more
+// Fill the table's height with sample rows (the first rows of every
+// project's: a template has no project); the last slot says how many more
+// rows match (every project's; the PDF prints the chosen project's)
 const rowSlotsShown = computed<Slot[]>(() => {
   const slots = rowSlots(props.element);
   if (loading.value && !rows.value.length) return [{ kind: "message", text: t("dataTable.loading") }];
@@ -247,9 +245,9 @@ const rowSlotsShown = computed<Slot[]>(() => {
 });
 
 // A project-data table is only as tall as its rows (up to the sample rows the
-// page shows): its rows come from the project and the PDF prints them all, so
-// height beyond them would be empty space that never prints. Dragging it
-// taller springs back when the drag ends; shorter (fewer sample rows) stays.
+// page shows): the PDF prints them all, so height beyond them would be empty
+// space that never prints. Dragging it taller springs back when the drag
+// ends; shorter (fewer sample rows) stays.
 const editor = useEditorStore();
 const contentHeight = computed(() => {
   const shownRows = Math.min(Math.max(totalCount.value, 1), CANVAS_SAMPLE_ROWS);

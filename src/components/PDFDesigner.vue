@@ -106,16 +106,6 @@
           </div>
         </div>
 
-        <!-- 3. The report's projects (their details and tables are in Report Data) -->
-        <HeaderProjectPicker
-          class="header-project-picker"
-          :inert="editLocked"
-          :projects="reportProjects"
-          :compact="headerTier >= 2"
-          :loading="openingDefaultTemplate || creatingTemplate"
-          @update-projects="setReportProjects"
-        />
-
         <span v-if="SHOW_DEVELOPER_TOOLS && headerTier < 3" class="toolbar-divider"></span>
 
         <!-- 4. File Manager (developers only: New / Open, a .jrxml from the computer) -->
@@ -299,7 +289,6 @@
           class="read-only-lockable"
           :inert="editLocked"
           :elements="elements"
-          :projects="reportProjects"
           @drag-start="handleDragStart"
           @add-element="handleElementDoubleClick"
           @insert-page-number="addPageNumber"
@@ -626,6 +615,9 @@
       @cancel="settleConfirm(false)"
     />
 
+    <!-- Preview PDF first asks which project the report is for -->
+    <ChooseProjectModal v-model:visible="showProjectQuestion" @confirm="showPreviewWindow" />
+
     <!-- PDF preview modal -->
     <PdfPreviewModal
       :visible="showPdfPreview"
@@ -642,8 +634,6 @@
       v-model:visible="tableConfig.visible"
       :table="tableConfigTable"
       :table-width="tableConfigWidth"
-      :projects="reportProjects"
-      :initial-project-id="tableConfig.projectId"
       :initial-source-id="tableConfig.sourceId"
       :initial-column-key="tableConfig.columnKey"
       :existing-table-names="usedTableNames(bands)"
@@ -666,8 +656,6 @@
       v-model:visible="chartConfig.visible"
       :binding="chartConfigElement?.binding"
       :chart-size="{ width: chartConfigElement?.width ?? 320, height: chartConfigElement?.height ?? 200 }"
-      :projects="reportProjects"
-      :initial-project-id="chartConfig.projectId"
       :initial-source-id="chartConfig.sourceId"
       :initial-column-key="chartConfig.columnKey"
       @apply="applyChartConfig"
@@ -787,6 +775,7 @@ import HelpDockTab from "./help/HelpDockTab.vue";
 import FieldManagementModal from "./modals/FieldManagementModal.vue";
 import PdfPreviewModal from "./modals/PdfPreviewModal.vue";
 import ConfirmModal from "./modals/ConfirmModal.vue";
+import ChooseProjectModal from "./modals/ChooseProjectModal.vue";
 import FillContentsModal, { type FillMode } from "./modals/FillContentsModal.vue";
 import TableConfigModal from "./modals/TableConfigModal.vue";
 import ChartConfigModal from "./modals/ChartConfigModal.vue";
@@ -805,7 +794,6 @@ import ZoomControls from "./designer/controls/ZoomControls.vue";
 import ElementProperties from "./designer/properties/ElementProperties.vue";
 import AccountMenu from "./common/AccountMenu.vue";
 import SnapMenu from "./designer/SnapMenu.vue";
-import HeaderProjectPicker from "./designer/HeaderProjectPicker.vue";
 import HeaderMoreMenu from "./designer/HeaderMoreMenu.vue";
 import MultiSelectToolbar from "./designer/MultiSelectToolbar.vue";
 import AlignmentGuides from "./designer/AlignmentGuides.vue";
@@ -856,7 +844,6 @@ import type {
   DataColumn,
   DataRow,
   ProjectField,
-  ReportProject,
   ReportSourceRef,
   SavedTableStyle,
   TableDataBinding,
@@ -865,19 +852,14 @@ import type {
 import {
   applyProjectValue,
   canTakeProjectField,
-  projectValueProblem,
-  countProjectUsage,
-  moveReportToProject,
   projectFieldSize,
 } from "@/utils/projectFields";
 import { buildProjectListTable } from "@/utils/projectTables";
-import { prefetchProjects, projectQuery } from "@/queries/projectQueries";
 import { fetchDefaultTemplate, fetchNewestCopyId, useCopyTemplate } from "@/queries/reportCatalogQueries";
 import { ApiError } from "@/services/apiClient";
 import { reportServerErrorText } from "@/services/helpers/reportCatalogMappers";
 import SkeletonBlock from "@/components/common/SkeletonBlock.vue";
 import { isProjectListSource } from "@/queries/dataSourceQueries";
-import { useQueries } from "@tanstack/vue-query";
 import { loadReportDefaults } from "@/utils/reportDefaults";
 import {
   endDataSourceDrag,
@@ -919,6 +901,7 @@ import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { useServerTemplateSave } from "@/composables/useServerTemplateSave";
 import { storeToRefs } from "pinia";
+import { useChosenProjectStore } from "@/stores/chosenProject";
 import { useReportStore } from "@/stores/report";
 import { useSelectionStore } from "@/stores/selection";
 import { useEditorStore } from "@/stores/editor";
@@ -1074,7 +1057,7 @@ import {
 import { buildDateElement, DATE_ELEMENT_TYPE, isDateElement } from "../utils/dateElement";
 import { isProjectValue } from "../utils/projectValue";
 import { canvasShowsHtml, formatCanvasText } from "../utils/canvasText";
-import { ensureTemplateProject, runTemplatePdf } from "../utils/reportRun";
+import { runTemplatePdf } from "../utils/reportRun";
 import type { TemplatePdfRun } from "@/types/reportCatalog";
 import {
   buildLocationElement,
@@ -1111,6 +1094,8 @@ const reportStore = useReportStore();
 const selectionStore = useSelectionStore();
 const editorStore = useEditorStore();
 const filesStore = useFilesStore();
+// The project chosen in the Preview window this session (a template has none)
+const chosenProject = useChosenProjectStore();
 const helpStore = useHelpStore();
 reportStore.reset();
 selectionStore.reset();
@@ -1144,9 +1129,12 @@ const mcpContext = computed<MCPContext>(() => ({
   undo: () => undo(),
   redo: () => redo(),
   onPageSetupChange: (before) => handlePageSetupChange(before),
-  // check_pdf: the same as Preview PDF (saved, then run on the report server)
+  // check_pdf: the same as Preview PDF (saved, then run on the report server
+  // for the project chosen in the Preview window this session)
   buildPdf: async () => {
-    return runTemplatePdf(await prepareReportForPreview());
+    const projectId = chosenProject.project?.id;
+    if (!projectId) throw new Error(t("pdfPreview.errors.noProject"));
+    return runTemplatePdf({ ...(await prepareReportForPreview()), projectId });
   },
   pageTool: (request) => runPageTool(request),
 }));
@@ -2094,31 +2082,6 @@ watch(locale, () => nextTick(fitHeader));
 // A longer name can need a more compact header (a shorter one, a roomier one)
 watch(headerFileName, () => nextTick(fitHeader));
 
-// Projects chosen in the header (kept with the report properties,
-// so undo and saving cover them)
-const reportProjects = computed<ReportProject[]>(() => reportProperties.value?.projects ?? []);
-
-// The template's project. A new one is the whole template's: its tables,
-// lists and charts read it from now on, and its linked details and places
-// follow it (one undo step). One project per template for now.
-const setReportProjects = (projects: ReportProject[]) => {
-  // Cleared while tables or charts read it: they would have nothing to show
-  const current = reportProjects.value[0];
-  if (!projects.length && current) {
-    const usage = countProjectUsage(bands.value, current.id);
-    if (usage > 0) {
-      notification.warning(t("reportData.projectInUse", { project: current.name, count: usage }));
-      return;
-    }
-  }
-  saveStateToHistory();
-  reportProperties.value = { ...reportProperties.value, projects };
-  const project = projects[0];
-  if (project && moveReportToProject(bands.value, project) > 0) {
-    notification.info(t("reportData.projectSwitched", { project: project.name }));
-  }
-  updateJRXML();
-};
 
 
 
@@ -3059,7 +3022,7 @@ const addChartFromSource = (source: ReportSourceRef) => {
   const placed = selectedElement.value;
   if (!placed || placed === before) return;
   const location = { bandIndex: placed.bandIndex, elementIndex: placed.elementIndex, parentFrameIndex: placed.parentFrameIndex };
-  if (chartAt(location)) openChartConfig(location, { projectId: source.projectId, sourceId: source.sourceId });
+  if (chartAt(location)) openChartConfig(location, { sourceId: source.sourceId });
 };
 
 // Table tile, kind picked. "Type my own": a typed table in the last clicked band,
@@ -3308,11 +3271,6 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
     endDataSourceDrag();
     highlightedBandIndex.value = null;
     dropTargetBlocked.value = false;
-    // A detail without a value has nothing to copy
-    if (!dataDrag.value) {
-      notification.info(t("reportData.noValue", { project: dataDrag.projectName, label: dataDrag.field.label }));
-      return;
-    }
     // Onto an existing text or image element: its content becomes the value
     if (fillDroppedProjectValue(event, dataDrag)) return;
     // Elsewhere: a new Text element (or an Image for the logo, a Location for
@@ -3320,7 +3278,6 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
     elementData = dataDrag.field.type === "location" ? { type: LOCATION_ELEMENT_TYPE, place: readPlace(dataDrag.value), fromProject: true } : {
       type: dataDrag.field.type === "image" ? "image" : "textField",
       projectValue: {
-        project: { id: dataDrag.projectId, name: dataDrag.projectName },
         field: dataDrag.field,
         value: dataDrag.value,
       },
@@ -3330,10 +3287,9 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
     highlightedBandIndex.value = null;
     dropTargetBlocked.value = false;
     // A list (manager, team, companies, contracts): a table of the project's
-    // rows (Detail only, like a data table) that follows the template's
-    // project; a list without rows here may have some for another
-    const project = { id: dataDrag.projectId, name: dataDrag.projectName };
-    elementData = { type: "table", projectTable: dataDrag.table, project };
+    // rows (Detail only, like a data table): the sample project's on the
+    // canvas, the run's project's in the PDF
+    elementData = { type: "table", projectTable: dataDrag.table };
   } else if (dataDrag) {
     endDataSourceDrag();
     highlightedBandIndex.value = null;
@@ -3423,7 +3379,7 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
     const baseElement = elementData.place
       ? buildLocation(elementData.place, elementData.fromProject)
       : elementData.projectTable
-      ? buildProjectListTable(elementData.projectTable, dataTableWidth(), elementData.project, {
+      ? buildProjectListTable(elementData.projectTable, dataTableWidth(), {
           datasets: usedDatasetNames(bands.value),
           names: usedTableNames(bands.value),
         })
@@ -3481,28 +3437,23 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
         newElement.height = defaultSize.height;
       }
 
-      // A project detail: its value as the content, sized for what it shows,
-      // centred on the cursor
+      // A project detail, centred on the cursor. It shows its field's name
+      // («Project Name»); the real value is longer or shorter, so a short
+      // detail keeps the usual width (more when the name needs it) and a long
+      // text its width with one line's height (it grows in the PDF)
       if (elementData.projectValue) {
-        const { project, field, value } = elementData.projectValue as {
-          project: ReportProject;
-          field: ProjectField;
-          value: string;
-        };
-        applyProjectValue(newElement, project, field, value);
+        const { field, value } = elementData.projectValue as { field: ProjectField; value: string | null };
+        applyProjectValue(newElement, field, value ?? "");
         const size = projectFieldSize(field);
         newElement.width = Math.min(size.width, Math.round(printableWidth.value));
         newElement.height = size.height;
-        // Already fitted to the words it shows (as Fit to text would), so it
-        // arrives with no Fit badge: a short value gets the width of its words,
-        // a long text keeps its width and gets the height it needs
         if (newElement.type === "textField") {
           const font = reportProperties.value?.defaultFont;
           const measured = { ...(newElement as any), shownText: formatCanvasText(newElement as TextFieldElement) };
           if (field.type !== "longText") {
             // 1px spare so rounding in the browser never wraps the last word
             const natural = measureTextElementWidth(measured, font) + 1;
-            newElement.width = Math.round(Math.min(Math.max(natural, 40), printableWidth.value));
+            newElement.width = Math.round(Math.min(Math.max(natural, size.width), printableWidth.value));
           }
           newElement.height = calculateTextElementHeight({ ...measured, width: newElement.width }, font);
         }
@@ -3780,22 +3731,14 @@ const fillDroppedProjectValue = (
   if (drag.field.type === "location") return false;
   if (!location || !element || !["textField", "image", "barcode"].includes(element.type)) return false;
 
-  // A barcode takes a text detail whose value its type can hold
-  if (element.type === "barcode" && drag.field.type !== "image") {
-    const problem = projectValueProblem(element, drag.value ?? "");
-    if (problem) {
-      notification.warning(
-        t("reportData.dropNotForBarcode", {
-          value: drag.value ?? "",
-          type: t(`barcode.types.${element.barcodeType}`),
-          problem: t(`barcode.problems.${problem.key}`, problem.params ?? {}),
-        }),
-      );
-      return true;
-    }
+  // A barcode holds a fixed code its type must accept: a detail has no value
+  // until the report runs (a template has no project), so it is refused
+  if (element.type === "barcode") {
+    notification.warning(t("reportData.dropNotOnBarcode"));
+    return true;
   }
 
-  if (!canTakeProjectField(element, drag.field, drag.value)) {
+  if (!canTakeProjectField(element, drag.field)) {
     notification.warning(
       t(
         drag.field.type === "image"
@@ -3810,7 +3753,7 @@ const fillDroppedProjectValue = (
     return true;
   }
   saveStateToHistory();
-  applyProjectValue(element, { id: drag.projectId, name: drag.projectName }, drag.field, drag.value ?? "");
+  applyProjectValue(element, drag.field, drag.value ?? "");
   selectElement(location.bandIndex, location.elementIndex, false, location.parentFrameIndex);
   updateJRXML();
   return true;
@@ -3924,8 +3867,7 @@ const tableConfig = ref<{
   visible: boolean;
   target: TableLocation | null;
   newAt: { bandIndex: number; y: number; pageIndex?: number } | null;
-  // Project and source dragged onto the table, if it was opened by a drop
-  projectId?: string;
+  // Source dragged onto the table, if it was opened by a drop
   sourceId?: string;
   columnKey?: string;
 }>({ visible: false, target: null, newAt: null });
@@ -3942,7 +3884,6 @@ const openTableConfig = (
   target: TableLocation | null,
   options: {
     newAt?: { bandIndex: number; y: number; pageIndex?: number };
-    projectId?: string;
     sourceId?: string;
     columnKey?: string;
   } = {},
@@ -3958,7 +3899,6 @@ const openTableConfig = (
     visible: true,
     target,
     newAt: options.newAt ?? null,
-    projectId: options.projectId,
     sourceId: options.sourceId,
     columnKey: options.columnKey,
   };
@@ -4041,8 +3981,7 @@ const chartAt = (location: TableLocation | null): ChartElement | null => {
 const chartConfig = ref<{
   visible: boolean;
   target: TableLocation | null;
-  // Project and source dragged onto the chart, if it was opened by a drop
-  projectId?: string;
+  // Source dragged onto the chart, if it was opened by a drop
   sourceId?: string;
   columnKey?: string;
 }>({ visible: false, target: null });
@@ -4051,7 +3990,7 @@ const chartConfigElement = computed(() => chartAt(chartConfig.value.target));
 
 const openChartConfig = (
   target: TableLocation,
-  options: { projectId?: string; sourceId?: string; columnKey?: string } = {},
+  options: { sourceId?: string; columnKey?: string } = {},
 ) => {
   chartConfig.value = { visible: true, target, ...options };
 };
@@ -4084,23 +4023,6 @@ const applyChartConfig = (binding: ChartBinding) => {
 
 // A chart's numbers arrived: its picture in the JRXML is redrawn
 watch(chartDataVersion, () => updateJRXML());
-// The template's project arrived (or changed): its name comes from the API
-// (the JRXML keeps only its id), and its linked details, lists and place show
-// its values (written with the JRXML, no undo step of its own)
-const templateProjectQueries = useQueries({
-  queries: computed(() => reportProjects.value.slice(0, 1).map((p) => projectQuery(p.id))),
-});
-// Keyed on the project's id too: a template opened on a project already in
-// the cache gets its name at once (its data alone wouldn't change)
-watch(
-  () => [reportProjects.value[0]?.id, templateProjectQueries.value[0]?.data] as const,
-  ([, project]) => {
-    if (!project) return;
-    const chosen = reportProjects.value[0];
-    if (chosen && project.projectTitle && chosen.name !== project.projectTitle) chosen.name = project.projectTitle;
-    updateJRXML();
-  },
-);
 // Barcodes are sized once their drawing library is in
 watch(barcodeLibraryLoaded, () => updateJRXML());
 
@@ -4117,7 +4039,7 @@ const handleDataSourceDrop = (
   const chartLocation = chartEl ? findElementByUuid(chartEl.dataset.chartUuid || "") : null;
   if (chartLocation && chartAt(chartLocation)) {
     selectElement(chartLocation.bandIndex, chartLocation.elementIndex, false, chartLocation.parentFrameIndex);
-    openChartConfig(chartLocation, { projectId: drag.projectId, sourceId: drag.sourceId, columnKey });
+    openChartConfig(chartLocation, { sourceId: drag.sourceId, columnKey });
     return;
   }
 
@@ -4135,13 +4057,12 @@ const handleDataSourceDrop = (
     // One more column of the source the table already shows: added directly
     if (
       drag.kind === "column" &&
-      table.binding?.projectId === drag.projectId &&
       table.binding?.sourceId === drag.sourceId
     ) {
       addColumnToTable(table, drag.column);
       return;
     }
-    openTableConfig(location, { projectId: drag.projectId, sourceId: drag.sourceId, columnKey });
+    openTableConfig(location, { sourceId: drag.sourceId, columnKey });
     return;
   }
 
@@ -4161,7 +4082,7 @@ const handleDataSourceDrop = (
   const y = bandEl ? Math.max(0, Math.round((event.clientY - bandEl.getBoundingClientRect().top) / zoomLevel.value)) : 0;
   // A table is what a dropped source usually becomes: no question when it can go here
   if (!tableProblem) {
-    openTableConfig(null, { newAt: { bandIndex, y, pageIndex: sheetPage ?? pageIndex }, projectId: drag.projectId, sourceId: drag.sourceId, columnKey });
+    openTableConfig(null, { newAt: { bandIndex, y, pageIndex: sheetPage ?? pageIndex }, sourceId: drag.sourceId, columnKey });
     return;
   }
   // Where a table can't go: the choice says why, and offers a chart instead
@@ -4201,7 +4122,7 @@ const chooseDataDropKind = (kind: DataDropKind) => {
   if (kind === "table") {
     // The table is made when its setup popup is applied
     if (!choice.tableAt) return;
-    openTableConfig(null, { newAt: choice.tableAt, projectId: drag.projectId, sourceId: drag.sourceId, columnKey });
+    openTableConfig(null, { newAt: choice.tableAt, sourceId: drag.sourceId, columnKey });
     return;
   }
   placeChartFromSource(choice.event, choice.pageIndex, drag);
@@ -4220,7 +4141,7 @@ const placeChartFromSource = (
   const placed = selectedElement.value;
   if (!placed || placed === before) return;
   const location = { bandIndex: placed.bandIndex, elementIndex: placed.elementIndex, parentFrameIndex: placed.parentFrameIndex };
-  if (chartAt(location)) openChartConfig(location, { projectId: drag.projectId, sourceId: drag.sourceId, columnKey });
+  if (chartAt(location)) openChartConfig(location, { sourceId: drag.sourceId, columnKey });
 };
 
 const addColumnToTable = (table: TableElement, column: DataColumn) => {
@@ -5374,7 +5295,7 @@ const initBox = (element: DesignElement) => {
 
 // Download the JRXML file (charts drawn with their numbers, barcodes sized, first)
 const downloadJRXML = async () => {
-  await Promise.all([ensureChartData(bands.value), ensureBarcodeLibrary(bands.value), ensureMaps(), ensureWatermark(), ensureTemplateProject(reportProjects.value[0]?.id)]);
+  await Promise.all([ensureChartData(bands.value), ensureBarcodeLibrary(bands.value), ensureMaps(), ensureWatermark()]);
   const content = generateJRXMLContent(
     reportStore.propertiesForJrxml(),
     bands.value,
@@ -6432,8 +6353,6 @@ watch(
 
 // Load data when the component mounts
 onMounted(() => {
-  // The project list, so the header's picker has it before it is opened
-  prefetchProjects();
   isLoadingFile.value = true;
   // /designer/<id>: that template, always read from the report server
   // (default or the tenant's own; its changes kept in this browser come back);
@@ -6564,11 +6483,18 @@ const regenerateJRXML = (): void => {
   notification.info(t("editor.jrxmlRegenerated"));
 };
 
-// Open the PDF preview at once; the popup waits for the report (prepareReportForPreview)
-// while it shows that the PDF is being made
+// Preview PDF: first a short question, which project the report is for (a
+// template has none; the session's last choice is filled in), then the
+// preview window
 const openPdfPreview = (): void => {
-  helpStore.noteGuideAction("preview");
   flushAutoSave();
+  showProjectQuestion.value = true;
+};
+
+// The project chosen: the preview opens at once and waits for the report
+// (prepareReportForPreview) while it shows that the PDF is being made
+const showPreviewWindow = (): void => {
+  helpStore.noteGuideAction("preview");
   showPdfPreview.value = false;
   nextTick(() => {
     showPdfPreview.value = true;
@@ -6597,7 +6523,7 @@ async function finishTyping(): Promise<void> {
 
 const prepareReportForPreview = async (): Promise<TemplatePdfRun> => {
   await finishTyping();
-  await Promise.all([ensureChartData(bands.value), ensureBarcodeLibrary(bands.value), ensureMaps(), ensureWatermark(), ensureTemplateProject(reportProjects.value[0]?.id)]);
+  await Promise.all([ensureChartData(bands.value), ensureBarcodeLibrary(bands.value), ensureMaps(), ensureWatermark()]);
   updateJRXML();
   const reportId = templateReportId;
   if (!reportId) throw new Error(t("pdfPreview.errors.notOnServer"));
@@ -6612,7 +6538,8 @@ const prepareReportForPreview = async (): Promise<TemplatePdfRun> => {
     if (!(await serverSave.flush())) throw new Error(t("pdfPreview.errors.notSaved"));
     openedWithoutJrxml = false;
   }
-  return { reportId, parameters: templateReportParameters, projectId: reportProjects.value[0]?.id };
+  // The project is the one chosen in the Preview window (the popup adds it)
+  return { reportId, parameters: templateReportParameters };
 };
 
 // Save the edited JRXML content
@@ -8317,6 +8244,7 @@ onUnmounted(() => {
 
 // PDF preview related state
 const showPdfPreview = ref(false);
+const showProjectQuestion = ref(false);
 
 // Field management related state
 const showFieldModal = ref(false);
@@ -9538,7 +9466,6 @@ const moveElementZOrder = (direction: "front" | "back") => {
   pointer-events: none;
 }
 .is-read-only .read-only-lockable,
-.is-read-only .header-project-picker,
 .is-read-only .header-undo-redo,
 .is-read-only .header-toolbar-ops {
   opacity: 0.45;

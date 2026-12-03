@@ -6,7 +6,6 @@ import type { DesignElement, BandType, Band, ContentsListElement, FrameElement, 
 import type { ReportProperties, Field, Parameter } from "./jrxml/types";
 import type { SavedTableStyle } from "@/types/dataSource";
 import { SAVED_TABLE_STYLES_PROPERTY } from "./table/tableThemes";
-import { REPORT_PROJECTS_PROPERTY } from "./projectFields";
 import { buildJasperReportOpenTag } from "./jrxml/xmlBuilder";
 import {
   SECTION_LIMITS_PROPERTY,
@@ -245,7 +244,6 @@ export function generateJRXMLContent(
   const allProperties = [...(reportProperties || [])].filter(
     (p) =>
       p?.name !== SAVED_TABLE_STYLES_PROPERTY &&
-      p?.name !== REPORT_PROJECTS_PROPERTY &&
       p?.name !== SPECIAL_PAGES_PROPERTY &&
       p?.name !== HEADING_NUMBERS_PROPERTY &&
       p?.name !== CONTENTS_STYLES_PROPERTY &&
@@ -265,13 +263,6 @@ export function generateJRXMLContent(
   if (headingNumbersValue) allProperties.push({ name: HEADING_NUMBERS_PROPERTY, value: headingNumbersValue });
   const contentsStylesValue = serializeContentsStyles(properties.contentsStyles);
   if (contentsStylesValue) allProperties.push({ name: CONTENTS_STYLES_PROPERTY, value: contentsStylesValue });
-  // The template's project: only its id (its name always comes from the projects API)
-  if (properties.projects?.length) {
-    allProperties.push({
-      name: REPORT_PROJECTS_PROPERTY,
-      value: JSON.stringify(properties.projects.map(({ id }) => ({ id }))),
-    });
-  }
   if (allProperties.length > 0) {
     jrxml += "<!-- Report properties -->";
     allProperties.forEach((prop) => {

@@ -6,8 +6,13 @@ import { Entity } from "@/enums/entityName";
 // The page size the CDP app's lists use (every project request asks for this)
 export const JMIX_PAGE_SIZE = 30;
 
-// Rows the designer asks for a table by default (one request: the canvas, the
-// preview window, the setup popup's first page); the PDF reads every row itself
+// Sample rows the AI asks for (the canvas shows CANVAS_SAMPLE_ROWS): every
+// project's, as a template has no project; the PDF reads every row of the
+// project chosen in Preview PDF itself
+export const SAMPLE_ROWS_LIMIT = 5;
+
+// Rows a page of the setup popup's grid starts with (every project's), and
+// Preview PDF's side panel (the chosen project's)
 export const TABLE_ROWS_LIMIT = 25;
 
 // Rows per page in the setup popup's grid (as the CDP app's tables page)

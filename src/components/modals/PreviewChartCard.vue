@@ -15,7 +15,7 @@
     <div class="card-source">
       <Database :size="12" aria-hidden="true" />
       <template v-if="isChartBound(binding)">
-        {{ t("reportData.projectSource", { project: binding.projectName, source: binding.sourceName }) }}
+        {{ binding.sourceName }}
       </template>
       <span class="muted">· {{ t(`chart.types.${binding.chartType}`) }}</span>
     </div>

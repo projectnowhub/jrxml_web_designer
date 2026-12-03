@@ -41,8 +41,10 @@ export interface LocationSetup extends Place {
   zoom: number;
   layout: LocationLayout;
   show: Record<AddressLine, boolean>;
-  // The place is the template's project's (Report Data's "Map and address"):
-  // it follows the project (syncProjectPlaces); typing a place turns it off
+  // The place is the project's (Report Data's "Map and address"): the
+  // designer shows the sample project's place (syncProjectPlaces; a template
+  // has no project), the report the run's project's once the server draws
+  // maps; typing a place turns it off
   fromProject?: boolean;
   // A part's look while its layout leaves it out, so it comes back the same
   spare?: { map?: Partial<ImageElement>; address?: Partial<TextFieldElement> };
@@ -440,9 +442,9 @@ export function syncLocations(bands: Band[], font: LocationFont = {}): boolean {
   return changed;
 }
 
-// Locations whose place is the project's take the template's project's place
-// (its map and address follow through syncLocations and the map pictures).
-// Returns whether any changed; nothing changes while the project isn't loaded.
+// Locations whose place is the project's take the sample project's place in
+// the designer (its map and address follow through syncLocations and the map
+// pictures). Returns whether any changed; nothing changes until `loaded`.
 export function syncProjectPlaces(bands: Band[], location: Partial<Record<PlaceField, unknown>> | null | undefined, loaded: boolean): boolean {
   if (!loaded) return false;
   const place = toPlace(location);

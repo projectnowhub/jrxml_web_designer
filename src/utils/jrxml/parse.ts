@@ -28,7 +28,6 @@ import {
 import { CHART_BINDING_PROPERTY, parseChartBinding } from "../chart/chartTypes";
 import { isWatermark } from "../watermark/watermarkElement";
 import { SAVED_TABLE_STYLES_PROPERTY, parseSavedTableStyles } from "../table/tableThemes";
-import { REPORT_PROJECTS_PROPERTY, parseReportProjects } from "../projectFields";
 import { BARCODE_TYPE_IDS, BARCODE_VALUES_PROPERTY, parseBarcodeValues } from "../barcode/barcodeTypes";
 import { joinSplitReferences } from "./javaString";
 import {
@@ -624,11 +623,6 @@ export function parseJRXMLContent(jrxmlContent: string): {
     }
   });
 
-  // The projects chosen in the Report Data list
-  const projects = parseReportProjects(
-    reportProperties.find((p) => p.name === REPORT_PROJECTS_PROPERTY)?.value,
-  );
-  if (projects.length) properties.projects = projects;
   // The font new text starts with and the sections' limits (Template Settings)
   const templateFont = parseTemplateFont(reportProperties.find((p) => p.name === TEMPLATE_FONT_PROPERTY)?.value);
   if (templateFont) properties.defaultFont = templateFont;
@@ -651,7 +645,6 @@ export function parseJRXMLContent(jrxmlContent: string): {
     reportProperties: reportProperties.filter(
       (p) =>
         p.name !== SAVED_TABLE_STYLES_PROPERTY &&
-        p.name !== REPORT_PROJECTS_PROPERTY &&
         p.name !== SPECIAL_PAGES_PROPERTY &&
         p.name !== HEADING_NUMBERS_PROPERTY &&
         p.name !== CONTENTS_STYLES_PROPERTY &&
