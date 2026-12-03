@@ -18,7 +18,9 @@
       </button>
     </div>
 
-    <p class="rdp-sample-note">
+    <!-- Help that comes by itself (this note and the hint under the search):
+         only in Tutorial mode -->
+    <p v-if="help.tutorialMode" class="rdp-sample-note">
       <Info :size="12" aria-hidden="true" />
       <span>{{ t("reportData.sampleNote") }}</span>
     </p>
@@ -27,7 +29,7 @@
       <Search :size="13" aria-hidden="true" />
       <input v-model="query" type="text" :placeholder="t('reportData.search')" />
     </label>
-    <p class="rdp-hint">{{ t("reportData.hint") }}</p>
+    <p v-if="help.tutorialMode" class="rdp-hint">{{ t("reportData.hint") }}</p>
 
     <section class="rdp-project">
       <div class="rdp-project-body">
@@ -222,6 +224,7 @@ import { PLACE_FIELDS, toPlace } from "@/utils/location/locationElement";
 import { collectBoundTables } from "@/utils/table/tableDocument";
 import { isChartBound, normalizeChartBinding } from "@/utils/chart/chartTypes";
 import { isProjectDateKey } from "@/utils/projectValue";
+import { useHelpStore } from "@/stores/help";
 import type { Band } from "@/types";
 import type {
   DataColumn,
@@ -235,6 +238,7 @@ import type {
 } from "@/types/dataSource";
 
 const props = defineProps<{ bands: Band[] }>();
+const help = useHelpStore();
 // A table's chart icon clicked: add a chart set up from that table
 const emit = defineEmits<{ "add-chart": [source: ReportSourceRef] }>();
 // The chart button on each table (hidden for now, config/appEnvironment.ts)

@@ -123,7 +123,7 @@
       "barcode": "A barcode or QR code.",
       "pageNumber": "Page numbers that fill in by themselves, such as Page 1 of 12.",
       "dateTime": "A date that fills itself in: the day the report is printed, this month or last month.",
-      "location": "A map of a place with a pin, and its address. Type the place, or drag Location from Report Data.",
+      "location": "A map of a place with a pin, and its address. Type the place, or drag Location from Project Fields.",
       "watermark": "Faint text or a faded picture behind every page. Choose what it shows and how strong it prints. To come back to it later, open the ⋯ menu above any page and choose Change watermark."
     }
   },
@@ -954,7 +954,7 @@
         "welcomeTitle": "Welcome to the template designer",
         "welcomeText": "Everything you need to build your template is on this screen. This short tour shows you where things are.",
         "libraryTitle": "Things you can add",
-        "libraryText": "Text, pictures, tables, charts and more. Click one to add it, or drag it onto the page. The project's details and tables are under Report Data.",
+        "libraryText": "Text, pictures, tables, charts and more. Click one to add it, or drag it onto the page. The project's details and tables are under Project Fields.",
         "pageTitle": "Your page",
         "pageText": "This is what will print. Click something to select it, drag it to move it, and double-click text to type in it.",
         "panelTitle": "Change how it looks",
@@ -981,7 +981,7 @@
         "startTitle": "Start a template",
         "startText": "On the home page, click Create a new template. The designer opens with an empty page.",
         "addTitle": "Add things to the page",
-        "addText": "In the Element Library on the left, click an item to add it, or drag it to the spot you want. Drag a project detail or table from Report Data onto the page the same way.",
+        "addText": "In the Element Library on the left, click an item to add it, or drag it to the spot you want. Drag a project detail or table from Project Fields onto the page the same way.",
         "changeTitle": "Change how it looks",
         "changeText": "Click something on the page. Its settings, such as size, colours and text, show on the right under Settings.",
         "pagesTitle": "Add pages",
@@ -1117,7 +1117,7 @@
       "chartTitle": "Setting up a chart",
       "chartText": "Double-click the chart to choose the data it shows.",
       "locationTitle": "A map and an address",
-      "locationText": "Type the place on the right, or drag Location from Report Data onto it. Or click the small map on the right to put the pin there.",
+      "locationText": "Type the place on the right, or drag Location from Project Fields onto it. Or click the small map on the right to put the pin there.",
       "watermarkTitle": "Behind every page",
       "watermarkText": "The watermark can't be clicked on the page, so it never gets in the way. To change it later, open the ⋯ menu above any page and choose Change watermark."
     },
@@ -1473,7 +1473,7 @@
         "aiPrompt": "Add the project's location (map and address) below the introduction.",
         "steps": {
           "addTitle": "Add a location",
-          "addText": "Click Location in the Element Library, or drag Location from Report Data.",
+          "addText": "Click Location in the Element Library, or drag Location from Project Fields.",
           "placeTitle": "Set the place",
           "placeText": "Click the location. On the right type the address, latitude and longitude, copy them from a project, or click the small map to put the pin there.",
           "previewTitle": "Check it",
@@ -2272,7 +2272,7 @@
       "item": "Item {n}"
     },
     "data": "Data",
-    "dataHint": "Drag a table from Report Data onto the chart, or set it up here. Until then the chart shows sample numbers and prints nothing.",
+    "dataHint": "Drag a table from Project Fields onto the chart, or set it up here. Until then the chart shows sample numbers and prints nothing.",
     "setUpData": "Set up data",
     "editData": "Edit data",
     "noData": "No data",
@@ -2318,7 +2318,7 @@
     },
     "states": {
       "sample": "Sample data",
-      "sampleHint": "Sample numbers: drag a table from Report Data onto the chart, or double-click it to set up its data. Prints nothing until then.",
+      "sampleHint": "Sample numbers: drag a table from Project Fields onto the chart, or double-click it to set up its data. Prints nothing until then.",
       "incomplete": "Finish the setup",
       "incompleteHint": "Choose what the chart shows (double-click it). Prints nothing until then.",
       "loading": "Loading…",
@@ -2421,7 +2421,7 @@
       "tableName": "Table name",
       "columnCount": "1 column | {count} columns",
       "editData": "Edit data",
-      "emptyHint": "Drag a table from Report Data onto this table, or choose one here.",
+      "emptyHint": "Drag a table from Project Fields onto this table, or choose one here.",
       "chooseData": "Choose data",
       "look": "Look",
       "headerHeight": "Header height",
@@ -2629,7 +2629,7 @@
     "parametersTitle": "Run parameters",
     "templateTitle": "Template",
     "templateLine": "{code} · PDF · {className} (custom class)",
-    "empty": "No project data yet\nDrag a table, chart or project detail from Report Data: its band shows here.",
+    "empty": "No project data yet\nDrag a table, chart or project detail from Project Fields: its band shows here.",
     "today": "today",
     "groovy": "Groovy",
     "dataSet": "Data set (Groovy)",
@@ -2685,7 +2685,7 @@
     "chosenInPreview": "chosen in Preview PDF"
   },
   "reportData": {
-    "title": "Report Data",
+    "title": "Project Fields",
     "sampleNote": "Every project has these fields. Drag one onto the page: it shows as «Field name» and the PDF fills it in from the project you pick in Preview PDF.",
     "reload": "Reload projects and data",
     "noProjectMatch": "No projects match",
@@ -3548,7 +3548,7 @@
           "Select some words while typing to see the formatting bar: bold, italic, underline, colours, bullet points, links and more.",
           "Drag it to move it; drag the small squares around it to resize it.",
           "Fit to Text (in Text Content) makes the box exactly as tall as its words.",
-          "Drag a project detail (name, status, a date…) from Report Data onto it: the page shows its name, like «Project Name», and the PDF shows the value of the project you pick in Preview PDF. Type my own text instead (on the right) makes it plain text again."
+          "Drag a project detail (name, status, a date…) from Project Fields onto it: the page shows its name, like «Project Name», and the PDF shows the value of the project you pick in Preview PDF. Type my own text instead (on the right) makes it plain text again."
         ],
         "good": [
           "Text that doesn't fit its box is cut off in the PDF: make the box taller, or use Fit to Text.",
@@ -3593,7 +3593,7 @@
           "Double-click it, or use Choose picture in its properties, to pick one of a project's photos (choose the project, then filter by date and tags) or a file from your computer (PNG or JPG, up to 4 MB). You can also drop a picture file onto it.",
           "Double-click a picture to crop it; to change it, use Change image on it or Choose picture in its properties.",
           "Shape rounds it: Rounded, Soft, Circle, Pill and more. The shape follows the picture when you resize it.",
-          "Drag your project's logo from Report Data onto it to use that logo."
+          "Drag your project's logo from Project Fields onto it to use that logo."
         ],
         "good": [
           "Each corner can be set on its own in Style Settings; the shape then shows as Custom.",
@@ -3654,7 +3654,7 @@
         "title": "Table",
         "what": "Rows and columns, either typed by you or filled from your project's data.",
         "when": "Type my own for key figures, summaries and registers. Use project data for lists that come from your project, such as procurement or materials.",
-        "add": "Click Table in the Element Library and choose Type my own or Use project data. Or drag a list (Project Manager, Project Team, Companies) from Report Data onto the Detail section: it becomes a table of the rows of the project the report is made for. Drag one of the project's tables (Procurement, Risk…) onto the Detail section for a table of its rows.",
+        "add": "Click Table in the Element Library and choose Type my own or Use project data. Or drag a list (Project Manager, Project Team, Companies) from Project Fields onto the Detail section: it becomes a table of the rows of the project the report is made for. Drag one of the project's tables (Procurement, Risk…) onto the Detail section for a table of its rows.",
         "work": [
           "A typed table: double-click it to type in the cells; Tab moves to the next cell. Handles above the columns and beside the rows choose a whole column or row; then Insert above / below / left / right, Delete, Merge and Split are in Basic Settings and on right-click. The chosen cells' colours, bold, alignment and text size are in Style Settings.",
           "Sizes: drag the lines between columns to change their widths, and the lines under rows to change their heights. A typed table: open it (double-click) and use the short lines between the letters above it and the numbers beside it. A project data table: select it, then drag the purple lines on it (the heading row and the rows have one height each), or drag its top or bottom handle to make the heading and every row taller or shorter together.",
@@ -3674,7 +3674,7 @@
         "title": "Chart",
         "what": "A chart drawn from your project's numbers: bars, lines, pie, donut, gauge and more.",
         "when": "To show a trend over time, compare categories, or show the parts of a whole.",
-        "add": "Click Chart in the Element Library and choose a type, or drag it to get a bar chart. Or use the chart icon next to one of the project's tables in Report Data: drag it onto the page (or click it) and the chart's setup opens with that table.",
+        "add": "Click Chart in the Element Library and choose a type, or drag it to get a bar chart. Or use the chart icon next to one of the project's tables in Project Fields: drag it onto the page (or click it) and the chart's setup opens with that table.",
         "work": [
           "Double-click the chart (or Set up data) to choose the data and what to show, with a live preview.",
           "Until its data is set up, the chart shows sample numbers with a badge.",
@@ -3851,7 +3851,7 @@
         "title": "Location",
         "what": "A map of a place with a pin on it, and the place's address under or beside it.",
         "when": "For where a project is: its site, office or route start. Every field of the CDP project form's Location step can show.",
-        "add": "Click Location under Composite Elements, or drag it. Or drag Location from a project in Report Data: the map and address come with it.",
+        "add": "Click Location under Composite Elements, or drag it. Or drag Location from a project in Project Fields: the map and address come with it.",
         "work": [
           "The place: type the country, state, city, postcode, full address, latitude and longitude, or tick Use the project's place.",
           "The map: click a spot, or drag the pin, to set the place; the mouse wheel (or + and −) zooms. Fill the address from the pin fills in the address of that spot.",
@@ -3862,7 +3862,7 @@
         "good": [
           "The map is a picture of OpenStreetMap, the map the CDP app shows. It is drawn when the place changes, so it needs the internet then; the PDF prints the saved picture.",
           "Dropping a project's Location (or one field, such as City) on a Location changes its place and keeps its look.",
-          "Dropped from Report Data, it uses the place of the project the report is made for (empty on the page); typing a place makes it your own.",
+          "Dropped from Project Fields, it uses the place of the project the report is made for (empty on the page); typing a place makes it your own.",
           "It is one element: other items can't be dropped into it, they go on top of it on the page."
         ]
       }
@@ -4092,7 +4092,7 @@
       "projectValue": {
         "title": "Project detail",
         "text": "Which detail of the project this text shows. The page shows its name, like «Status»; the PDF shows the value of the project you pick in Preview PDF, so the same template prints the right name, status or date for any project.",
-        "example": "Drag Status from Report Data: it shows “Active” for one project and “On Hold” for another."
+        "example": "Drag Status from Project Fields: it shows “Active” for one project and “On Hold” for another."
       },
       "projectDateLook": {
         "title": "How it looks",
@@ -4352,7 +4352,7 @@
       "error": "Map not loaded",
       "errorHint": "The map couldn't be loaded. Check the internet connection, then try again."
     },
-    "canvasEmpty": "Type the latitude and longitude, or drag Location from Report Data",
+    "canvasEmpty": "Type the latitude and longitude, or drag Location from Project Fields",
     "cannotType": "This comes from the Location's place\nChange the map and address on the right.",
     "panel": {
       "placeTitle": "The place",

@@ -123,7 +123,7 @@
       "barcode": "Kod bar atau kod QR.",
       "pageNumber": "Nombor halaman yang diisi sendiri, seperti Halaman 1 daripada 12.",
       "dateTime": "Tarikh yang diisi sendiri: hari laporan dicetak, bulan ini atau bulan lepas.",
-      "location": "Peta sesuatu tempat dengan pin, dan alamatnya. Taip tempat itu, atau seret Lokasi dari Data Laporan.",
+      "location": "Peta sesuatu tempat dengan pin, dan alamatnya. Taip tempat itu, atau seret Lokasi dari Medan Projek.",
       "watermark": "Teks pudar atau gambar pudar di belakang setiap halaman. Pilih apa yang ditunjukkan dan sekuat mana ia dicetak. Untuk kembali kepadanya kemudian, buka menu ⋯ di atas mana-mana halaman dan pilih Ubah tera air."
     }
   },
@@ -954,7 +954,7 @@
         "welcomeTitle": "Selamat datang ke pereka templat",
         "welcomeText": "Semua yang anda perlukan untuk membina templat ada pada skrin ini. Lawatan ringkas ini menunjukkan di mana letaknya.",
         "libraryTitle": "Perkara yang boleh anda tambah",
-        "libraryText": "Teks, gambar, jadual, carta dan banyak lagi. Klik satu untuk menambahnya, atau seret ke halaman. Butiran dan jadual projek ada di bawah Data Laporan.",
+        "libraryText": "Teks, gambar, jadual, carta dan banyak lagi. Klik satu untuk menambahnya, atau seret ke halaman. Butiran dan jadual projek ada di bawah Medan Projek.",
         "pageTitle": "Halaman anda",
         "pageText": "Inilah yang akan dicetak. Klik sesuatu untuk memilihnya, seret untuk mengalihkannya, dan klik dua kali pada teks untuk menaip.",
         "panelTitle": "Ubah rupanya",
@@ -981,7 +981,7 @@
         "startTitle": "Mulakan templat",
         "startText": "Di halaman utama, klik Cipta templat baharu. Pereka dibuka dengan halaman kosong.",
         "addTitle": "Tambah perkara pada halaman",
-        "addText": "Dalam Pustaka Elemen di sebelah kiri, klik item untuk menambahnya, atau seret ke tempat yang anda mahu. Seret butiran projek atau jadual dari Data Laporan ke halaman dengan cara yang sama.",
+        "addText": "Dalam Pustaka Elemen di sebelah kiri, klik item untuk menambahnya, atau seret ke tempat yang anda mahu. Seret butiran projek atau jadual dari Medan Projek ke halaman dengan cara yang sama.",
         "changeTitle": "Ubah rupanya",
         "changeText": "Klik sesuatu pada halaman. Tetapannya, seperti saiz, warna dan teks, dipaparkan di sebelah kanan di bawah Tetapan.",
         "pagesTitle": "Tambah halaman",
@@ -1117,7 +1117,7 @@
       "chartTitle": "Menyediakan carta",
       "chartText": "Klik dua kali pada carta untuk memilih data yang ditunjukkannya.",
       "locationTitle": "Peta dan alamat",
-      "locationText": "Taip tempat di sebelah kanan, atau seret Lokasi dari Data Laporan ke atasnya. Atau klik peta kecil di sebelah kanan untuk meletakkan pin di situ.",
+      "locationText": "Taip tempat di sebelah kanan, atau seret Lokasi dari Medan Projek ke atasnya. Atau klik peta kecil di sebelah kanan untuk meletakkan pin di situ.",
       "watermarkTitle": "Di belakang setiap halaman",
       "watermarkText": "Tera air tidak boleh diklik pada halaman, jadi ia tidak pernah mengganggu. Untuk mengubahnya kemudian, buka menu ⋯ di atas mana-mana halaman dan pilih Ubah tera air."
     },
@@ -1473,7 +1473,7 @@
         "aiPrompt": "Tambah lokasi projek (peta dan alamat) di bawah pengenalan.",
         "steps": {
           "addTitle": "Tambah lokasi",
-          "addText": "Klik Lokasi dalam Pustaka Elemen, atau seret Lokasi dari Data Laporan.",
+          "addText": "Klik Lokasi dalam Pustaka Elemen, atau seret Lokasi dari Medan Projek.",
           "placeTitle": "Tetapkan tempat",
           "placeText": "Klik lokasi itu. Di sebelah kanan taip alamat, latitud dan longitud, salin daripada projek, atau klik peta kecil untuk meletakkan pin di situ.",
           "previewTitle": "Semaknya",
@@ -2272,7 +2272,7 @@
       "item": "Item {n}"
     },
     "data": "Data",
-    "dataHint": "Seret jadual dari Data Laporan ke carta, atau sediakannya di sini. Sehingga itu carta menunjukkan nombor contoh dan tidak dicetak.",
+    "dataHint": "Seret jadual dari Medan Projek ke carta, atau sediakannya di sini. Sehingga itu carta menunjukkan nombor contoh dan tidak dicetak.",
     "setUpData": "Sediakan data",
     "editData": "Edit data",
     "noData": "Tiada data",
@@ -2318,7 +2318,7 @@
     },
     "states": {
       "sample": "Data contoh",
-      "sampleHint": "Nombor contoh: seret jadual dari Data Laporan ke carta, atau klik dua kali untuk menyediakan datanya. Tidak dicetak sehingga itu.",
+      "sampleHint": "Nombor contoh: seret jadual dari Medan Projek ke carta, atau klik dua kali untuk menyediakan datanya. Tidak dicetak sehingga itu.",
       "incomplete": "Lengkapkan tetapan",
       "incompleteHint": "Pilih apa yang ditunjukkan oleh carta (klik dua kali). Tidak dicetak sehingga itu.",
       "loading": "Memuatkan…",
@@ -2421,7 +2421,7 @@
       "tableName": "Nama jadual",
       "columnCount": "1 lajur | {count} lajur",
       "editData": "Edit data",
-      "emptyHint": "Seret jadual dari Data Laporan ke jadual ini, atau pilih satu di sini.",
+      "emptyHint": "Seret jadual dari Medan Projek ke jadual ini, atau pilih satu di sini.",
       "chooseData": "Pilih data",
       "look": "Rupa",
       "headerHeight": "Tinggi pengepala",
@@ -2629,7 +2629,7 @@
     "parametersTitle": "Parameter jalanan",
     "templateTitle": "Templat",
     "templateLine": "{code} · PDF · {className} (kelas tersuai)",
-    "empty": "Belum ada data projek\nSeret jadual, carta atau butiran projek dari Data Laporan: jalurnya ditunjukkan di sini.",
+    "empty": "Belum ada data projek\nSeret jadual, carta atau butiran projek dari Medan Projek: jalurnya ditunjukkan di sini.",
     "today": "hari ini",
     "groovy": "Groovy",
     "dataSet": "Set data (Groovy)",
@@ -2685,7 +2685,7 @@
     "chosenInPreview": "dipilih dalam Pratonton PDF"
   },
   "reportData": {
-    "title": "Data Laporan",
+    "title": "Medan Projek",
     "sampleNote": "Setiap projek mempunyai medan ini. Seret satu ke halaman: ia dipaparkan sebagai «Nama medan» dan PDF mengisinya daripada projek yang anda pilih dalam Pratonton PDF.",
     "reload": "Muat semula projek dan data",
     "noProjectMatch": "Tiada projek yang sepadan",
@@ -3548,7 +3548,7 @@
           "Pilih beberapa perkataan semasa menaip untuk melihat bar format: tebal, condong, garis bawah, warna, titik peluru, pautan dan banyak lagi.",
           "Seret untuk mengalihkannya; seret petak kecil di sekelilingnya untuk mengubah saiznya.",
           "Muat ke Teks (dalam Kandungan Teks) menjadikan kotak setinggi perkataannya.",
-          "Seret butiran projek (nama, status, tarikh…) dari Data Laporan ke atasnya: halaman menunjukkan namanya, seperti «Nama Projek», dan PDF menunjukkan nilai projek yang anda pilih dalam Pratonton PDF. Taip teks saya sendiri (di sebelah kanan) menjadikannya teks biasa semula."
+          "Seret butiran projek (nama, status, tarikh…) dari Medan Projek ke atasnya: halaman menunjukkan namanya, seperti «Nama Projek», dan PDF menunjukkan nilai projek yang anda pilih dalam Pratonton PDF. Taip teks saya sendiri (di sebelah kanan) menjadikannya teks biasa semula."
         ],
         "good": [
           "Teks yang tidak muat dalam kotaknya terpotong dalam PDF: tinggikan kotak, atau gunakan Muat ke Teks.",
@@ -3593,7 +3593,7 @@
           "Klik dua kali padanya, atau gunakan Pilih gambar dalam sifatnya, untuk memilih salah satu foto projek (pilih projek, kemudian tapis mengikut tarikh dan tag) atau fail dari komputer anda (PNG atau JPG, sehingga 4 MB). Anda juga boleh melepaskan fail gambar ke atasnya.",
           "Klik dua kali pada gambar untuk memangkasnya; untuk menukarnya, gunakan Tukar Imej padanya atau Pilih gambar dalam sifatnya.",
           "Bentuk membulatkannya: Bulat sedikit, Lembut, Bulatan, Pil dan banyak lagi. Bentuk mengikut gambar apabila anda mengubah saiznya.",
-          "Seret logo projek anda dari Data Laporan ke atasnya untuk menggunakan logo itu."
+          "Seret logo projek anda dari Medan Projek ke atasnya untuk menggunakan logo itu."
         ],
         "good": [
           "Setiap bucu boleh ditetapkan sendiri dalam Tetapan Gaya; bentuknya kemudian dipaparkan sebagai Tersuai.",
@@ -3654,7 +3654,7 @@
         "title": "Jadual",
         "what": "Baris dan lajur, sama ada ditaip oleh anda atau diisi daripada data projek anda.",
         "when": "Taip sendiri untuk angka utama, ringkasan dan daftar. Guna data projek untuk senarai yang datang daripada projek anda, seperti perolehan atau bahan.",
-        "add": "Klik Jadual dalam Pustaka Elemen dan pilih Taip sendiri atau Guna data projek. Atau seret senarai (Pengurus Projek, Pasukan Projek, Syarikat) dari Data Laporan ke bahagian Butiran: ia menjadi jadual baris projek yang laporan dibuat untuknya. Seret salah satu jadual projek (Perolehan, Risiko…) ke bahagian Butiran untuk jadual barisnya.",
+        "add": "Klik Jadual dalam Pustaka Elemen dan pilih Taip sendiri atau Guna data projek. Atau seret senarai (Pengurus Projek, Pasukan Projek, Syarikat) dari Medan Projek ke bahagian Butiran: ia menjadi jadual baris projek yang laporan dibuat untuknya. Seret salah satu jadual projek (Perolehan, Risiko…) ke bahagian Butiran untuk jadual barisnya.",
         "work": [
           "Jadual yang ditaip: klik dua kali untuk menaip dalam sel; Tab bergerak ke sel seterusnya. Pemegang di atas lajur dan di sebelah baris memilih seluruh lajur atau baris; kemudian Sisip di atas / di bawah / di kiri / di kanan, Padam, Gabung dan Pisah ada dalam Tetapan Asas dan pada klik kanan. Warna, huruf tebal, penjajaran dan saiz teks sel yang dipilih ada dalam Tetapan Gaya.",
           "Saiz: seret garisan antara lajur untuk menukar lebarnya, dan garisan di bawah baris untuk menukar ketinggiannya. Jadual yang ditaip: buka (klik dua kali) dan gunakan garisan pendek antara huruf di atasnya dan nombor di sebelahnya. Jadual data projek: pilih jadual, kemudian seret garisan ungu padanya (baris tajuk dan baris masing-masing mempunyai satu ketinggian), atau seret pemegang atas atau bawahnya untuk meninggikan atau merendahkan tajuk dan setiap baris bersama-sama.",
@@ -3674,7 +3674,7 @@
         "title": "Carta",
         "what": "Carta yang dilukis daripada angka projek anda: bar, garis, pai, donut, tolok dan banyak lagi.",
         "when": "Untuk menunjukkan aliran mengikut masa, membandingkan kategori, atau menunjukkan bahagian daripada keseluruhan.",
-        "add": "Klik Carta dalam Pustaka Elemen dan pilih jenis, atau seretnya untuk mendapatkan carta bar. Atau gunakan ikon carta di sebelah salah satu jadual projek dalam Data Laporan: seretnya ke halaman (atau klik) dan persediaan carta dibuka dengan jadual itu.",
+        "add": "Klik Carta dalam Pustaka Elemen dan pilih jenis, atau seretnya untuk mendapatkan carta bar. Atau gunakan ikon carta di sebelah salah satu jadual projek dalam Medan Projek: seretnya ke halaman (atau klik) dan persediaan carta dibuka dengan jadual itu.",
         "work": [
           "Klik dua kali pada carta (atau Sediakan data) untuk memilih data dan apa yang hendak ditunjukkan, dengan pratonton langsung.",
           "Sehingga datanya disediakan, carta menunjukkan angka contoh dengan lencana.",
@@ -3851,7 +3851,7 @@
         "title": "Lokasi",
         "what": "Peta sesuatu tempat dengan pin di atasnya, dan alamat tempat itu di bawah atau di sebelahnya.",
         "when": "Untuk lokasi projek: tapaknya, pejabatnya atau titik mula laluan. Setiap medan dalam langkah Lokasi borang projek CDP boleh ditunjukkan.",
-        "add": "Klik Lokasi di bawah Elemen Komposit, atau seretnya. Atau seret Lokasi daripada projek dalam Data Laporan: peta dan alamat datang bersamanya.",
+        "add": "Klik Lokasi di bawah Elemen Komposit, atau seretnya. Atau seret Lokasi daripada projek dalam Medan Projek: peta dan alamat datang bersamanya.",
         "work": [
           "Tempat: taip negara, negeri, bandar, poskod, alamat penuh, latitud dan longitud, atau tandakan Guna tempat projek.",
           "Peta: klik satu titik, atau seret pin, untuk menetapkan tempat; roda tetikus (atau + dan −) mengezum. Isi alamat daripada pin mengisi alamat titik itu.",
@@ -3862,7 +3862,7 @@
         "good": [
           "Peta ialah gambar OpenStreetMap, peta yang ditunjukkan oleh aplikasi CDP. Ia dilukis apabila tempat berubah, jadi ia memerlukan internet ketika itu; PDF mencetak gambar yang disimpan.",
           "Melepaskan Lokasi projek (atau satu medan, seperti Bandar) di atas Lokasi menukar tempatnya dan mengekalkan rupanya.",
-          "Jika diseret dari Data Laporan, ia menggunakan tempat projek yang laporan dibuat untuknya (kosong pada halaman); menaip tempat menjadikannya milik anda.",
+          "Jika diseret dari Medan Projek, ia menggunakan tempat projek yang laporan dibuat untuknya (kosong pada halaman); menaip tempat menjadikannya milik anda.",
           "Ia satu elemen: item lain tidak boleh dilepaskan ke dalamnya, ia diletakkan di atasnya pada halaman."
         ]
       }
@@ -4092,7 +4092,7 @@
       "projectValue": {
         "title": "Butiran projek",
         "text": "Butiran projek yang ditunjukkan oleh teks ini. Halaman menunjukkan namanya, seperti «Status»; PDF menunjukkan nilai projek yang anda pilih dalam Pratonton PDF, jadi templat yang sama mencetak nama, status atau tarikh yang betul untuk mana-mana projek.",
-        "example": "Seret Status dari Data Laporan: ia menunjukkan “Aktif” untuk satu projek dan “Ditangguhkan” untuk projek lain."
+        "example": "Seret Status dari Medan Projek: ia menunjukkan “Aktif” untuk satu projek dan “Ditangguhkan” untuk projek lain."
       },
       "projectDateLook": {
         "title": "Rupanya",
@@ -4352,7 +4352,7 @@
       "error": "Peta tidak dimuatkan",
       "errorHint": "Peta tidak dapat dimuatkan. Semak sambungan internet, kemudian cuba lagi."
     },
-    "canvasEmpty": "Taip latitud dan longitud, atau seret Lokasi dari Data Laporan",
+    "canvasEmpty": "Taip latitud dan longitud, atau seret Lokasi dari Medan Projek",
     "cannotType": "Ini datang daripada tempat Lokasi\nUbah peta dan alamat di sebelah kanan.",
     "panel": {
       "placeTitle": "Tempat",
