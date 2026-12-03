@@ -43,3 +43,6 @@ export const SHOW_DOUBLE_LINES: boolean = false;
 // - Corner Radius (Style Settings' corner card, a rectangle's corner field
 //   and a picture's Shape card)
 export const SHOW_CORNER_RADIUS: boolean = false;
+// - the header's Download JRXML button (and its ☰ menu item; 2026-12-03, also
+//   for developers: the bottom panel's JRXML Content tab still downloads)
+export const SHOW_DOWNLOAD_JRXML: boolean = false;

@@ -29,7 +29,7 @@
             undoRedo: headerTier >= 5,
             edit: headerTier >= 4,
             view: true,
-            download: SHOW_DEVELOPER_TOOLS && headerTier >= 4,
+            download: SHOW_DOWNLOAD_JRXML && SHOW_DEVELOPER_TOOLS && headerTier >= 4,
           }"
           :zoom-level="zoomLevel"
           :paper-width="reportProperties.pageWidth"
@@ -216,7 +216,7 @@
 
         <!-- 11. Download JRXML (developers only) / Preview PDF -->
         <button
-          v-if="SHOW_DEVELOPER_TOOLS && headerTier < 4"
+          v-if="SHOW_DOWNLOAD_JRXML && SHOW_DEVELOPER_TOOLS && headerTier < 4"
           type="button"
           class="header-btn header-btn-secondary"
           data-hint="download"
@@ -765,7 +765,13 @@
 
 <script setup lang="ts">
 import AddPageMenu from "./designer/AddPageMenu.vue";
-import { SHOW_AI_ASSISTANT, SHOW_CHARTS, SHOW_DEVELOPER_TOOLS, SHOW_IMAGE_ELEMENT } from "@/config/appEnvironment";
+import {
+  SHOW_AI_ASSISTANT,
+  SHOW_CHARTS,
+  SHOW_DEVELOPER_TOOLS,
+  SHOW_DOWNLOAD_JRXML,
+  SHOW_IMAGE_ELEMENT,
+} from "@/config/appEnvironment";
 import ResizablePanel from "./panels/ResizablePanel.vue";
 import DesignerCanvas from "./designer/DesignerCanvas.vue";
 import HelpMenu from "./help/HelpMenu.vue";

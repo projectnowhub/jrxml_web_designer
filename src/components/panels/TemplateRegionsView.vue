@@ -10,6 +10,10 @@
         <template #icon><Copy :size="13" /></template>
         {{ t("bottomPanel.copy") }}
       </n-button>
+      <n-button type="primary" size="small" @click="downloadRegions">
+        <template #icon><Download :size="13" /></template>
+        {{ t("bottomPanel.download") }}
+      </n-button>
     </div>
 
     <div class="rg-body">
@@ -55,7 +59,9 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { NButton } from "naive-ui";
-import { Copy, Layers } from "@lucide/vue";
+import { Copy, Download, Layers } from "@lucide/vue";
+import { useFilesStore } from "@/stores/files";
+import { downloadFile, safeFileName } from "@/utils/fileUtils";
 import { useQuery } from "@tanstack/vue-query";
 import { useReportStore } from "@/stores/report";
 import notification from "@/utils/notification";
@@ -86,6 +92,11 @@ const isDefaultRegion = (region: CreateTemplateRegion) =>
 
 // Exactly the `regions` of the edit request
 const regionsJson = computed(() => JSON.stringify(plan.value.regions, null, 2));
+
+// Saved straight to the computer as "<template name> - regions.json"
+function downloadRegions() {
+  downloadFile(regionsJson.value, safeFileName(useFilesStore().currentFileName, " - regions.json"));
+}
 
 async function copyRegions() {
   try {

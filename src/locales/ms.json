@@ -565,7 +565,8 @@
     "reportBands": "Kawasan",
     "userDefaultsJson": "JSON Tetapan Lalai Pengguna",
     "developerDefaultsJson": "JSON Tetapan Lalai Pembangun",
-    "copyFailed": "Tidak dapat menyalin\nPilih teks dan salin sendiri."
+    "copyFailed": "Tidak dapat menyalin\nPilih teks dan salin sendiri.",
+    "download": "Muat turun"
   },
   "zoom": {
     "zoomIn": "Zum Masuk",
@@ -4260,12 +4261,14 @@
       "barTitle": "Templat lalai: {name}.",
       "barText": "Anda boleh melihat dan pratonton templat ini. Untuk mengubahnya, pendua untuk mendapatkan salinan anda sendiri.",
       "owner": "Pelayan laporan",
-      "readOnly": "Templat lalai ini tidak boleh diubah\nPendua untuk mendapatkan salinan anda sendiri untuk diusahakan."
+      "readOnly": "Templat lalai ini tidak boleh diubah\nPendua untuk mendapatkan salinan anda sendiri untuk diusahakan.",
+      "empty": "Belum ada templat lalai pada pelayan laporan."
     },
     "serverTemplates": {
       "title": "Templat",
       "hint": "Templat organisasi anda pada pelayan laporan. Buka satu untuk mengusahakannya, atau pendua untuk mendapatkan salinan.",
-      "loadFailed": "Templat tidak dapat dimuatkan daripada pelayan laporan."
+      "loadFailed": "Templat tidak dapat dimuatkan daripada pelayan laporan.",
+      "empty": "Anda belum mempunyai templat. Klik Cipta templat untuk membuatnya, atau gandakan templat lalai."
     },
     "create": {
       "failed": "Templat tidak dapat dicipta pada pelayan\n{reason}",
@@ -4286,7 +4289,8 @@
       "openMessage": "\"{name}\" ada dalam Templat. Buka sekarang untuk mula mengusahakannya?",
       "openConfirm": "Buka salinan",
       "openCancel": "Bukan sekarang"
-    }
+    },
+    "noRecords": "Tiada rekod ditemui"
   },
   "openTemplate": {
     "title": "Buka templat",

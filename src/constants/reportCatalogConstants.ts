@@ -16,7 +16,7 @@ export const DEFAULT_TEMPLATE_PAGE_SIZE = 12;
 export const DEFAULT_TEMPLATE_STALE_TIME = 60_000;
 // The fetch plan that reads a template with its Jmix report and that report's
 // templates (their content = the JRXML)
-export const TENANT_REPORT_FETCH_PLAN = "tenantReport-fetch-plan";
+export const TENANT_REPORT_FETCH_PLAN = "tenantReport-list-fp";
 // The fetch plan of the template lists: the name shown is the Jmix report's
 // name (report.name), which the default plan doesn't read. The server has no
 // lighter plan yet, so it is the full one (it brings the templates' content too)
