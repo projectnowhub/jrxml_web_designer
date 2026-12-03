@@ -1280,10 +1280,22 @@ const serverSave = useServerTemplateSave({
     if (saved.id === currentFileId.value) {
       openedTemplateName = saved.name;
       savedTemplateId = saved.id;
+      // Changes the server never got (a working copy put back) are now there
+      if (saveAnywayId === saved.id) saveAnywayId = "";
     }
     // The browser's working copy of it is now on the server too
     writeWorkingCopyNow();
     markWorkingCopySaved(saved.id, saved.jrxml, saved.name);
+  },
+  // Developers' console: why a save was sent
+  reason: () => {
+    const id = currentFileId.value;
+    const why: string[] = [];
+    if (reportStore.userSteps !== openedAtStep) why.push(`${reportStore.userSteps - openedAtStep} step(s) by the user`);
+    if (currentFileName.value !== openedTemplateName) why.push(`renamed "${openedTemplateName}" → "${currentFileName.value}"`);
+    if (savedTemplateId === id) why.push("saved before in this visit");
+    if (saveAnywayId === id) why.push("to be saved anyway (new template, Preview, or browser changes put back)");
+    return why.join(", ") || "nothing";
   },
 });
 
@@ -1446,11 +1458,15 @@ let templateReportId = "";
 let templateReportParameters: TemplatePdfRun["parameters"] = [];
 let openedWithoutJrxml = false;
 
-// Changed since it opened: an undo step past the first, renamed, or saved
-// (its changes stay saved, an undo back included)
+// The user's steps counted when the template opened (reportStore.userSteps:
+// a change recorded for undo, an undo, a redo)
+let openedAtStep = 0;
+// Changed since it opened: a step the user took (not the designer's own
+// syncs, nor undo steps brought back with the working copy), renamed, or
+// saved (its changes stay saved, an undo back included)
 function changedSinceOpen(id: string): boolean {
   return (
-    reportStore.historyStack.length > 1 ||
+    reportStore.userSteps !== openedAtStep ||
     currentFileName.value !== openedTemplateName ||
     savedTemplateId === id ||
     saveAnywayId === id
@@ -5491,11 +5507,28 @@ const updateJRXML = () => reportStore.updateJrxml();
 // own (a new template taking the Default Settings, syncs after opening, a
 // library loaded, the project's name read) and is saved quietly
 let autoSaveSteps = 0;
+// The JRXML before the latest write (to tell what the server has after a
+// write the designer made by itself)
+let previousJrxml = "";
 watch(
   () => reportStore.jrxmlVersion,
   () => {
     const byUser = reportStore.userSteps !== autoSaveSteps;
     autoSaveSteps = reportStore.userSteps;
+    // A write the designer made by itself (a data table fitted to its rows
+    // once they arrived, the barcode library loaded, a sync) on a template
+    // that matched the server still matches it: it is the same content in the
+    // designer's words. Without this, a click that records a step but changes
+    // nothing (pressing a resize handle) plus such a rewrite made the template
+    // count as changed, and leaving or refreshing called the edit API
+    const id = currentFileId.value;
+    if (!byUser && isServerTemplateId(id) && !isLoadingFile.value) {
+      const name = currentFileName.value.trim() || openedTemplateName;
+      if (serverSave.serverHasContent({ id, name, jrxml: previousJrxml })) {
+        serverSave.markServerHas({ id, name, jrxml: reportStore.jrxmlContent });
+      }
+    }
+    previousJrxml = reportStore.jrxmlContent;
     scheduleAutoSave(false, !byUser);
   },
 );
@@ -6323,6 +6356,9 @@ function duplicateOpenedTemplate(): void {
 // content wins and the copy goes)
 function restoreWorkingCopy(copy: TemplateWorkingCopy, serverJrxml: string): void {
   const sameOnServer = serverJrxml.trim() === copy.jrxml.trim() || reportStore.jrxmlContent === copy.jrxml;
+  // Marked as not saved, but the server holds exactly it (the save went
+  // through before it could be marked): nothing to send again
+  if (!copy.serverHas && sameOnServer) copy = { ...copy, serverHas: true };
   if (copy.serverHas && !sameOnServer) {
     clearWorkingCopy();
     return;
@@ -6333,8 +6369,7 @@ function restoreWorkingCopy(copy: TemplateWorkingCopy, serverJrxml: string): voi
     saveAnywayId = copy.templateId;
     notification.info(t("workingCopy.restored"));
   } else {
-    // The server has it: only the steps came back
-    savedTemplateId = copy.templateId;
+    // The server has it: only the steps came back (nothing to send)
     openedTemplateName = copy.name;
   }
 }
@@ -6420,6 +6455,17 @@ async function openDefaultTemplate(id: string): Promise<void> {
     // come back (changes the server never got are sent again)
     if (!uploaded && !madeHere && !template.isDefault && workingCopy?.templateId === id) {
       restoreWorkingCopy(workingCopy, template.jrxml);
+    }
+    // From here on, only the user's own steps count as changes, and the
+    // template as it opened is what the server has (a sync after opening that
+    // writes the same JRXML sends nothing)
+    openedAtStep = reportStore.userSteps;
+    if (saveAnywayId !== id) {
+      // The name as the header shows it (trimmed, or "Untitled Template" for
+      // none) is the opened one: a stray space in the server's name is no rename
+      openedTemplateName = currentFileName.value;
+      const name = currentFileName.value.trim() || openedTemplateName;
+      serverSave.markServerHas({ id, name, jrxml: reportStore.jrxmlContent }, { id, name, jrxml: template.jrxml });
     }
     // Saved on the server at once, so the template holds those settings
     // (quietly for a template just made here: the badge stays Saved)
