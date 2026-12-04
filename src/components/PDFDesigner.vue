@@ -4,7 +4,7 @@
          used tools move into the More menu (headerTier) -->
     <div ref="headerRef" class="designer-header" :class="`tier-${headerTier}`">
       <div class="header-left header-workflow">
-        <!-- 1. Logo & App Name (Option C) -->
+        <!-- 1. Logo: back to the Templates page -->
         <RouterLink
           v-if="headerTier < 6"
           :to="{ name: 'home' }"
@@ -12,12 +12,9 @@
           :title="t('header.reportsHome')"
           :aria-label="t('header.reportsHome')"
         >
+          <!-- Only the logo (the app's name is not repeated) -->
           <div class="brand-img">
             <img src="/assets/cdp-logo.png" alt="ProjectNow CDP" />
-          </div>
-          <div v-if="headerTier < 1" class="brand-name">
-            <span class="brand-text">ProjectNow CDP</span>
-            <span class="brand-badge">REPORT STUDIO</span>
           </div>
         </RouterLink>
 
@@ -36,14 +33,15 @@
           :paper-height="reportProperties.pageHeight"
           :show-bottom-panel="showBottomPanel"
           :has-cover="!!reportProperties.coverPage"
+          :has-last="!!reportProperties.lastPage"
+          :can-undo="reportStore.canUndo"
+          :can-redo="reportStore.canRedo"
           @undo="undo"
           @redo="redo"
           @add-page="addNewPage()"
           @add-cover="handlePageAction('addCover', 0)"
           @add-contents="handlePageAction('addContents', 0)"
-          @delete="deleteElement"
-          @copy="copyElement"
-          @paste="pasteElement()"
+          @add-last="handlePageAction('addLast', 0)"
           @toggle-bottom-panel="toggleBottomPanel"
           @download="downloadJRXML"
           @update:zoom-level="setZoomLevel($event)"
@@ -74,36 +72,6 @@
               :title="t('editorHeader.renameReport')"
             />
           </div>
-          <!-- Narrow screens: the icon only (the words are in its tooltip) -->
-          <div class="auto-save-badge" :title="saveStatusTitle">
-            <!-- Hidden copies of every state: the badge keeps the room of the
-                 widest one, so "Saving…" / "Save failed" never push the header
-                 tools around or slide under the project picker -->
-            <template v-if="headerTier < 6">
-              <span v-for="label in saveStatusLabels" :key="label" class="save-status-text save-sizer" aria-hidden="true">
-                <span class="save-sizer-icon"></span>
-                <span v-if="headerTier < 4">{{ label }}</span>
-              </span>
-            </template>
-            <span v-if="saveStatus === 'saving'" class="save-status-text saving">
-              <span class="save-spinner"></span>
-              <span v-if="headerTier < 4">{{ t("editorHeader.saving") }}</span>
-            </span>
-            <!-- A failed save: a click tries again -->
-            <button
-              v-else-if="saveStatus === 'error'"
-              type="button"
-              class="save-status-text error save-retry"
-              @click="saveNow"
-            >
-              <CircleAlert class="saved-icon" :size="13" :stroke-width="2.5" />
-              <span v-if="headerTier < 4">{{ t("editorHeader.saveFailed") }}</span>
-            </button>
-            <span v-else-if="headerTier < 6" class="save-status-text saved">
-              <Check class="saved-icon" :size="13" :stroke-width="2.5" />
-              <span v-if="headerTier < 4">{{ t("editorHeader.saved") }}</span>
-            </span>
-          </div>
         </div>
 
         <span v-if="SHOW_DEVELOPER_TOOLS && headerTier < 3" class="toolbar-divider"></span>
@@ -122,13 +90,17 @@
         <template v-if="headerTier < 5">
           <span class="toolbar-divider"></span>
           <div class="header-undo-redo" :inert="editLocked">
+            <!-- Greyed out when there is nothing to undo / redo (kept clickable
+                 so its tooltip still says why) -->
             <n-button
               data-hint="undo"
               @click="undo"
               type="default"
               quaternary
               circle
-              :title="t('actions.undo') + ' (Ctrl+Z)'"
+              :class="{ 'is-unavailable': !reportStore.canUndo }"
+              :aria-disabled="!reportStore.canUndo"
+              :title="reportStore.canUndo ? t('actions.undo') + ' (Ctrl+Z)' : t('actions.nothingToUndo')"
             >
               <Undo2 :size="16" :stroke-width="2" aria-hidden="true" />
             </n-button>
@@ -138,14 +110,16 @@
               type="default"
               quaternary
               circle
-              :title="t('actions.redo') + ' (Ctrl+Y)'"
+              :class="{ 'is-unavailable': !reportStore.canRedo }"
+              :aria-disabled="!reportStore.canRedo"
+              :title="reportStore.canRedo ? t('actions.redo') + ' (Ctrl+Y)' : t('actions.nothingToRedo')"
             >
               <Redo2 :size="16" :stroke-width="2" aria-hidden="true" />
             </n-button>
           </div>
         </template>
 
-        <!-- 6. Delete, Copy, Paste, Add Page -->
+        <!-- 6. Add Page (copy, paste and delete: the right-click menu and the keys) -->
         <template v-if="headerTier < 4">
           <span class="toolbar-divider"></span>
           <div class="header-toolbar-ops" :inert="editLocked">
@@ -154,22 +128,13 @@
               data-hint="addPage"
               :has-cover="!!reportProperties.coverPage"
               :has-contents="!!reportProperties.contentsPages"
-              :show-label="headerTier < 2"
+              :has-last="!!reportProperties.lastPage"
+              :show-label="headerTier < 3"
               @add-page="addNewPage()"
               @add-cover="handlePageAction('addCover', 0)"
               @add-contents="handlePageAction('addContents', 0)"
+              @add-last="handlePageAction('addLast', 0)"
             />
-            <span v-if="headerTier < 3" class="toolbar-divider"></span>
-
-            <button class="toolbar-btn" data-hint="copy" @click="copyElement" :title="t('actions.copy')">
-              <Copy :size="16" :stroke-width="2" aria-hidden="true" />
-            </button>
-            <button class="toolbar-btn" data-hint="paste" @click="pasteElement()" :title="t('actions.paste')">
-              <ClipboardPaste :size="16" :stroke-width="2" aria-hidden="true" />
-            </button>
-            <button class="toolbar-btn" data-hint="delete" @click="deleteElement" :title="t('actions.delete')">
-              <Trash2 :size="16" :stroke-width="2" aria-hidden="true" />
-            </button>
           </div>
         </template>
 
@@ -587,15 +552,17 @@
     />
 
     <!-- In-app confirmation (never the browser's confirm()) -->
-    <!-- Cover / contents page designs, when adding such a page or choosing a design -->
+    <!-- Cover / contents / last page designs, when adding such a page or choosing a design -->
     <DesignChooserModal
       v-model:visible="designChooser.visible"
       :kind="designChooser.kind"
       v-model:sheet="designChooser.sheet"
       :designs="chooserDesigns"
+      v-model:match="designChooser.match"
+      :match-pages="chooserMatchPages"
       :all-pages-note="designChooser.kind === 'contents' && designChooser.mode === 'replace'"
-      :page-width="designContext(designChooser.kind === 'cover' && designChooser.sheet).availableWidth"
-      :page-height="designContext(designChooser.kind === 'cover' && designChooser.sheet).availableHeight"
+      :page-width="designContext(designChooser.kind !== 'contents' && designChooser.sheet).availableWidth"
+      :page-height="designContext(designChooser.kind !== 'contents' && designChooser.sheet).availableHeight"
       @choose="applyChosenDesign"
     />
 
@@ -672,83 +639,103 @@
         class="context-menu"
         :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }"
       >
+        <!-- Items in titled groups, each with its keys and a one-line tooltip,
+             so users see what each group is for -->
         <div v-if="contextMenu.type === 'element'" class="context-menu-items">
+          <div class="context-menu-heading">{{ t("editor.contextMenu.groups.edit") }}</div>
           <!-- Copy and paste take one item: not offered for several -->
           <template v-if="!severalSelected">
             <div
               class="context-menu-item"
+              :title="t('editor.contextMenu.hints.copy')"
               @click="handleContextMenuAction('copy')"
             >
               <Copy class="menu-icon" :size="16" />
-              {{ t("actions.copy") }}
+              <span class="menu-label">{{ t("actions.copy") }}</span>
+              <kbd class="menu-keys">{{ menuKeys("Mod", "C") }}</kbd>
             </div>
             <div
               class="context-menu-item"
+              :class="{ 'is-unavailable': !contextMenu.canPaste }"
+              :title="t(contextMenu.canPaste ? 'editor.contextMenu.hints.paste' : 'editor.contextMenu.hints.pasteEmpty')"
               @click="handleContextMenuAction('paste')"
             >
               <ClipboardPaste class="menu-icon" :size="16" />
-              {{ t("actions.paste") }}
+              <span class="menu-label">{{ t("actions.paste") }}</span>
+              <kbd class="menu-keys">{{ menuKeys("Mod", "V") }}</kbd>
             </div>
-            <div class="context-menu-divider"></div>
           </template>
           <div
-            class="context-menu-item"
+            class="context-menu-item is-danger"
+            :title="t(severalSelected ? 'editor.contextMenu.hints.deleteSeveral' : 'editor.contextMenu.hints.delete')"
             @click="handleContextMenuAction('delete')"
           >
             <Trash2 class="menu-icon" :size="16" />
-            {{ t("actions.delete") }}
+            <span class="menu-label">{{ t("actions.delete") }}</span>
+            <kbd class="menu-keys">{{ menuKeys("Delete") }}</kbd>
           </div>
           <div class="context-menu-divider"></div>
+          <div class="context-menu-heading">{{ t("editor.contextMenu.groups.order") }}</div>
           <div
             class="context-menu-item"
+            :title="t('editor.contextMenu.hints.bringToFront')"
             @click="handleContextMenuAction('bringToFront')"
           >
             <BringToFront class="menu-icon" :size="16" />
-            {{ t("editor.contextMenu.bringToFront") }}
+            <span class="menu-label">{{ t("editor.contextMenu.bringToFront") }}</span>
           </div>
           <div
             class="context-menu-item"
+            :title="t('editor.contextMenu.hints.sendToBack')"
             @click="handleContextMenuAction('sendToBack')"
           >
             <SendToBack class="menu-icon" :size="16" />
-            {{ t("editor.contextMenu.sendToBack") }}
+            <span class="menu-label">{{ t("editor.contextMenu.sendToBack") }}</span>
           </div>
           <div class="context-menu-divider"></div>
+          <div class="context-menu-heading">{{ t("editor.contextMenu.groups.look") }}</div>
           <div
             class="context-menu-item"
             :title="t('resetStyle.hint')"
             @click="handleContextMenuAction('resetStyle')"
           >
             <RotateCcw class="menu-icon" :size="16" />
-            {{ t("resetStyle.label") }}
+            <span class="menu-label">{{ t("resetStyle.label") }}</span>
           </div>
           <!-- Item inside a box or frame: one of the two, never both -->
           <template v-if="selectedBoxItem">
             <div class="context-menu-divider"></div>
+            <div class="context-menu-heading">{{ t("editor.contextMenu.groups.box") }}</div>
             <div
               v-if="selectedBoxItem.isPart"
               class="context-menu-item"
+              :title="t('editor.contextMenu.hints.moveOutOfBox')"
               @click="handleContextMenuAction('moveOutOfBox')"
             >
               <SquareArrowOutDownRight class="menu-icon" :size="16" />
-              {{ t("framePresets.moveOutOfBox") }}
+              <span class="menu-label">{{ t("framePresets.moveOutOfBox") }}</span>
             </div>
             <div
               v-else
               class="context-menu-item"
+              :title="t('editor.contextMenu.hints.addToBox')"
               @click="handleContextMenuAction('addToBox')"
             >
               <SquarePlus class="menu-icon" :size="16" />
-              {{ t("framePresets.addToBox") }}
+              <span class="menu-label">{{ t("framePresets.addToBox") }}</span>
             </div>
           </template>
         </div>
         <div v-else class="context-menu-items">
           <div
             class="context-menu-item"
+            :class="{ 'is-unavailable': !contextMenu.canPaste }"
+            :title="t(contextMenu.canPaste ? 'editor.contextMenu.hints.pasteHere' : 'editor.contextMenu.hints.pasteEmpty')"
             @click="handleContextMenuAction('paste')"
           >
-            <ClipboardPaste class="menu-icon" :size="16" /> {{ t("actions.paste") }}
+            <ClipboardPaste class="menu-icon" :size="16" />
+            <span class="menu-label">{{ t("actions.paste") }}</span>
+            <kbd class="menu-keys">{{ menuKeys("Mod", "V") }}</kbd>
           </div>
         </div>
       </div>
@@ -778,6 +765,7 @@ import HelpMenu from "./help/HelpMenu.vue";
 import FirstTimeTip from "./help/FirstTimeTip.vue";
 import HelpPanel from "./help/HelpPanel.vue";
 import HelpDockTab from "./help/HelpDockTab.vue";
+import { keyLabel } from "@/utils/helpDocs";
 import FieldManagementModal from "./modals/FieldManagementModal.vue";
 import PdfPreviewModal from "./modals/PdfPreviewModal.vue";
 import ConfirmModal from "./modals/ConfirmModal.vue";
@@ -807,9 +795,7 @@ import DragFeedbackLayer from "./designer/DragFeedbackLayer.vue";
 import { NButton } from "naive-ui";
 import {
   BringToFront,
-  Check,
   ClipboardPaste,
-  CircleAlert,
   Copy,
   Download,
   Eye,
@@ -862,6 +848,7 @@ import {
   projectFieldSize,
 } from "@/utils/projectFields";
 import { buildProjectListTable } from "@/utils/projectTables";
+import { addTableTitle, dropTableTitleLink } from "@/utils/table/tableTitle";
 import { fetchDefaultTemplate, fetchNewestCopyId, useCopyTemplate } from "@/queries/reportCatalogQueries";
 import { ApiError } from "@/services/apiClient";
 import { reportServerErrorText } from "@/services/helpers/reportCatalogMappers";
@@ -1009,10 +996,14 @@ import {
 import {
   buildContentsDesign,
   buildCoverDesign,
+  buildLastDesign,
   CONTENTS_DESIGN_TYPES,
   COVER_DESIGN_TYPES,
   isContentsDesignType,
   isCoverDesignType,
+  isLastDesignType,
+  LAST_DESIGN_TYPES,
+  matchingDesign,
   unwrapLegacyCoverFrames,
   type ContentsDesignType,
 } from "../utils/pageDesigns";
@@ -1020,11 +1011,13 @@ import DesignChooserModal from "./modals/DesignChooserModal.vue";
 import PictureChooserModal from "./modals/PictureChooserModal.vue";
 import {
   isSpecialPage,
+  normalPagesEnd,
   pageKind,
   specialPageArea,
   shiftPages,
   specialPageProblem,
   specialPages,
+  type SpecialPageKind,
   type SpecialPageProblem,
 } from "../utils/specialPages";
 import { fetchTableRows } from "../composables/useTableRows";
@@ -1333,13 +1326,7 @@ function scheduleWorkingCopy(): void {
 }
 
 // Every label the save badge can show (it keeps the widest one's room)
-const saveStatusLabels = computed(() => [t("editorHeader.saving"), t("editorHeader.saved"), t("editorHeader.saveFailed")]);
 
-const saveStatusTitle = computed(() => {
-  if (saveStatus.value === "saving") return t("editorHeader.savingTitle");
-  if (saveStatus.value === "error") return t("editorHeader.saveFailedTitle");
-  return t("editorHeader.savedTitle");
-});
 
 // Leaving the template (another one, a new one, the page closing or hidden):
 // its changes are sent to the server at once
@@ -1380,7 +1367,9 @@ function scheduleAutoSave(immediate = false, quiet = false) {
 async function saveNow(): Promise<void> {
   if (readOnlyTemplate.value) return;
   const ok = await serverSave.flush(true);
+  // Asked for with Ctrl+S: say how it went (a failure's reason is also in the console)
   if (ok) notification.success(t("notifications.fileSavedSuccess"));
+  else notification.error(t("reportCatalog.save.failedShort"));
 }
 
 function onTitleEnter(e: Event) {
@@ -1491,18 +1480,13 @@ const elements = computed(() =>
 // content of later pages moves down one page.
 const addNewPage = (afterPage?: number) => {
   saveStateToHistory();
-  // Normal pages always come after the cover and contents pages
+  // Normal pages always come after the cover and contents pages, and before the last page
+  const end = normalPagesEnd(reportProperties.value, totalPages.value);
   const insertAt = Math.max(
     specialPages(reportProperties.value).count,
-    typeof afterPage === "number" ? Math.min(afterPage, totalPages.value) : totalPages.value,
+    typeof afterPage === "number" ? Math.min(afterPage, end) : end,
   );
-  const detailBand = bands.value.find(
-    (b) => b.type === BAND_TYPE_CONSTANTS.DETAIL,
-  );
-  detailBand?.elements?.forEach((el: any) => {
-    if ((el.pageIndex ?? 0) >= insertAt) el.pageIndex = (el.pageIndex ?? 0) + 1;
-  });
-  pageCount.value = totalPages.value + 1;
+  reportStore.insertPages(insertAt);
   notification.success(t("editor.pageAdded", { page: insertAt + 1 }));
   updateJRXML();
 };
@@ -1519,7 +1503,7 @@ const deletePage = (pageIndex: number) => {
   const special = specialPages(reportProperties.value);
   const kind = pageKind(reportProperties.value, pageIndex);
   // One normal page always stays
-  if (kind === "normal" && totalPages.value - special.count <= 1) {
+  if (kind === "normal" && normalPagesEnd(reportProperties.value, totalPages.value) - special.count <= 1) {
     notification.warning(t("specialPages.lastNormalPage"));
     return;
   }
@@ -1544,16 +1528,30 @@ const deletePage = (pageIndex: number) => {
     delete reportProperties.value.fullPageCover;
   }
   if (kind === "contents") reportProperties.value.contentsPages = special.contents - 1;
+  if (kind === "last") {
+    reportProperties.value.lastPage = false;
+    delete reportProperties.value.fullPageLast;
+  }
+  if (kind !== "normal" && (kind !== "contents" || special.contents <= 1)) forgetPageDesign(kind);
   pageCount.value = Math.max(1, newTotal);
   notification.info(
     kind === "normal"
       ? t("editor.pageDeleted", { page: pageIndex + 1 })
-      : t(kind === "cover" ? "specialPages.coverDeleted" : "specialPages.contentsDeleted"),
+      : t(`specialPages.${kind}Deleted`),
   );
   updateJRXML();
 };
 
-// ---- Cover and contents pages (utils/specialPages.ts) ----
+// ---- Cover, contents and last pages (utils/specialPages.ts) ----
+
+// The ready-made design a special page no longer has (the picker offers designs matching the others)
+const forgetPageDesign = (kind: SpecialPageKind) => {
+  const designs = reportProperties.value.pageDesigns;
+  if (!designs?.[kind]) return;
+  const { [kind]: _gone, ...rest } = designs;
+  if (Object.keys(rest).length) reportProperties.value.pageDesigns = rest;
+  else delete reportProperties.value.pageDesigns;
+};
 
 // The Table of Contents already on the contents pages, when `element` would be
 // a second one there (its own parts, a second column or a later page, don't count)
@@ -1589,7 +1587,7 @@ const warnSpecialPageProblem = (problem: SpecialPageProblem) => {
 };
 
 // The first item on a page that can't be on a cover or contents page
-const specialProblemOnPage = (pageIndex: number, kind: "cover" | "contents"): SpecialPageProblem | null => {
+const specialProblemOnPage = (pageIndex: number, kind: SpecialPageKind): SpecialPageProblem | null => {
   const detail = bands.value.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
   for (const el of detail?.elements ?? []) {
     if ((el.pageIndex ?? 0) !== pageIndex) continue;
@@ -1600,12 +1598,7 @@ const specialProblemOnPage = (pageIndex: number, kind: "cover" | "contents"): Sp
 };
 
 // A new empty page at `at` (later pages move down one)
-const insertEmptyPage = (at: number) => {
-  const total = totalPages.value;
-  const detail = bands.value.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
-  shiftPages(detail?.elements ?? [], at, 1);
-  pageCount.value = total + 1;
-};
+const insertEmptyPage = (at: number) => reportStore.insertPages(at);
 
 // Another contents page with the last one's design: its items copied, and its
 // Table of Contents carrying on the first one (rows that don't fit flow onto it)
@@ -1640,28 +1633,51 @@ type PageAction =
   | "addContents"
   | "makeContents"
   | "contentsToNormal"
+  | "addLast"
+  | "makeLast"
+  | "lastToNormal"
   | "chooseDesign"
   | "addToc"
   | "wholeSheet"
   | "keepMargins"
   | "watermark";
 
-// ---- Designs for the cover / contents pages (utils/pageDesigns.ts) ----
+// ---- Designs for the cover, contents and last pages (utils/pageDesigns.ts) ----
 
 const designChooser = reactive<{
   visible: boolean;
-  kind: "cover" | "contents";
+  kind: SpecialPageKind;
   mode: "add" | "replace";
   pageIndex: number;
-  // Cover: use the whole sheet, edge to edge
+  // Cover / last page: use the whole sheet, edge to edge
   sheet: boolean;
-}>({ visible: false, kind: "cover", mode: "add", pageIndex: 0, sheet: true });
+  // The other special pages given the matching design too ("Change my
+  // contents page to match" / "Add a matching last page")
+  match: SpecialPageKind[];
+}>({ visible: false, kind: "cover", mode: "add", pageIndex: 0, sheet: true, match: [] });
 
-const openDesignChooser = (kind: "cover" | "contents", mode: "add" | "replace", pageIndex: number) => {
-  // A new cover fills the sheet by default; a cover's design keeps its setting
-  const sheet = mode === "add" ? true : !!reportProperties.value.fullPageCover;
-  Object.assign(designChooser, { visible: true, kind, mode, pageIndex, sheet });
+// Whether the report has that special page
+const hasSpecialPage = (kind: SpecialPageKind) => {
+  const special = specialPages(reportProperties.value);
+  return kind === "cover" ? special.cover : kind === "contents" ? special.contents > 0 : special.last;
 };
+const sheetOf = (kind: SpecialPageKind) =>
+  kind === "cover" ? !!reportProperties.value.fullPageCover : kind === "last" ? !!reportProperties.value.fullPageLast : false;
+
+const openDesignChooser = (kind: SpecialPageKind, mode: "add" | "replace", pageIndex: number) => {
+  // A new cover / last page fills the sheet by default; a page's design keeps its setting
+  const sheet = kind === "contents" ? false : mode === "add" ? true : sheetOf(kind);
+  // Pages already there change to match (ticked); missing ones are only offered
+  const match = (["cover", "contents", "last"] as const).filter((k) => k !== kind && hasSpecialPage(k));
+  Object.assign(designChooser, { visible: true, kind, mode, pageIndex, sheet, match });
+};
+
+// The other special pages the chooser offers to match: each with whether it exists
+const chooserMatchPages = computed(() =>
+  (["cover", "contents", "last"] as const)
+    .filter((k) => k !== designChooser.kind)
+    .map((kind) => ({ kind, exists: hasSpecialPage(kind) })),
+);
 
 // The area designs are made for: the whole sheet, or the printable page
 const designContext = (sheet: boolean): FrameTemplateContext =>
@@ -1675,21 +1691,35 @@ const designContext = (sheet: boolean): FrameTemplateContext =>
       }
     : getFrameTemplateContext();
 
-// The designs, drawn for this report's page
+const DESIGN_LISTS: Record<SpecialPageKind, readonly string[]> = {
+  cover: COVER_DESIGN_TYPES,
+  contents: CONTENTS_DESIGN_TYPES,
+  last: LAST_DESIGN_TYPES,
+};
+
+// The designs, drawn for this report's page; those matching the report's
+// other pages' designs first, marked with the pages they match
 const chooserDesigns = computed(() => {
   if (!designChooser.visible) return [];
-  const ctx = designContext(designChooser.kind === "cover" && designChooser.sheet);
-  const designs =
-    designChooser.kind === "cover"
-      ? COVER_DESIGN_TYPES.map((id) => ({ id, elements: buildCoverDesign(id, ctx) }))
-      : CONTENTS_DESIGN_TYPES.map((id) => ({ id, elements: buildContentsDesign(id, ctx) }));
-  // Designs with a picture (a photo or logo spot) hidden while pictures are
-  return SHOW_IMAGE_ELEMENT ? designs : designs.filter((design) => !containsPicture(design.elements));
+  const kind = designChooser.kind;
+  const others = Object.entries(reportProperties.value.pageDesigns ?? {}).filter(
+    ([k, id]) => k !== kind && id && hasSpecialPage(k as SpecialPageKind),
+  ) as [SpecialPageKind, string][];
+  const designs = DESIGN_LISTS[kind]
+    .map((id) => ({
+      id,
+      elements: designElements(id, kind !== "contents" && designChooser.sheet),
+      matches: others.filter(([, other]) => matchingDesign(other, kind) === id).map(([k]) => k),
+    }))
+    // Designs with a picture (a photo or logo spot) hidden while pictures are
+    .filter((design) => SHOW_IMAGE_ELEMENT || !containsPicture(design.elements));
+  return [...designs.filter((d) => d.matches.length), ...designs.filter((d) => !d.matches.length)];
 });
 
 const designElements = (id: string, sheet: boolean): DesignElement[] => {
   const ctx = designContext(sheet);
   if (isCoverDesignType(id)) return buildCoverDesign(id, ctx);
+  if (isLastDesignType(id)) return buildLastDesign(id, ctx);
   if ((CONTENTS_DESIGN_TYPES as readonly string[]).includes(id)) {
     return buildContentsDesign(id as ContentsDesignType, ctx);
   }
@@ -1708,6 +1738,7 @@ const applyDesignFromLibrary = (id: string, pageIndex?: number) => {
       mode: cover ? "replace" : "add",
       pageIndex: 0,
       sheet: cover ? !!props.fullPageCover : true,
+      match: [],
     });
   } else {
     const onContents = pageIndex !== undefined && pageKind(props, pageIndex) === "contents";
@@ -1717,35 +1748,31 @@ const applyDesignFromLibrary = (id: string, pageIndex?: number) => {
       mode: contents ? "replace" : "add",
       pageIndex: onContents ? pageIndex : firstContents,
       sheet: false,
+      match: [],
     });
   }
   applyChosenDesign(id);
 };
 
-// A design (or "blank") chosen: the page is added with it, or its content is
-// replaced by it (after asking, when it has content). One undo step.
-const applyChosenDesign = async (id: string) => {
-  const { kind, mode, pageIndex } = designChooser;
-  const sheet = kind === "cover" && designChooser.sheet;
-  designChooser.visible = false;
+// The pages of a special kind (every contents page, or the cover / last page)
+const pagesOfKind = (kind: SpecialPageKind): number[] => {
+  const special = specialPages(reportProperties.value);
+  if (kind === "cover") return special.cover ? [0] : [];
+  if (kind === "last") return special.last ? [special.lastIndex] : [];
+  const first = special.cover ? 1 : 0;
+  return Array.from({ length: special.contents }, (_, i) => first + i);
+};
+
+// A design put on one kind of special page: the page added with it ("add") or
+// its content replaced. Contents pages all share one design. No undo step,
+// no question (the caller does both). Returns whether the section numbers changed.
+const putDesign = (kind: SpecialPageKind, mode: "add" | "replace", pageIndex: number, id: string, sheet: boolean): boolean => {
   const props = reportProperties.value;
   const detail = bands.value.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
-  if (!detail) return;
-  // Contents pages all share one design: a new one goes on every contents page
+  if (!detail) return false;
   const allContents = kind === "contents" && mode === "replace";
-  const { cover: hasCover, count: specialCount } = specialPages(props);
-  const contentsIndexes = allContents
-    ? Array.from({ length: specialCount - (hasCover ? 1 : 0) }, (_, i) => i + (hasCover ? 1 : 0))
-    : [pageIndex];
-  const onPage = detail.elements.filter((el) => contentsIndexes.includes(el.pageIndex ?? 0));
-  if (mode === "replace" && onPage.length && !aiDriven) {
-    const ok = await askConfirm(
-      t(allContents ? "pageDesigns.replaceContentsTitle" : "pageDesigns.replaceTitle"),
-      t(allContents ? "pageDesigns.replaceContentsMessage" : "pageDesigns.replaceMessage"),
-    );
-    if (!ok) return;
-  }
-  recordPageStep();
+  const indexes = mode === "replace" ? (kind === "contents" ? pagesOfKind("contents") : [pageIndex]) : [];
+  const onPage = detail.elements.filter((el) => indexes.includes(el.pageIndex ?? 0));
   let page = pageIndex;
   if (mode === "add") {
     const { contents, count } = specialPages(props);
@@ -1753,10 +1780,14 @@ const applyChosenDesign = async (id: string) => {
       insertEmptyPage(0);
       props.coverPage = true;
       page = 0;
-    } else {
+    } else if (kind === "contents") {
       insertEmptyPage(count);
       props.contentsPages = contents + 1;
       page = count;
+    } else {
+      page = totalPages.value;
+      insertEmptyPage(page);
+      props.lastPage = true;
     }
   }
   // The rows of the Table of Contents being replaced, kept in the new design
@@ -1765,12 +1796,19 @@ const applyChosenDesign = async (id: string) => {
   const keptRows = oldFirst && allContents ? listChain(detail.elements, oldFirst).flatMap((l) => l.list.entries) : [];
   const keptFollow = !!oldFirst?.list.follow;
   if (mode === "replace") {
-    detail.elements = detail.elements.filter((el) => !contentsIndexes.includes(el.pageIndex ?? 0));
+    detail.elements = detail.elements.filter((el) => !indexes.includes(el.pageIndex ?? 0));
   }
   if (kind === "cover") {
     if (sheet) props.fullPageCover = true;
     else delete props.fullPageCover;
   }
+  if (kind === "last") {
+    if (sheet) props.fullPageLast = true;
+    else delete props.fullPageLast;
+  }
+  // The design each page has, so the picker can offer the matching ones
+  if (id === "blank") forgetPageDesign(kind);
+  else props.pageDesigns = { ...props.pageDesigns, [kind]: id };
   const design = designElements(id, sheet);
   const designFirst = design.find((el): el is ContentsListElement => el.type === "contentsList" && !el.list.continues);
   if (allContents && designFirst) {
@@ -1791,7 +1829,7 @@ const applyChosenDesign = async (id: string) => {
         : { style: l.sectionStyle ?? "1." };
     numbersChanged = JSON.stringify(headingNumbering(props)) !== before && sectionHeadings(bands.value, props).length > 0;
   }
-  contentsIndexes.forEach((p, n) => {
+  (mode === "add" ? [page] : indexes).forEach((p, n) => {
     for (const element of design) {
       // Later contents pages: a copy, its lists carrying on the first page's list
       const placed = n === 0 ? element : (JSON.parse(JSON.stringify(element)) as DesignElement);
@@ -1802,20 +1840,64 @@ const applyChosenDesign = async (id: string) => {
           placed.list.entries = [];
         }
       }
-      placed.pageIndex = mode === "add" ? page : p;
+      placed.pageIndex = p;
       detail.elements.push(placed);
     }
   });
+  return numbersChanged;
+};
+
+// A design (or "blank") chosen: the page is added with it, or its content is
+// replaced by it (after asking, when it has content); the pages ticked to
+// match get the matching design too. One undo step.
+const applyChosenDesign = async (id: string) => {
+  const { kind, mode, pageIndex } = designChooser;
+  const sheet = kind !== "contents" && designChooser.sheet;
+  designChooser.visible = false;
+  const detail = bands.value.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
+  if (!detail) return;
+  // The matching designs of the pages ticked (a design without a partner for a page leaves it as it is)
+  const matches = id === "blank" ? [] : designChooser.match
+    .map((k) => ({ kind: k, id: matchingDesign(id, k) }))
+    .filter((m): m is { kind: SpecialPageKind; id: string } => !!m.id);
+  // Pages whose content would be replaced: one question for all of them
+  const replaced = [
+    ...(mode === "replace" ? (kind === "contents" ? pagesOfKind("contents") : [pageIndex]) : []),
+    ...matches.flatMap((m) => pagesOfKind(m.kind)),
+  ];
+  const hasContent = detail.elements.some((el) => replaced.includes(el.pageIndex ?? 0));
+  if (hasContent && !aiDriven) {
+    const several = matches.some((m) => hasSpecialPage(m.kind));
+    const allContents = kind === "contents" && mode === "replace";
+    const ok = await askConfirm(
+      t(several ? "pageDesigns.replaceMatchingTitle" : allContents ? "pageDesigns.replaceContentsTitle" : "pageDesigns.replaceTitle"),
+      t(several ? "pageDesigns.replaceMatchingMessage" : allContents ? "pageDesigns.replaceContentsMessage" : "pageDesigns.replaceMessage"),
+    );
+    if (!ok) return;
+  }
+  recordPageStep();
+  let numbersChanged = putDesign(kind, mode, pageIndex, id, sheet);
+  // The cover first, the last page last: each page found again after the one before was added
+  const order: SpecialPageKind[] = ["cover", "contents", "last"];
+  for (const m of [...matches].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
+    const exists = hasSpecialPage(m.kind);
+    const at = exists ? pagesOfKind(m.kind)[0]! : 0;
+    const matchSheet = m.kind === "contents" ? false : exists ? sheetOf(m.kind) : sheet;
+    if (putDesign(m.kind, exists ? "replace" : "add", at, m.id, matchSheet)) numbersChanged = true;
+  }
   selectedElement.value = null;
   selectedElements.value = [];
+  const allContents = kind === "contents" && mode === "replace";
   notification.success(
-    mode === "replace"
-      ? t(allContents && contentsIndexes.length > 1 ? "pageDesigns.appliedAllContents" : "pageDesigns.applied")
-      : t(kind === "cover" ? "specialPages.coverAdded" : "specialPages.contentsAdded"),
+    matches.length
+      ? t("pageDesigns.appliedMatching", { pages: [kind, ...matches.map((m) => m.kind)].map((k) => t(`pageDesigns.pageNames.${k}`)).join(", ") })
+      : mode === "replace"
+        ? t(allContents && pagesOfKind("contents").length > 1 ? "pageDesigns.appliedAllContents" : "pageDesigns.applied")
+        : t(`specialPages.${kind}Added`),
   );
   // The Section Headings on the pages now number like the design: say so
   if (numbersChanged) {
-    const n = headingNumbering(props);
+    const n = headingNumbering(reportProperties.value);
     notification.info(
       t("pageDesigns.numbersNow", { sample: [1, 2, 3].map((i) => headingNumberText(n, i)).join(", ") }),
     );
@@ -1917,8 +1999,8 @@ const fillContentsList = async () => {
 // One undo step each; normal pages always follow the cover and contents pages
 const handlePageAction = (action: PageAction, pageIndex: number) => {
   const props = reportProperties.value;
-  const { cover, contents, count } = specialPages(props);
-  const normalPages = totalPages.value - count;
+  const { cover, contents, count, last } = specialPages(props);
+  const normalPages = normalPagesEnd(props, totalPages.value) - count;
   // Turning the only normal page into a cover / contents page adds one after it
   const keepANormalPage = () => {
     if (normalPages <= 1) pageCount.value = totalPages.value + 1;
@@ -1961,6 +2043,7 @@ const handlePageAction = (action: PageAction, pageIndex: number) => {
         );
       }
       props.coverPage = false;
+      forgetPageDesign("cover");
       notification.info(t("specialPages.madeNormal"));
       break;
     case "addContents":
@@ -1970,23 +2053,66 @@ const handlePageAction = (action: PageAction, pageIndex: number) => {
       return;
     case "wholeSheet":
     case "keepMargins": {
-      // The cover's items stay where they are on the sheet
+      // The cover or the last page: edge to edge, or inside the margins
       const sheet = action === "wholeSheet";
-      if (!cover || !!props.fullPageCover === sheet) return;
+      const kind = pageKind(props, pageIndex);
+      if (kind !== "cover" && kind !== "last") return;
+      const key = kind === "cover" ? "fullPageCover" : "fullPageLast";
+      if (!!props[key] === sheet) return;
       recordPageStep();
-      // The cover's content is fitted to its new area: the design keeps its
+      // The page's content is fitted to its new area: the design keeps its
       // layout, nothing has to be resized by hand
-      const from = specialPageArea(props, 0)!;
-      if (sheet) props.fullPageCover = true;
-      else delete props.fullPageCover;
-      const to = specialPageArea(props, 0)!;
+      const from = specialPageArea(props, pageIndex)!;
+      if (sheet) props[key] = true;
+      else delete props[key];
+      const to = specialPageArea(props, pageIndex)!;
       const detail = bands.value.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
       scaleElementsToArea(
-        (detail?.elements ?? []).filter((el) => (el.pageIndex ?? 0) === 0),
+        (detail?.elements ?? []).filter((el) => (el.pageIndex ?? 0) === pageIndex),
         from,
         to,
       );
-      notification.info(t(sheet ? "specialPages.wholeSheetOn" : "specialPages.wholeSheetOff"));
+      notification.info(
+        t(kind === "cover"
+          ? sheet ? "specialPages.wholeSheetOn" : "specialPages.wholeSheetOff"
+          : sheet ? "specialPages.lastWholeSheetOn" : "specialPages.lastWholeSheetOff"),
+      );
+      break;
+    }
+    case "addLast":
+      if (last) return;
+      openDesignChooser("last", "add", totalPages.value);
+      return;
+    case "makeLast": {
+      // The final page of a report without a last page
+      if (last || pageIndex !== totalPages.value - 1 || pageKind(props, pageIndex) !== "normal") return;
+      const problem = specialProblemOnPage(pageIndex, "last");
+      if (problem) return warnSpecialPageProblem(problem);
+      recordPageStep();
+      // The only normal page: an empty one goes in front of it
+      if (normalPages <= 1) insertEmptyPage(pageIndex);
+      props.lastPage = true;
+      notification.success(t("specialPages.lastMade"));
+      break;
+    }
+    case "lastToNormal": {
+      if (!last) return;
+      recordPageStep();
+      const lastIndex = totalPages.value - 1;
+      // A whole-sheet last page's content is fitted inside the margins
+      if (props.fullPageLast) {
+        const from = specialPageArea(props, lastIndex)!;
+        delete props.fullPageLast;
+        const detail = bands.value.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
+        scaleElementsToArea(
+          (detail?.elements ?? []).filter((el) => (el.pageIndex ?? 0) === lastIndex),
+          from,
+          specialPageArea(props, lastIndex)!,
+        );
+      }
+      props.lastPage = false;
+      forgetPageDesign("last");
+      notification.info(t("specialPages.madeNormal"));
       break;
     }
     case "addToc": {
@@ -2018,6 +2144,7 @@ const handlePageAction = (action: PageAction, pageIndex: number) => {
       if (!contents || pageIndex !== count - 1) return;
       recordPageStep();
       props.contentsPages = contents - 1;
+      if (contents <= 1) forgetPageDesign("contents");
       notification.info(t("specialPages.madeNormal"));
       break;
   }
@@ -2036,7 +2163,12 @@ const runPageTool = async (request: PageToolRequest): Promise<string | null> => 
     switch (request.action) {
       case "addCover":
         if (cover) return "The report already has a cover page (page 1); give it another design with change_page_design";
-        Object.assign(designChooser, { kind: "cover", mode: "add", pageIndex: 0, sheet: request.wholeSheet });
+        Object.assign(designChooser, { kind: "cover", mode: "add", pageIndex: 0, sheet: request.wholeSheet, match: [] });
+        await applyChosenDesign(request.design);
+        return null;
+      case "addLast":
+        if (specialPages(props).last) return `The report already has a last page (page ${totalPages.value}); give it another design with change_page_design`;
+        Object.assign(designChooser, { kind: "last", mode: "add", pageIndex: totalPages.value, sheet: request.wholeSheet, match: [] });
         await applyChosenDesign(request.design);
         return null;
       case "addContents":
@@ -2045,15 +2177,17 @@ const runPageTool = async (request: PageToolRequest): Promise<string | null> => 
           addContentsPageLikeLast();
           return null;
         }
-        Object.assign(designChooser, { kind: "contents", mode: "add", pageIndex: count, sheet: false });
+        Object.assign(designChooser, { kind: "contents", mode: "add", pageIndex: count, sheet: false, match: [] });
         await applyChosenDesign(request.design);
         return null;
       case "changeDesign": {
         const kind = pageKind(props, request.page);
         if (request.page >= totalPages.value) return `The report has ${totalPages.value} page(s)`;
-        if (kind === "normal") return `Page ${request.page + 1} is a normal page; designs are for the cover and contents pages`;
-        const sheet = kind === "cover" && (request.wholeSheet ?? !!props.fullPageCover);
-        Object.assign(designChooser, { kind, mode: "replace", pageIndex: request.page, sheet });
+        if (kind === "normal") return `Page ${request.page + 1} is a normal page; designs are for the cover, contents and last pages`;
+        const list = { cover: COVER_DESIGN_TYPES, contents: CONTENTS_DESIGN_TYPES, last: LAST_DESIGN_TYPES }[kind] as readonly string[];
+        if (request.design !== "blank" && !list.includes(request.design)) return `Page ${request.page + 1} is the ${kind} page: use one of its designs (${list.join(", ")})`;
+        const sheet = kind !== "contents" && (request.wholeSheet ?? sheetOf(kind));
+        Object.assign(designChooser, { kind, mode: "replace", pageIndex: request.page, sheet, match: [] });
         await applyChosenDesign(request.design);
         return null;
       }
@@ -2072,6 +2206,13 @@ const runPageTool = async (request: PageToolRequest): Promise<string | null> => 
           const problem = specialProblemOnPage(page, "contents");
           if (problem) return problemText(problem);
           handlePageAction("makeContents", page);
+        } else if (kind === "last") {
+          if (specialPages(props).last || page !== totalPages.value - 1) return `Only the final page (page ${totalPages.value}) of a report without a last page can become the last page (add_last_page adds one)`;
+          const problem = specialProblemOnPage(page, "last");
+          if (problem) return problemText(problem);
+          handlePageAction("makeLast", page);
+        } else if (now === "last") {
+          handlePageAction("lastToNormal", page);
         } else if (now === "cover") {
           if (contents) return "Turn the contents pages into normal pages first (the last one first)";
           handlePageAction("coverToNormal", 0);
@@ -2081,14 +2222,21 @@ const runPageTool = async (request: PageToolRequest): Promise<string | null> => 
         }
         return null;
       }
-      case "wholeSheet":
+      case "wholeSheet": {
+        const special = specialPages(props);
+        if (request.page === "last") {
+          if (!special.last) return "The report has no last page";
+          handlePageAction(request.on ? "wholeSheet" : "keepMargins", special.lastIndex);
+          return null;
+        }
         if (!cover) return "The report has no cover page";
         handlePageAction(request.on ? "wholeSheet" : "keepMargins", 0);
         return null;
+      }
       case "deletePage": {
         const kind = pageKind(props, request.page);
         if (request.page >= totalPages.value) return `The report has ${totalPages.value} page(s)`;
-        if (kind === "normal" && totalPages.value - count <= 1) return t("specialPages.lastNormalPage");
+        if (kind === "normal" && normalPagesEnd(props, totalPages.value) - count <= 1) return t("specialPages.lastNormalPage");
         deletePage(request.page);
         return null;
       }
@@ -2108,11 +2256,9 @@ const allBandTypes = ALL_CONFIGURABLE_BANDS;
 
 // How much of the header fits the window: 0 = everything with labels; each
 // step turns labels into icons or moves tools into the More menu
-// (1: brand name, Download label · 2: Page / Snap / bottom panel labels ·
-// 3: zoom, bottom panel, snap → More · 4: edit tools, Download → More, save
-// status as an icon, projects as an icon · 5: undo/redo → More, File /
-// Preview as icons ·
-// 6: logo and "Saved" hidden). Works down to a 300px wide window. The widths
+// (1: Download label · 2: Snap / bottom panel / Help labels · 3: the Page
+// label, zoom, bottom panel, snap → More · 4: Page, Download → More ·
+// 5: undo/redo → More, File / Preview as icons · 6: logo hidden). Works down to a 300px wide window. The widths
 // are a first guess; if the header still overflows (longer Malay labels, a
 // long project code, a long report name…), the next step is taken until it fits.
 const HEADER_TIER_WIDTHS = [1500, 1320, 1140, 900, 680, 440];
@@ -2161,6 +2307,8 @@ const contextMenu = ref({
   x: 0,
   y: 0,
   type: "element" as "element" | "canvas",
+  // Something was copied (Paste greyed out otherwise)
+  canPaste: false,
 });
 
 
@@ -2360,6 +2508,7 @@ function handleMultiResize(type: "sameWidth" | "sameHeight" | "sameSize") {
 }
 
 // Undo/redo restore the model; the JRXML is rewritten after each
+// Whether there was a step to undo / redo
 const undo = () => restoreKeepingSelection(reportStore.undo);
 const redo = () => restoreKeepingSelection(reportStore.redo);
 
@@ -2367,9 +2516,9 @@ const redo = () => restoreKeepingSelection(reportStore.redo);
 // have other elements there (Bring to front undone): it follows the selected
 // elements by uuid, and drops those that are gone, so the panel and Delete
 // never act on another element
-function restoreKeepingSelection(restore: () => boolean) {
+function restoreKeepingSelection(restore: () => boolean): boolean {
   const editingUuid = editingElement.value ? elementAtLocation(editingElement.value)?.uuid : undefined;
-  if (!restore()) return;
+  if (!restore()) return false;
   const follow = (sel: { uuid?: string }) => {
     const loc = sel.uuid ? findElementByUuid(sel.uuid) : null;
     return loc ? { ...loc, uuid: sel.uuid } : null;
@@ -2380,6 +2529,7 @@ function restoreKeepingSelection(restore: () => boolean) {
   selectedElement.value = one ?? many[many.length - 1] ?? null;
   editingElement.value = editingUuid ? findElementByUuid(editingUuid) : null;
   updateJRXML();
+  return true;
 }
 
 // A drag or resize is in progress (editor store)
@@ -3637,9 +3787,14 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
         if (bandPlan) applyDropInBand(bandIndex, newElement, bandPlan);
 
         targetBand.elements.push(newElement);
+        // A project list's table gets its title above it (the Table of
+        // Contents lists it)
+        if (newElement.type === "table" && (newElement as TableElement).binding) {
+          addTableTitle(targetBand, newElement as TableElement, getFrameTemplateContext());
+        }
 
         // Select the newly added element
-        const newElementIndex = targetBand.elements.length - 1;
+        const newElementIndex = targetBand.elements.indexOf(newElement);
         selectElement(bandIndex, newElementIndex);
 
         // Fire the element-created event
@@ -4026,6 +4181,8 @@ const applyTableConfig = (binding: TableDataBinding, rowCount: number) => {
   if (binding.list && !isProjectListSource(binding.sourceId)) delete binding.list;
 
   saveStateToHistory();
+  // A table getting its first data gets its title above it (below)
+  const firstData = !table?.binding?.sourceId;
 
   if (!table && newAt) {
     const band = bands.value[newAt.bandIndex];
@@ -4063,6 +4220,12 @@ const applyTableConfig = (binding: TableDataBinding, rowCount: number) => {
   if (location.parentFrameIndex === undefined) {
     const plan = planDropInBand(location.bandIndex, table);
     if (plan.kind !== "tooTall") applyDropInBand(location.bandIndex, table, plan);
+    // Its title above it, with the table's name (the Table of Contents lists it)
+    const band = bands.value[location.bandIndex];
+    if (firstData && band?.type === BAND_TYPE_CONSTANTS.DETAIL && addTableTitle(band, table, getFrameTemplateContext())) {
+      location = { ...location, elementIndex: band.elements.indexOf(table) };
+      notification.info(t("tableTitle.added"));
+    }
   }
 
   selectElement(location.bandIndex, location.elementIndex, false, location.parentFrameIndex);
@@ -5718,6 +5881,8 @@ const processPastedElement = (
   // A pasted Table of Contents is a list of its own, never part of the one it
   // was copied from (a copied second column would share its rows)
   if (newElement.type === "contentsList") delete newElement.list?.continues;
+  // A copy of a table's title is an ordinary Sub-heading (its table keeps its own)
+  dropTableTitleLink(newElement);
   if (newElement.id) {
     newElement.id = `element_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   }
@@ -5970,16 +6135,17 @@ const handleKeyDown = (event: KeyboardEvent) => {
     activeEl?.tagName === "TEXTAREA" ||
     (activeEl as HTMLElement | null)?.isContentEditable ||
     (activeEl instanceof HTMLInputElement && ["text", "search", "email", "url", "tel", "password"].includes(activeEl.type));
+  // With nothing left the keys say so (the header's button is greyed out)
   if (isCtrlOrMetaPressed && letter === "z" && !event.shiftKey && !isTypingText) {
     event.preventDefault();
-    undo();
+    if (!undo() && !viewingDefaultTemplate.value) notification.info(t("editor.noMoreUndo"));
     return;
   }
 
   // CTRL/CMD+Y (or CTRL/CMD+Shift+Z) redoes an action
   if (isCtrlOrMetaPressed && (letter === "y" || (letter === "z" && event.shiftKey)) && !isTypingText) {
     event.preventDefault();
-    redo();
+    if (!redo() && !viewingDefaultTemplate.value) notification.info(t("editor.noMoreRedo"));
     return;
   }
 
@@ -8752,10 +8918,19 @@ const handleElementContextMenu = (
     x: event.clientX,
     y: event.clientY,
     type: "element",
+    canPaste: hasCopiedElement(),
   };
 };
 
 const severalSelected = computed(() => selectedElements.value.length > 1);
+
+// Something was copied in this tab (Paste is greyed out otherwise; it still
+// tries, as an item copied in another tab may be on the clipboard)
+const hasCopiedElement = () => !!sessionStorage.getItem("pdfDesignerCopiedElement");
+
+// A shortcut as the menu shows it ("Ctrl+C", "⌘+C", "Del")
+const menuKeys = (...keys: string[]) =>
+  keys.map((key) => (key === "Delete" ? t("editor.contextMenu.deleteKey") : keyLabel(key))).join("+");
 
 // Handle the canvas context menu
 const handleCanvasContextMenu = (event: MouseEvent): void => {
@@ -8765,6 +8940,7 @@ const handleCanvasContextMenu = (event: MouseEvent): void => {
     x: event.clientX,
     y: event.clientY,
     type: "canvas",
+    canPaste: hasCopiedElement(),
   };
 };
 
@@ -8951,34 +9127,6 @@ const moveElementZOrder = (direction: "front" | "back") => {
   filter: drop-shadow(0 2px 8px rgba(124, 92, 247, 0.2));
   border-radius: 4px;
 }
-.brand-name {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  line-height: 1;
-  min-width: 0;
-}
-.brand-text {
-  color: #1c1b26;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-.brand-badge {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 1.5px 5px;
-  border: 1px solid rgba(124, 92, 247, 0.28);
-  border-radius: 4px;
-  color: #6440f4;
-  background: rgba(124, 92, 247, 0.14);
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-}
-
 /* Group name input dialog styles */
 .group-dialog {
   width: 400px;
@@ -9159,13 +9307,11 @@ const moveElementZOrder = (direction: "front" | "back") => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  /* Height and look: styles/app-header.css (the same as the home page's) */
   padding: 0 16px;
-  background-color: #ffffff;
-  border-bottom: 1px solid rgba(28, 27, 38, 0.08);
-  box-shadow:
-    0 1px 0 rgba(28, 27, 38, 0.03),
-    0 10px 24px -18px rgba(23, 20, 44, 0.12);
-  height: 56px;
+  background-color: var(--app-header-bg);
+  border-bottom: 1px solid var(--app-header-border);
+  height: var(--app-header-height);
   flex-shrink: 0;
   gap: 12px;
   position: relative;
@@ -9266,13 +9412,15 @@ const moveElementZOrder = (direction: "front" | "back") => {
   white-space: pre;
 }
 
+/* No border until it is clicked into (Google Docs style): a light tint when
+   pointed at says it can be typed in, the purple frame while typing */
 .document-title-input {
   width: 100%;
   min-width: 0;
   color: #1c1b26;
-  border-color: rgba(28, 27, 38, 0.09);
+  border-color: transparent;
   border-radius: 7px;
-  background-color: #fafafc;
+  background-color: transparent;
   outline: none;
   white-space: nowrap;
   overflow: hidden;
@@ -9280,9 +9428,8 @@ const moveElementZOrder = (direction: "front" | "back") => {
   transition: all 0.16s ease;
 }
 
-.document-title-input:hover {
-  border-color: rgba(124, 92, 247, 0.35);
-  background-color: #ffffff;
+.document-title-input:hover:not(:focus):not([readonly]) {
+  background-color: rgba(28, 27, 38, 0.05);
 }
 
 .document-title-input:focus {
@@ -9291,101 +9438,20 @@ const moveElementZOrder = (direction: "front" | "back") => {
   box-shadow: 0 0 0 3px rgba(124, 92, 247, 0.14);
 }
 
-/* Every state in one grid cell: the badge is as wide as the widest (the
-   hidden .save-sizer copies), the shown one sits at its start */
-.auto-save-badge {
-  display: inline-grid;
-  flex-shrink: 0;
-  align-items: center;
-  justify-items: start;
-  margin-left: 4px;
-  font-size: 11px;
-  user-select: none;
-}
-
-.auto-save-badge > * {
-  grid-area: 1 / 1;
-}
-
-.save-sizer {
-  visibility: hidden;
-  pointer-events: none;
-  border: 1px solid transparent;
-}
-
-.save-sizer-icon {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-}
-
-.save-status-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  padding: 3px 7px;
-  border-radius: 999px;
-  font-weight: 600;
-  font-size: 11px;
-  line-height: 1;
-  transition: all 0.2s ease;
-}
-
-.save-status-text.saved {
-  color: #15803d;
-  background-color: rgba(22, 163, 74, 0.09);
-  border: 1px solid rgba(22, 163, 74, 0.18);
-}
-
-.save-status-text.saving {
-  color: #d97706;
-  background-color: rgba(217, 119, 6, 0.1);
-}
-
-.save-status-text.error {
-  color: #dc2626;
-  background-color: rgba(220, 38, 38, 0.1);
-}
-.save-retry {
-  border: 0;
-  font-family: inherit;
-  cursor: pointer;
-}
-.save-retry:hover {
-  background-color: rgba(220, 38, 38, 0.16);
-}
-.save-retry:focus-visible {
-  outline: 2px solid #dc2626;
-  outline-offset: 1px;
-}
-
-.saved-icon {
-  flex-shrink: 0;
-}
-
-.save-spinner {
-  width: 9px;
-  height: 9px;
-  border: 1.5px solid rgba(217, 119, 6, 0.3);
-  border-top-color: #d97706;
-  border-radius: 50%;
-  animation: save-spin 0.8s linear infinite;
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-@keyframes save-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .header-undo-redo {
   display: flex;
   gap: 2px;
   align-items: center;
   flex-shrink: 0;
+}
+
+/* Nothing to undo / redo: greyed out, still hoverable for its tooltip */
+.header-undo-redo .is-unavailable {
+  opacity: 0.35;
+  cursor: default;
+}
+.header-undo-redo .is-unavailable:hover {
+  background: transparent;
 }
 
 /* Default Settings open: tinted purple */
@@ -9501,12 +9567,6 @@ const moveElementZOrder = (direction: "front" | "back") => {
   flex: 0 0 auto;
 }
 
-.designer-header.tier-4 .save-status-text,
-.designer-header.tier-5 .save-status-text,
-.designer-header.tier-6 .save-status-text {
-  padding: 4px;
-}
-
 .designer-header.tier-5,
 .designer-header.tier-6 {
   padding: 0 8px;
@@ -9540,10 +9600,6 @@ const moveElementZOrder = (direction: "front" | "back") => {
 
 .designer-header.tier-6 .document-title-input {
   padding-block: 4px;
-}
-
-.designer-header.tier-6 .auto-save-badge {
-  margin-left: 0;
 }
 
 .designer-layout {
@@ -9706,7 +9762,7 @@ const moveElementZOrder = (direction: "front" | "back") => {
 
 .context-menu {
   position: fixed;
-  min-width: 160px;
+  min-width: 210px;
   background: var(--prop-bg-primary, #fff);
   border: 1px solid var(--prop-border-color, #d9d9d9);
   border-radius: var(--prop-border-radius-md, 4px);
@@ -9743,6 +9799,44 @@ const moveElementZOrder = (direction: "front" | "back") => {
   height: 1px;
   background-color: var(--prop-divider-color, #f0f0f0);
   margin: 4px 0;
+}
+
+/* What a group of items is for */
+.context-menu-heading {
+  padding: 6px 12px 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--prop-text-tertiary, #8a8797);
+}
+
+.context-menu-item .menu-label {
+  flex: 1;
+}
+
+/* The item's keys, at the right */
+.context-menu-item .menu-keys {
+  margin-left: 16px;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--prop-text-tertiary, #8a8797);
+}
+
+/* Delete: always red, so it can't be mistaken for another item */
+.context-menu-item.is-danger,
+.context-menu-item.is-danger .menu-icon {
+  color: #dc2626;
+}
+
+.context-menu-item.is-danger:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Paste with nothing copied */
+.context-menu-item.is-unavailable {
+  color: var(--prop-text-tertiary, #a3a1ad);
 }
 
 .menu-icon {

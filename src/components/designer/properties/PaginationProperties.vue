@@ -456,7 +456,9 @@ const previewPages = computed(() =>
           ? t("specialPages.cover")
           : kind === "contents"
             ? t("specialPages.contents")
-            : t("pagination.panel.pageLabel", { page: i + 1 }),
+            : kind === "last"
+              ? t("specialPages.last")
+              : t("pagination.panel.pageLabel", { page: i + 1 }),
       label: special ? null : formatPageNumber(settings.value, i + 1 - numberShift.value, designPages.value),
     };
   }),

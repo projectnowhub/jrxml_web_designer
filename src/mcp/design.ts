@@ -3,7 +3,7 @@
 // one by hand (cover / contents page rules, one page border, boxes don't nest,
 // band growth, fitting the page), plus the design state the model reads.
 
-import type { Band, BandType, DesignElement, FrameElement } from "@/types";
+import type { Band, BandType, DesignElement, FrameElement, TableElement } from "@/types";
 import { useReportStore } from "@/stores/report";
 import { BAND_TYPE_CONSTANTS } from "@/constants/constants";
 import { resolveReportFont } from "@/config/fonts.config";
@@ -18,6 +18,7 @@ import { has } from "./elements/common";
 import { SpecError, type ElementKind, type ElementSpec, type KindContext } from "./elements/types";
 import { reportChecksText } from "./reportChecks";
 import type { ContentsListElement } from "@/types";
+import { addTableTitle } from "@/utils/table/tableTitle";
 
 export interface Location {
   bandIndex: number;
@@ -112,11 +113,17 @@ export function pageKinds(): string {
   return runs.join(", ");
 }
 
-// Space kept inside the page border (none without one, more on a whole-sheet cover)
+// Space kept inside the page border (none without one, more on a whole-sheet
+// cover; a whole-sheet last page keeps clear of the margins, where its border prints)
 export function contentInset(pageIndex: number | undefined): number {
   const r = useReportStore();
-  if (pageIndex !== undefined && pageKind(r.reportProperties, pageIndex) === "cover" && specialPages(r.reportProperties).fullPageCover) return 24;
-  return findPageBorder(r.bands) ? 12 : 0;
+  const p = r.reportProperties;
+  const border = findPageBorder(r.bands) ? 12 : 0;
+  const kind = pageIndex === undefined ? "normal" : pageKind(p, pageIndex);
+  const special = specialPages(p);
+  if (kind === "cover" && special.fullPageCover) return 24;
+  if (kind === "last" && special.fullPageLast) return Math.max(24, Math.max(p.leftMargin || 0, p.topMargin || 0) + border);
+  return border;
 }
 
 export interface PageFacts {
@@ -282,8 +289,10 @@ export async function placeNew(kind: ElementKind, spec: ElementSpec, refs: Refs,
       throw new SpecError(`page: the report has ${report.totalPages} page(s); use add_page first, or page ${report.totalPages + 1} to add one`);
     }
     if (pageIndex === report.totalPages) {
-      report.pageCount = report.totalPages + 1;
-      notes.push(`page ${pageIndex! + 1} was added`);
+      // A new normal page goes before the last page
+      pageIndex = report.normalEnd();
+      report.insertPages(pageIndex);
+      notes.push(`page ${pageIndex + 1} was added`);
     }
   } else if (has(spec, "page")) {
     notes.push(`page ignored: the ${bandType} band repeats on every normal page`);
@@ -309,7 +318,15 @@ export async function placeNew(kind: ElementKind, spec: ElementSpec, refs: Refs,
     element.properties = [...(element.properties ?? []).filter((p) => p.name !== DESIGN_BOX_PROPERTY), { name: DESIGN_BOX_PROPERTY, value: "true" }];
   }
   band.elements.push(element);
-  return { kind, location: { bandIndex, band, element, container: band.elements, index: band.elements.length - 1 } };
+  // A data table gets its title above it (a Sub-heading the Table of Contents
+  // lists), as when a user adds one; title: false leaves it out
+  if (kind.kind === "dataTable" && spec.title !== false && isDetail) {
+    if (addTableTitle(band, element as TableElement, kindContext(area.width, area.maxHeight))) {
+      notes.push("a title (Sub-heading with the table's name) was added above it, so the Table of Contents lists it; it moves with the table and goes when the table is deleted");
+    }
+  }
+  const index = band.elements.indexOf(element);
+  return { kind, location: { bandIndex, band, element, container: band.elements, index } };
 }
 
 // Made twice (a call sent again after it had worked): refused, naming the first one

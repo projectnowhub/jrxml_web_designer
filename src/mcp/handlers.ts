@@ -11,7 +11,7 @@ import { useSelectionStore } from '@/stores/selection';
 import type { BandType, ChartElement, DesignElement, FrameElement, PageGeometry } from '@/types';
 import { BAND_TYPE_CONSTANTS } from '@/constants/constants';
 import { findPageBorder, markBoxPart } from '@/utils/framePresets';
-import { specialPages } from '@/utils/specialPages';
+import { shiftPages, specialPages } from '@/utils/specialPages';
 import { fillPage } from './flow';
 import { attachmentImageSource, type ChatAttachment } from './attachments';
 import { fetchFacets, fetchSchema, fetchSources } from '@/queries/dataSourceQueries';
@@ -72,9 +72,10 @@ export interface MCPToolHandler {
 export type PageToolRequest =
   | { action: 'addCover'; design: string; wholeSheet: boolean }
   | { action: 'addContents'; design: string }
+  | { action: 'addLast'; design: string; wholeSheet: boolean }
   | { action: 'changeDesign'; page: number; design: string; wholeSheet?: boolean }
-  | { action: 'setKind'; page: number; kind: 'cover' | 'contents' | 'normal' }
-  | { action: 'wholeSheet'; on: boolean }
+  | { action: 'setKind'; page: number; kind: 'cover' | 'contents' | 'last' | 'normal' }
+  | { action: 'wholeSheet'; on: boolean; page?: 'cover' | 'last' }
   | { action: 'deletePage'; page: number };
 
 // What the designer lends the tools (the report itself is read from the stores)
@@ -799,10 +800,11 @@ const addPageHandler: MCPToolHandler = {
   execute: async ({ count = 1 }, context) => {
     const report = useReportStore();
     beginChange(context);
-    const before = report.totalPages;
-    report.pageCount = before + count;
+    // Normal pages: after the others, before the last page
+    const at = report.normalEnd();
+    report.insertPages(at, count);
     finish(context);
-    return ok(`Added ${count} page(s): pages ${before + 1} to ${before + count}`);
+    return ok(`Added ${count} page(s): pages ${at + 1} to ${at + count}`);
   }
 };
 
@@ -887,13 +889,17 @@ const planReportHandler: MCPToolHandler = {
     const detail = r.bands.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
     const used = (p: number) => (detail?.elements ?? []).some((e) => (e.pageIndex ?? 0) === p);
     const wanted = params.contentPages as number;
-    if (r.totalPages - special.count < wanted) r.pageCount = r.totalPages + (wanted - (r.totalPages - special.count));
-    while (r.totalPages - special.count > wanted && !used(r.totalPages - 1)) {
+    const normalCount = () => r.normalEnd() - special.count;
+    if (normalCount() < wanted) r.insertPages(r.normalEnd(), wanted - normalCount());
+    // Empty normal pages at the end beyond that are removed (never the last page)
+    while (normalCount() > wanted && !used(r.normalEnd() - 1)) {
       const before = r.totalPages;
+      const gone = r.normalEnd() - 1;
+      if (detail) shiftPages(detail.elements, gone + 1, -1);
       r.pageCount = before - 1;
       if (r.totalPages === before) break;
     }
-    if (r.totalPages - special.count > wanted) notes.push(`there are ${r.totalPages - special.count} normal pages with content; none were deleted`);
+    if (normalCount() > wanted) notes.push(`there are ${normalCount()} normal pages with content; none were deleted`);
 
     if (params.pageBorder && !findPageBorder(r.bands)) {
       const border = findKind('pageBorder')!;
@@ -1020,7 +1026,12 @@ function pageHandler(
       if (problem) return fail(problem);
       clearSelection();
       const r = useReportStore();
-      return ok(done(params), { pages: r.totalPages, cover: !!r.reportProperties.coverPage, contentsPages: r.reportProperties.contentsPages ?? 0 });
+      return ok(done(params), {
+        pages: r.totalPages,
+        cover: !!r.reportProperties.coverPage,
+        contentsPages: r.reportProperties.contentsPages ?? 0,
+        lastPage: !!r.reportProperties.lastPage
+      });
     }
   };
 }
@@ -1046,6 +1057,11 @@ const addContentsPageHandler = pageHandler(
   }
 );
 
+const addLastPageHandler = pageHandler(
+  ({ design, wholeSheet }) => ({ action: 'addLast', design, wholeSheet: wholeSheet ?? true }),
+  ({ design }) => `Added a last page (${design}) as page ${useReportStore().totalPages}`
+);
+
 const changePageDesignHandler = pageHandler(
   ({ page, design, wholeSheet, replaceContent }) =>
     askFirst(page - 1, replaceContent, 'replace', 'replaceContent') ?? { action: 'changeDesign', page: page - 1, design, wholeSheet },
@@ -1058,8 +1074,8 @@ const setPageKindHandler = pageHandler(
 );
 
 const setCoverWholeSheetHandler = pageHandler(
-  ({ wholeSheet }) => ({ action: 'wholeSheet', on: !!wholeSheet }),
-  ({ wholeSheet }) => (wholeSheet ? 'The cover now uses the whole sheet' : 'The cover now keeps the margins')
+  ({ wholeSheet, page }) => ({ action: 'wholeSheet', on: !!wholeSheet, page: page === 'last' ? 'last' : 'cover' }),
+  ({ wholeSheet, page }) => `The ${page === 'last' ? 'last page' : 'cover'} now ${wholeSheet ? 'uses the whole sheet' : 'keeps the margins'}`
 );
 
 const deletePageHandler = pageHandler(
@@ -1123,6 +1139,7 @@ export const MCPToolHandlers: Record<string, MCPToolHandler> = {
   // Cover and contents pages
   add_cover_page: addCoverPageHandler,
   add_contents_page: addContentsPageHandler,
+  add_last_page: addLastPageHandler,
   change_page_design: changePageDesignHandler,
   set_page_kind: setPageKindHandler,
   set_cover_whole_sheet: setCoverWholeSheetHandler,

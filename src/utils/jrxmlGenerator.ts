@@ -49,6 +49,7 @@ import {
   ROUNDED_BORDER_PROPERTY,
   ROUNDED_MARKER,
   withoutLines,
+  borderOnCover,
 } from "./framePresets";
 
 import {
@@ -179,15 +180,20 @@ export function generateJRXMLContent(
   // on a page of its own
   const special = specialPages(properties);
   safeProperties.isTitleNewPage = special.cover;
+  // The last page: the summary band on a page of its own, without the page
+  // header / footer (the background still prints on it)
+  safeProperties.isSummaryNewPage = special.last;
+  safeProperties.isSummaryWithPageHeaderAndFooter = false;
   const printableWidth = safeProperties.pageWidth - safeProperties.leftMargin - safeProperties.rightMargin;
   const printableHeight = safeProperties.pageHeight - safeProperties.topMargin - safeProperties.bottomMargin;
   // Page numbers that don't count the cover and contents pages
   const pageNumberShift = special.countPages ? 0 : special.count;
-  // A whole-sheet cover: an element can't reach below its band, so the bottom
-  // margin is written as 0 and its space added to the page footer instead
-  // (the normal pages print the same); the real margin is in com.cdp.specialPages
-  const footerExtra = special.fullPageCover ? safeProperties.bottomMargin : 0;
-  if (special.fullPageCover) safeProperties.bottomMargin = 0;
+  // A whole-sheet cover or last page: an element can't reach below its band,
+  // so the bottom margin is written as 0 and its space added to the page
+  // footer instead (the normal pages print the same); the real margin is in
+  // com.cdp.specialPages
+  const footerExtra = special.anySheet ? safeProperties.bottomMargin : 0;
+  if (special.anySheet) safeProperties.bottomMargin = 0;
 
   // Build a map of field names for quick lookup
   const fieldMap = new Map<string, Field>();
@@ -528,7 +534,7 @@ export function generateJRXMLContent(
         : "";
   // Designer pages: at least one normal page after the special ones
   const maxPageIndex = Math.max(0, ...(detailBand?.elements ?? []).map((el) => el.pageIndex ?? 0));
-  const numPages = Math.max(safeProperties.pageCount || 1, maxPageIndex + 1, totalPagesCount || 1, special.count + 1);
+  const numPages = Math.max(safeProperties.pageCount || 1, maxPageIndex + 1, totalPagesCount || 1, special.count + (special.last ? 2 : 1));
 
   // <background> first (the XSD order). Its own items (the page border) print on
   // every page but a whole-sheet cover; each contents page is a frame of the whole printable area printed
@@ -546,11 +552,11 @@ export function generateJRXMLContent(
     backgroundElements.forEach((element) => {
       if (isWatermark(element)) return;
       const prepared = prepare(element, backgroundElements);
-      // On every page (cover and contents pages too), except a whole-sheet cover
+      // On every page (cover, contents and last page too), except a whole-sheet
+      // cover, or a cover the page border is left off
+      const offCover = special.fullPageCover || (special.cover && !borderOnCover(element));
       jrxml += generateElementXML(
-        special.fullPageCover
-          ? { ...prepared, printWhenExpression: guardPrintWhen(1, prepared.printWhenExpression) }
-          : prepared,
+        offCover ? { ...prepared, printWhenExpression: guardPrintWhen(1, prepared.printWhenExpression) } : prepared,
       );
     });
     for (let n = 1; n <= special.contents; n++) {
@@ -587,6 +593,25 @@ export function generateJRXMLContent(
 
   // The other bands in their order; the shared ones print only after the special pages
   const SHARED_BANDS = ["pageHeader", "columnHeader", "columnFooter", "pageFooter", "lastPageFooter"];
+  // The last page: the summary band, the whole printable page (a whole-sheet
+  // one placed from the sheet's corner, like the cover)
+  let summaryWritten = !special.last;
+  const writeSummary = () => {
+    if (summaryWritten) return;
+    summaryWritten = true;
+    const lastElements = elementsOfPage(special.lastIndex);
+    const left = special.fullPageLast ? safeProperties.leftMargin : 0;
+    const top = special.fullPageLast ? safeProperties.topMargin : 0;
+    jrxml += `<summary><band height="${xmlAttr(printableHeight + footerExtra)}" splitType="Prevent">`;
+    lastElements.forEach((element) => {
+      const prepared = prepare(element, lastElements);
+      jrxml += generateElementXML(
+        left || top ? { ...prepared, x: (element.x ?? 0) - left, y: (element.y ?? 0) - top } : prepared,
+      );
+    });
+    jrxml += `</band></summary>`;
+  };
+
   // A whole-sheet cover with no page footer: an empty one holds the bottom margin's space
   let footerSpaceWritten =
     !footerExtra || bands.some((b) => b.type === "pageFooter" && (b.elements.length > 0 || b.height > 0));
@@ -599,16 +624,24 @@ export function generateJRXMLContent(
   };
   bands.forEach((band) => {
     if (band.type === "background") return;
-    if (["lastPageFooter", "summary", "noData"].includes(band.type)) writeFooterSpace();
+    // Bands from older or other reports may still be summary / noData ones
+    const type: string = band.type;
+    if (["lastPageFooter", "summary", "noData"].includes(type)) writeFooterSpace();
+    // The last page's summary goes before a no-data band (the schema's order)
+    if (type === "noData") writeSummary();
+    if (type === "summary") return;
     if (!(band.elements.length > 0 || band.height > 0)) return;
 
     if (band.type === "detail") {
       // Each designer page is a band; the next one starts with a page break.
       // A contents page's band is empty (its content is in the background).
       const firstPage = special.cover ? 1 : 0;
-      const pages = Array.from({ length: numPages - firstPage }, (_, i) => firstPage + i);
+      // The last page is the summary band, not a Detail page
+      const pages = Array.from({ length: numPages - firstPage }, (_, i) => firstPage + i).filter(
+        (page) => page !== special.lastIndex,
+      );
       const bandHeight = band.height > 0 ? band.height : 100;
-      if (pages.length === 1 && !special.count) {
+      if (pages.length === 1 && !special.count && !special.last) {
         jrxml += `<detail><band height="${xmlAttr(band.height)}"${splitAttr(band)}>`;
         band.elements.forEach((element) => {
           jrxml += generateElementXML(prepare(element, band.elements));
@@ -647,6 +680,7 @@ export function generateJRXMLContent(
     jrxml += `</band></${band.type}>`;
   });
   writeFooterSpace();
+  writeSummary();
 
   jrxml += "</jasperReport>";
   return jrxml;

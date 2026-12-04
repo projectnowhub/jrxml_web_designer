@@ -104,6 +104,7 @@ import { computed, onBeforeUnmount, ref, watch, type Component } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   ArrowLeft,
+  BookCheck,
   BookImage,
   ChevronRight,
   Circle,
@@ -143,6 +144,7 @@ const selection = useSelectionStore();
 const JOB_ICONS: Partial<Record<GuideId, Component>> = {
   monthlyReport: FileText,
   coverPage: BookImage,
+  lastPage: BookCheck,
   tableOfContents: TableOfContents,
   dataTable: Sheet,
 };

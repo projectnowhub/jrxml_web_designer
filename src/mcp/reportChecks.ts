@@ -7,11 +7,12 @@
 import type { BarcodeElement, ChartElement, DesignElement, FrameElement, TableElement } from "@/types";
 import { useReportStore } from "@/stores/report";
 import { BAND_TYPE_CONSTANTS } from "@/constants/constants";
-import { pageKind, specialPages } from "@/utils/specialPages";
+import { normalPagesEnd, pageKind, specialPages } from "@/utils/specialPages";
 import { isChartBound, isChartComplete } from "@/utils/chart/chartTypes";
 import { checkBarcodeValue, readBarcodeValue } from "@/utils/barcode/barcodeTypes";
 import { SECTION_HEADING_PROPERTY, SUB_HEADING_PROPERTY, hasProperty, sectionHeadingParts } from "@/utils/contentsList";
 import { getImageName } from "@/utils/elementUtils";
+import { borderOnCover } from "@/utils/framePresets";
 import en from "@/locales/en.json";
 import ms from "@/locales/ms.json";
 import i18n from "@/i18n";
@@ -108,7 +109,28 @@ const PLACEHOLDER_KEYS: Array<[string, string[]]> = [
       "infoBody",
     ],
   ],
-  ["pageDesigns.placeholder", ["projectName", "reportNumber", "reportTitle", "preparedFor", "preparedBy", "client", "location", "contractSum"]],
+  [
+    "pageDesigns.placeholder",
+    [
+      "projectName",
+      "reportNumber",
+      "reportTitle",
+      "preparedFor",
+      "preparedBy",
+      "client",
+      "location",
+      "contractSum",
+      // The last page's
+      "closingText",
+      "contactName",
+      "contactPhone",
+      "contactAddress",
+      "companyName",
+      "docPreparedBy",
+      "docReviewedBy",
+      "docApprovedBy",
+    ],
+  ],
 ];
 
 let placeholderWords: Set<string> | null = null;
@@ -138,13 +160,15 @@ const printableWidth = () => {
   return r.paperWidth - (p.leftMargin || 0) - (p.rightMargin || 0);
 };
 
-// The page border prints where this element is (every page, except a whole-sheet cover)
+// The page border prints where this element is (every page, except a
+// whole-sheet cover and a cover it is turned off for)
 function pageBorderShown(loc: Location): boolean {
   const r = useReportStore();
-  const hasBorder = r.bands.some((b) => b.type === BAND_TYPE_CONSTANTS.BACKGROUND && b.elements.some((e) => e.type === "frame"));
-  if (!hasBorder) return false;
+  const border = r.bands.find((b) => b.type === BAND_TYPE_CONSTANTS.BACKGROUND)?.elements.find((e) => e.type === "frame");
+  if (!border) return false;
   const page = pageOf(loc);
-  return !(page !== undefined && pageKind(r.reportProperties, page) === "cover" && specialPages(r.reportProperties).fullPageCover);
+  if (page === undefined || pageKind(r.reportProperties, page) !== "cover") return true;
+  return !specialPages(r.reportProperties).fullPageCover && borderOnCover(border);
 }
 
 const whereOf = (loc: Location) => {
@@ -294,7 +318,7 @@ export function reportChecks(): ReportCheck[] {
   const detail = r.bands[detailIndex];
   const { count } = specialPages(props);
   const onPage = (p: number) => (detail?.elements ?? []).filter((e) => (e.pageIndex ?? 0) === p);
-  const normalPages = Array.from({ length: Math.max(0, r.totalPages - count) }, (_, i) => i + count);
+  const normalPages = Array.from({ length: Math.max(0, normalPagesEnd(props, r.totalPages) - count) }, (_, i) => i + count);
   if (normalPages.some((p) => onPage(p).length)) {
     for (const p of normalPages) {
       if (!onPage(p).length) out.push({ level: "check", where: `page ${p + 1}`, message: `page ${p + 1} is empty and prints as a blank page (delete_page, or fill it)` });
@@ -305,6 +329,9 @@ export function reportChecks(): ReportCheck[] {
   const special = specialPages(props);
   if (special.cover && !onPage(0).length) {
     out.push({ level: "fix", where: "page 1", message: "the cover page is empty: design it (title, subtitle, date, organisation, colour panels / accent shapes) on page 1" });
+  }
+  if (special.last && !onPage(special.lastIndex).length) {
+    out.push({ level: "fix", where: `page ${special.lastIndex + 1}`, message: `the last page is empty: give it closing words, contact details or signatures (change_page_design with a last-page design, or create_design on page ${special.lastIndex + 1})` });
   }
   const contentsIdx = Array.from({ length: special.contents }, (_, i) => i + (special.cover ? 1 : 0));
   if (contentsIdx.length && !contentsIdx.some((p) => onPage(p).some((e) => e.type === "contentsList"))) {

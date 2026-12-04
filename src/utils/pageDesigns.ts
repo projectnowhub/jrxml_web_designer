@@ -1,4 +1,6 @@
-// Ready-made designs for the cover page and the contents pages.
+// Ready-made designs for the cover page, the contents pages and the last page.
+// They come in matching families (DESIGN_FAMILIES): a cover, a contents page
+// and a last page sharing colours, bars and lines, offered together.
 // A cover design is one box (frame) the size of the printable page holding its
 // parts (photos, colour panels, logo spot, title texts), so it is moved and
 // edited like any box. A contents design is a few ordinary elements: a heading
@@ -67,10 +69,66 @@ export const CONTENTS_DESIGN_TYPES = [
   "contentsElegant",
   "contentsStatesman",
   "contentsBurgundy",
+  // Matching the text-only covers (2026-12-04)
+  "contentsNavyPage",
+  "contentsSplit",
+  "contentsBottomPanel",
+  "contentsBigNumber",
+  "contentsSteps",
 ] as const;
 export type ContentsDesignType = (typeof CONTENTS_DESIGN_TYPES)[number];
 export const isContentsDesignType = (type: string): type is ContentsDesignType =>
   (CONTENTS_DESIGN_TYPES as readonly string[]).includes(type);
+
+// Last-page designs: one per cover of text, colour and lines (2026-12-04)
+export const LAST_DESIGN_TYPES = [
+  "lastClassic",
+  "lastNavyPage",
+  "lastSplit",
+  "lastTopBar",
+  "lastBottomPanel",
+  "lastGoldLines",
+  "lastBurgundyBand",
+  "lastBigNumber",
+  "lastDetailsBox",
+  "lastSteps",
+  "lastCentrePanel",
+] as const;
+export type LastDesignType = (typeof LAST_DESIGN_TYPES)[number];
+export const isLastDesignType = (type: string): type is LastDesignType =>
+  (LAST_DESIGN_TYPES as readonly string[]).includes(type);
+
+// Designs that belong together: the cover, contents page and last page of one look
+export interface DesignFamily {
+  cover: CoverDesignType;
+  contents?: ContentsDesignType;
+  last?: LastDesignType;
+}
+export const DESIGN_FAMILIES: DesignFamily[] = [
+  { cover: "coverClassic", contents: "contentsPlain", last: "lastClassic" },
+  { cover: "coverNavyPage", contents: "contentsNavyPage", last: "lastNavyPage" },
+  { cover: "coverSplit", contents: "contentsSplit", last: "lastSplit" },
+  { cover: "coverTopBar", contents: "contentsNavyCrown", last: "lastTopBar" },
+  { cover: "coverBottomPanel", contents: "contentsBottomPanel", last: "lastBottomPanel" },
+  { cover: "coverGoldLines", contents: "contentsHeritage", last: "lastGoldLines" },
+  { cover: "coverBurgundyBand", contents: "contentsBurgundy", last: "lastBurgundyBand" },
+  { cover: "coverBigNumber", contents: "contentsBigNumber", last: "lastBigNumber" },
+  { cover: "coverDetailsBox", contents: "contentsLedger", last: "lastDetailsBox" },
+  { cover: "coverSteps", contents: "contentsSteps", last: "lastSteps" },
+  { cover: "coverCentrePanel", contents: "contentsCard", last: "lastCentrePanel" },
+  { cover: "coverFramed", contents: "contentsRegal" },
+  { cover: "coverOfficial", contents: "contentsStatesman" },
+];
+
+export type DesignPageKind = keyof DesignFamily;
+
+// The family a design belongs to (null: a design without partners)
+export const familyOf = (id: string | undefined): DesignFamily | null =>
+  (id && DESIGN_FAMILIES.find((f) => f.cover === id || f.contents === id || f.last === id)) || null;
+
+// The design of `kind` matching design `id` (null: none)
+export const matchingDesign = (id: string | undefined, kind: DesignPageKind): string | null =>
+  familyOf(id)?.[kind] ?? null;
 
 const ph = (ctx: FrameTemplateContext, key: string) => ctx.t(`pageDesigns.placeholder.${key}`);
 
@@ -1043,8 +1101,310 @@ const CONTENTS_BUILDERS: Record<ContentsDesignType, (ctx: FrameTemplateContext) 
       caption(ctx, W, H - 44, "projectName", DESIGN_COLORS.burgundy, 9, true),
     ];
   },
+  // Navy page like its cover: the heading in white over a gold rule, a light list
+  contentsNavyPage: (ctx) => {
+    const W = ctx.availableWidth;
+    const H = ctx.availableHeight;
+    const lw = Math.round(W * 0.76);
+    return [
+      own(block(0, 0, W, H, DESIGN_COLORS.navy)),
+      caption(ctx, W, 44, "projectName", DESIGN_COLORS.accent, 10),
+      title(ctx, W, 64, 24, DESIGN_COLORS.white),
+      own(block(W / 2 - 40, 106, 80, 3, DESIGN_COLORS.accent)),
+      centredList(W, 140, lw, sampleEntries(ctx, ["1.", "2.", "3."]), { numberWidth: 36, leader: true, rowHeight: 28, fontSize: 11, color: DESIGN_COLORS.white, numberColor: DESIGN_COLORS.accent, sectionStyle: "1." }),
+      caption(ctx, W, H - 44, "period", ON_DARK, 9),
+    ];
+  },
+  // A navy panel down the left with the heading, the list beside it
+  contentsSplit: (ctx) => {
+    const W = ctx.availableWidth;
+    const H = ctx.availableHeight;
+    const side = Math.round(W * 0.3);
+    const P = 20;
+    const rx = side + 24;
+    const rw = W - rx - 24;
+    return [
+      own(block(0, 0, side, H, DESIGN_COLORS.navy)),
+      heading(ctx, "tableOfContentsTitle", { x: P, y: H * 0.18, width: side - 2 * P, fontSize: 22, isBold: true, forecolor: DESIGN_COLORS.white }),
+      own(block(P, H * 0.18 + 76, 48, 3, DESIGN_COLORS.accent)),
+      heading(ctx, "projectName", { x: P, y: H * 0.18 + 92, width: side - 2 * P, fontSize: 10, forecolor: ON_DARK }),
+      placedList(rx, Math.round(H * 0.18), rw, sampleEntries(ctx, ["01", "02", "03"]), { numberWidth: 40, leader: true, rowHeight: 30, fontSize: 11, color: DESIGN_COLORS.ink, numberColor: DESIGN_COLORS.accent, sectionStyle: "01" }),
+    ];
+  },
+  // The heading large on white, a navy strip across the foot
+  contentsBottomPanel: (ctx) => {
+    const W = ctx.availableWidth;
+    const H = ctx.availableHeight;
+    const lw = Math.round(W * 0.8);
+    return [
+      caption(ctx, W, 40, "reportType", DESIGN_COLORS.accent, 11),
+      title(ctx, W, 60, 28, DESIGN_COLORS.navy),
+      own(block(W / 2 - 45, 110, 90, 4, DESIGN_COLORS.accent)),
+      centredList(W, 146, lw, sampleEntries(ctx, ["1.", "2.", "3."]), { numberWidth: 36, leader: true, rowHeight: 28, fontSize: 11, color: DESIGN_COLORS.ink, sectionStyle: "1." }),
+      own(block(0, H - 56, W, 56, DESIGN_COLORS.navy)),
+      heading(ctx, "projectName", { x: W * 0.1, y: H - 38, width: W * 0.8, fontSize: 10, isBold: true, forecolor: DESIGN_COLORS.white, textAlignment: "Center" }),
+    ];
+  },
+  // Big gold numbers, a navy bar beside the heading
+  contentsBigNumber: (ctx) => {
+    const W = ctx.availableWidth;
+    const H = ctx.availableHeight;
+    const lw = Math.round(W * 0.8);
+    return [
+      own(block(W / 2 - 3, 36, 6, 44, DESIGN_COLORS.navy)),
+      title(ctx, W, 90, 24, DESIGN_COLORS.navy),
+      own(block(W / 2 - 30, 132, 60, 3, DESIGN_COLORS.navy)),
+      centredList(W, 160, lw, sampleEntries(ctx, ["01", "02", "03"]), { numberWidth: 48, leader: true, rowHeight: 32, fontSize: 12, color: DESIGN_COLORS.ink, numberColor: DESIGN_COLORS.accent, sectionStyle: "01" }),
+      caption(ctx, W, H - 40, "projectName", DESIGN_COLORS.muted, 9),
+    ];
+  },
+  // The cover's stepping bars at the top left and the bottom right
+  contentsSteps: (ctx) => {
+    const W = ctx.availableWidth;
+    const H = ctx.availableHeight;
+    const lw = Math.round(W * 0.8);
+    return [
+      own(block(0, 0, W * 0.72, 16, DESIGN_COLORS.navy)),
+      own(block(0, 22, W * 0.52, 8, DESIGN_COLORS.accent)),
+      own(block(0, 36, W * 0.32, 4, DESIGN_COLORS.line)),
+      title(ctx, W, 70, 26, DESIGN_COLORS.navy),
+      caption(ctx, W, 110, "projectName", DESIGN_COLORS.muted, 10),
+      centredList(W, 150, lw, sampleEntries(ctx, ["1.", "2.", "3."]), { numberWidth: 36, leader: true, rowHeight: 28, fontSize: 11, color: DESIGN_COLORS.ink, sectionStyle: "1." }),
+      own(block(W * 0.68, H - 40, W * 0.32, 4, DESIGN_COLORS.line)),
+      own(block(W * 0.48, H - 30, W * 0.52, 8, DESIGN_COLORS.accent)),
+      own(block(W * 0.28, H - 16, W * 0.72, 16, DESIGN_COLORS.navy)),
+    ];
+  },
 };
 
 export function buildContentsDesign(type: ContentsDesignType, ctx: FrameTemplateContext): DesignElement[] {
   return boxUp(CONTENTS_BUILDERS[type](ctx), ctx.availableWidth, ctx.availableHeight);
+}
+
+// ---------------------------------------------------------------------------
+// Last-page designs: closing words, contact details, signatures or document
+// control, in the look of the cover they match. Placed like a cover's items
+// (coloured panels hold what sits on them).
+
+// Three places to sign side by side (Prepared / Reviewed / Approved by): a line
+// to sign on, the role under it, and "Name and date" under that
+function signatures(ctx: FrameTemplateContext, x: number, y: number, width: number, color: string, muted: string): DesignElement[] {
+  const gap = 18;
+  const w = (width - 2 * gap) / 3;
+  return ["signPrepared", "signReviewed", "signApproved"].flatMap((key, i) => {
+    const cx = x + i * (w + gap);
+    return [
+      block(cx, y, w, 1, color),
+      label(ctx, key, { x: cx, y: y + 6, width: w, fontSize: 9, isBold: true, forecolor: color, ...CENTER }),
+      label(ctx, "signName", { x: cx, y: y + 22, width: w, fontSize: 8, forecolor: muted, ...CENTER }),
+    ];
+  });
+}
+
+// The contact lines (name, phone, email, address), one under the other
+function contact(ctx: FrameTemplateContext, x: number, y: number, width: number, color: string, align: object = {}, step = 20): DesignElement[] {
+  return ["contactName", "contactPhone", "contactEmail", "contactAddress"].map((key, i) =>
+    label(ctx, key, { x, y: y + i * step, width, fontSize: 10, forecolor: color, ...align }),
+  );
+}
+
+// The closing paragraph, three lines of room
+const closing = (ctx: FrameTemplateContext, x: number, y: number, width: number, color: string, align: object = {}) =>
+  label(ctx, "closingText", { x, y, width, fontSize: 11, height: lines(3, 11), forecolor: color, ...align });
+
+const LAST_BUILDERS: Record<LastDesignType, (ctx: FrameTemplateContext) => DesignElement[]> = {
+  // Black words only: "End of report", a thin rule, the closing words, contact at the foot
+  lastClassic: (ctx) => {
+    const { W, H, P, tw } = coverArea(ctx, 24);
+    const black = "#000000";
+    const top = Math.round(H * 0.34);
+    return page(ctx, [
+      label(ctx, "endOfReport", { x: P, y: top, width: tw, fontSize: 22, isBold: true, forecolor: black, ...CENTER }),
+      block(W / 2 - 60, top + 46, 120, 1, black),
+      closing(ctx, P + 40, top + 64, tw - 80, black, CENTER),
+      ...contact(ctx, P, H - P - 100, tw, black, CENTER),
+    ]);
+  },
+  // Navy page, "Thank you" in white over a gold rule, contact centred
+  lastNavyPage: (ctx) => {
+    const { W, H, P, tw } = coverArea(ctx);
+    const top = Math.round(H * 0.32);
+    return page(ctx, [
+      block(0, 0, W, H, DESIGN_COLORS.navy),
+      label(ctx, "thankYou", { x: P, y: top, width: tw, fontSize: 30, isBold: true, forecolor: DESIGN_COLORS.white, ...CENTER }),
+      block(W / 2 - 40, top + 56, 80, 3, DESIGN_COLORS.accent),
+      closing(ctx, P + 40, top + 76, tw - 80, ON_DARK, CENTER),
+      label(ctx, "contactTitle", { x: P, y: H * 0.62, width: tw, fontSize: 11, isBold: true, forecolor: DESIGN_COLORS.accent, ...CENTER }),
+      ...contact(ctx, P, H * 0.62 + 26, tw, DESIGN_COLORS.white, CENTER),
+      label(ctx, "companyName", { x: P, y: H - P - 30, width: tw, fontSize: 10, forecolor: ON_DARK, ...CENTER }),
+    ]);
+  },
+  // The navy side panel holds the contact details, the closing words beside it
+  lastSplit: (ctx) => {
+    const { W, H, P } = coverArea(ctx);
+    const side = Math.round(W * 0.38);
+    const sx = P;
+    const sw = side - P - 16;
+    const rx = side + 28;
+    const rw = W - rx - P;
+    return page(ctx, [
+      block(0, 0, side, H, DESIGN_COLORS.navy),
+      label(ctx, "contactTitle", { x: sx, y: H * 0.18, width: sw, fontSize: 11, isBold: true, forecolor: DESIGN_COLORS.accent }),
+      block(sx, H * 0.18 + 24, 48, 3, DESIGN_COLORS.accent),
+      ...contact(ctx, sx, H * 0.18 + 40, sw, DESIGN_COLORS.white, {}, 22),
+      label(ctx, "companyName", { x: sx, y: H - P - 52, width: sw, fontSize: 11, isBold: true, forecolor: DESIGN_COLORS.white }),
+      label(ctx, "thankYou", { x: rx, y: H * 0.36, width: rw, fontSize: 26, isBold: true, forecolor: DESIGN_COLORS.navy }),
+      block(rx, H * 0.36 + 50, 60, 3, DESIGN_COLORS.accent),
+      closing(ctx, rx, H * 0.36 + 68, rw, DESIGN_COLORS.ink),
+      ...signatures(ctx, rx, H - P - 90, rw, DESIGN_COLORS.ink, DESIGN_COLORS.muted),
+    ]);
+  },
+  // The navy bar with the ministry, "End of report" centred, document number at the foot
+  lastTopBar: (ctx) => {
+    const { W, H, P, tw } = coverArea(ctx);
+    const bar = Math.max(110, P + 76);
+    const top = Math.round(H * 0.36);
+    return page(ctx, [
+      block(0, 0, W, bar, DESIGN_COLORS.navy),
+      label(ctx, "ministry", { x: P, y: bar - 66, width: tw, fontSize: 12, isBold: true, forecolor: DESIGN_COLORS.white }),
+      label(ctx, "agency", { x: P, y: bar - 42, width: tw, fontSize: 10, forecolor: ON_DARK }),
+      block(0, bar, W, 4, DESIGN_COLORS.accent),
+      label(ctx, "endOfReport", { x: P, y: top, width: tw, fontSize: 24, isBold: true, forecolor: DESIGN_COLORS.navy, ...CENTER }),
+      block(W / 2 - 40, top + 48, 80, 3, DESIGN_COLORS.accent),
+      closing(ctx, P + 40, top + 66, tw - 80, DESIGN_COLORS.ink, CENTER),
+      ...signatures(ctx, P + 20, H * 0.66, tw - 40, DESIGN_COLORS.ink, DESIGN_COLORS.muted),
+      block(P, H - P - 66, tw, 1, DESIGN_COLORS.line),
+      label(ctx, "companyName", { x: P, y: H - P - 56, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.ink, ...CENTER }),
+      label(ctx, "documentNo", { x: P, y: H - P - 34, width: tw, fontSize: 9, forecolor: DESIGN_COLORS.muted, ...CENTER }),
+    ]);
+  },
+  // "Thank you" large on white, the navy panel across the lower part with the contact details
+  lastBottomPanel: (ctx) => {
+    const { W, H, P, tw } = coverArea(ctx);
+    const panel = Math.round(H * 0.6);
+    return page(ctx, [
+      label(ctx, "thankYou", { x: P, y: H * 0.16, width: tw, fontSize: 32, isBold: true, forecolor: DESIGN_COLORS.navy }),
+      block(P, H * 0.16 + 60, 90, 4, DESIGN_COLORS.accent),
+      closing(ctx, P, H * 0.16 + 82, tw * 0.8, DESIGN_COLORS.ink),
+      block(0, panel, W, H - panel, DESIGN_COLORS.navy),
+      label(ctx, "contactTitle", { x: P, y: panel + 36, width: tw, fontSize: 12, isBold: true, forecolor: DESIGN_COLORS.accent }),
+      ...contact(ctx, P, panel + 64, tw, ON_DARK),
+      label(ctx, "companyName", { x: P, y: H - P - 30, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.white }),
+    ]);
+  },
+  // Cream page, burgundy words between two gold rules, signatures at the foot
+  lastGoldLines: (ctx) => {
+    const { W, H, P, tw } = coverArea(ctx);
+    const top = Math.round(H * 0.3);
+    return page(ctx, [
+      block(0, 0, W, H, DESIGN_COLORS.cream),
+      label(ctx, "ministry", { x: P, y: P + 24, width: tw, fontSize: 11, isBold: true, forecolor: DESIGN_COLORS.burgundy, ...CENTER }),
+      block(W / 2 - 20, P + 50, 40, 2, DESIGN_COLORS.gold),
+      block(P + 30, top, tw - 60, 1, DESIGN_COLORS.gold),
+      label(ctx, "thankYou", { x: P + 30, y: top + 18, width: tw - 60, fontSize: 26, isBold: true, forecolor: DESIGN_COLORS.burgundy, ...CENTER }),
+      block(P + 30, top + 64, tw - 60, 1, DESIGN_COLORS.gold),
+      closing(ctx, P + 40, top + 82, tw - 80, DESIGN_COLORS.ink, { ...CENTER, isItalic: true }),
+      ...signatures(ctx, P + 20, H - P - 120, tw - 40, DESIGN_COLORS.burgundy, DESIGN_COLORS.muted),
+      block(W / 2 - 20, H - P - 18, 40, 2, DESIGN_COLORS.gold),
+    ]);
+  },
+  // The closing words on white, the burgundy band across the lower part with the contact details
+  lastBurgundyBand: (ctx) => {
+    const { W, H, P, tw } = coverArea(ctx);
+    const bandTop = Math.round(H * 0.56);
+    return page(ctx, [
+      label(ctx, "thankYou", { x: P, y: H * 0.2, width: tw, fontSize: 28, isBold: true, forecolor: DESIGN_COLORS.burgundy }),
+      closing(ctx, P, H * 0.2 + 52, tw * 0.85, DESIGN_COLORS.ink),
+      block(0, bandTop - 5, W, 5, DESIGN_COLORS.gold),
+      block(0, bandTop, W, H - bandTop, DESIGN_COLORS.burgundy),
+      label(ctx, "contactTitle", { x: P, y: bandTop + 40, width: tw, fontSize: 12, isBold: true, forecolor: DESIGN_COLORS.paleGold }),
+      ...contact(ctx, P, bandTop + 68, tw, DESIGN_COLORS.white),
+      label(ctx, "companyName", { x: P, y: H - P - 30, width: tw, fontSize: 10, forecolor: DESIGN_COLORS.paleGold }),
+    ]);
+  },
+  // "END" large in gold beside the navy bar, the closing words and contact under it
+  lastBigNumber: (ctx) => {
+    const { H, P, tw } = coverArea(ctx);
+    const top = Math.round(H * 0.2);
+    const x = P + 26;
+    const w = tw - 26;
+    return page(ctx, [
+      block(P, top, 6, 250, DESIGN_COLORS.navy),
+      label(ctx, "endWord", { x, y: top, width: w, fontSize: 52, isBold: true, forecolor: DESIGN_COLORS.accent }),
+      label(ctx, "endOfReport", { x, y: top + 92, width: w, fontSize: 20, isBold: true, forecolor: DESIGN_COLORS.navy }),
+      block(x, top + 130, 60, 3, DESIGN_COLORS.navy),
+      closing(ctx, x, top + 148, w * 0.9, DESIGN_COLORS.ink),
+      ...contact(ctx, x, H - P - 100, w, DESIGN_COLORS.ink),
+    ]);
+  },
+  // Document control: an outlined box of who prepared, reviewed and approved it, the disclaimer under it
+  lastDetailsBox: (ctx) => {
+    const { W, H, P, tw } = coverArea(ctx);
+    const top = Math.round(H * 0.16);
+    const bx = P + 30;
+    const bw = tw - 60;
+    const by = top + 70;
+    const row = 32;
+    const keys = ["docPreparedBy", "docReviewedBy", "docApprovedBy", "docRevision", "docIssued"];
+    return page(ctx, [
+      label(ctx, "docControlTitle", { x: P, y: top, width: tw, fontSize: 22, isBold: true, forecolor: DESIGN_COLORS.navy, ...CENTER }),
+      block(W / 2 - 30, top + 44, 60, 3, DESIGN_COLORS.accent),
+      outline(bx, by, bw, row * keys.length, DESIGN_COLORS.navy, 1),
+      ...keys.slice(1).map((_, i) => block(bx, by + row * (i + 1), bw, 1, DESIGN_COLORS.line)),
+      ...keys.map((key, i) => label(ctx, key, { x: bx + 14, y: by + row * i + 8, width: bw - 28, fontSize: 10, forecolor: DESIGN_COLORS.ink })),
+      label(ctx, "disclaimer", { x: bx, y: by + row * keys.length + 30, width: bw, fontSize: 9, height: lines(3, 9), forecolor: DESIGN_COLORS.muted, ...CENTER }),
+      label(ctx, "endOfReport", { x: P, y: H - P - 40, width: tw, fontSize: 11, isBold: true, forecolor: DESIGN_COLORS.navy, ...CENTER }),
+    ]);
+  },
+  // The cover's stepping bars, the closing words, contact at the right
+  lastSteps: (ctx) => {
+    const { W, H, P, tw } = coverArea(ctx);
+    const top = Math.round(H * 0.34);
+    return page(ctx, [
+      block(0, 0, W * 0.72, 16, DESIGN_COLORS.navy),
+      block(0, 22, W * 0.52, 8, DESIGN_COLORS.accent),
+      block(0, 36, W * 0.32, 4, DESIGN_COLORS.line),
+      label(ctx, "thankYou", { x: P, y: top, width: tw, fontSize: 30, isBold: true, forecolor: DESIGN_COLORS.navy }),
+      closing(ctx, P, top + 56, tw * 0.8, DESIGN_COLORS.ink),
+      label(ctx, "contactTitle", { x: P, y: H - P - 170, width: tw, fontSize: 11, isBold: true, forecolor: DESIGN_COLORS.accent, ...RIGHT }),
+      ...contact(ctx, P, H - P - 146, tw, DESIGN_COLORS.ink, RIGHT),
+      block(W * 0.68, H - 40, W * 0.32, 4, DESIGN_COLORS.line),
+      block(W * 0.48, H - 30, W * 0.52, 8, DESIGN_COLORS.accent),
+      block(W * 0.28, H - 16, W * 0.72, 16, DESIGN_COLORS.navy),
+    ]);
+  },
+  // A white panel on a soft grey page, edged in navy, holding the closing words and contact
+  lastCentrePanel: (ctx) => {
+    const { W, H } = coverArea(ctx);
+    const cx = Math.round(W * 0.1);
+    const cw = Math.round(W * 0.8);
+    const cy = Math.round(H * 0.22);
+    const ch = Math.round(H * 0.56);
+    const x = cx + 28;
+    const w = cw - 56;
+    const card = createElement("rectangle", {
+      uuid: crypto.randomUUID(),
+      x: cx,
+      y: cy,
+      width: cw,
+      height: ch,
+      mode: "Opaque",
+      backcolor: DESIGN_COLORS.white,
+      pen: { lineWidth: 1, lineStyle: "Solid", lineColor: DESIGN_COLORS.line },
+    } as Partial<DesignElement>);
+    return page(ctx, [
+      block(0, 0, W, H, DESIGN_COLORS.slate),
+      card,
+      block(cx, cy, cw, 6, DESIGN_COLORS.navy),
+      label(ctx, "thankYou", { x, y: cy + 52, width: w, fontSize: 26, isBold: true, forecolor: DESIGN_COLORS.navy, ...CENTER }),
+      block(cx + cw / 2 - 30, cy + 100, 60, 3, DESIGN_COLORS.accent),
+      closing(ctx, x, cy + 118, w, DESIGN_COLORS.ink, CENTER),
+      label(ctx, "contactTitle", { x, y: cy + 210, width: w, fontSize: 11, isBold: true, forecolor: DESIGN_COLORS.accent, ...CENTER }),
+      ...contact(ctx, x, cy + 234, w, DESIGN_COLORS.ink, CENTER),
+    ]);
+  },
+};
+
+export function buildLastDesign(type: LastDesignType, ctx: FrameTemplateContext): DesignElement[] {
+  return LAST_BUILDERS[type](ctx);
 }

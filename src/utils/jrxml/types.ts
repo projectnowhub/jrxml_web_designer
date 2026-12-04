@@ -30,6 +30,11 @@ export interface ReportProperties {
   countSpecialPages?: boolean;
   // The cover uses the whole sheet (written with a 0 bottom margin, see specialPages.ts)
   fullPageCover?: boolean;
+  // A last page (the <summary> band) and whether it uses the whole sheet
+  lastPage?: boolean;
+  fullPageLast?: boolean;
+  // The ready-made design each special page has (utils/pageDesigns.ts)
+  pageDesigns?: { cover?: string; contents?: string; last?: string };
   // How Section Headings number themselves (utils/headingSync.ts)
   headingNumbers?: HeadingNumbering;
   // Table of Contents looks the user saved (utils/contentsList.ts)

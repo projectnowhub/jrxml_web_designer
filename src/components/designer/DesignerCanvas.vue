@@ -381,14 +381,18 @@
                               ? t("specialPages.emptyCover")
                               : kindOf(pIndex - 1) === "contents"
                                 ? t("specialPages.emptyContents")
-                                : t("canvas.emptyPage", { page: pIndex })
+                                : kindOf(pIndex - 1) === "last"
+                                  ? t("specialPages.emptyLast")
+                                  : t("canvas.emptyPage", { page: pIndex })
                           }}</strong>
                           <span>{{
                             kindOf(pIndex - 1) === "cover"
                               ? t("specialPages.emptyCoverHint")
                               : kindOf(pIndex - 1) === "contents"
                                 ? t("specialPages.emptyContentsHint")
-                                : t("canvas.emptyPageHint")
+                                : kindOf(pIndex - 1) === "last"
+                                  ? t("specialPages.emptyLastHint")
+                                  : t("canvas.emptyPageHint")
                           }}</span>
                         </div>
                       </div>
@@ -444,7 +448,7 @@
                      background while lines still show. Not interactive on the canvas; select
                      its elements from Report Elements. -->
                 <div
-                  v-if="backgroundItems.length > 0 && !isSheetPage(pIndex - 1)"
+                  v-if="backgroundItemsOn(pIndex - 1).length > 0"
                   class="background-band-layer"
                   :style="{
                     top: (reportProperties.topMargin || 0) + 'px',
@@ -454,7 +458,7 @@
                   }"
                 >
                   <ElementFactory
-                    v-for="{ item, index } in backgroundItems"
+                    v-for="{ item, index } in backgroundItemsOn(pIndex - 1)"
                     :key="`page-${pIndex}-background-${item.uuid || index}`"
                     :element="item"
                     :band-index="backgroundBandIndex"
@@ -473,7 +477,7 @@
                   <!-- Thin clickable strips along each edge, so a page border can be
                        selected on the canvas while its inside stays click-through -->
                   <template
-                    v-for="{ item, index } in backgroundItems"
+                    v-for="{ item, index } in backgroundItemsOn(pIndex - 1)"
                     :key="`page-${pIndex}-background-hit-${item.uuid || index}`"
                   >
                     <div
@@ -492,7 +496,7 @@
                 <!-- While the Page Border tile is dragged: the Background band (the whole
                      printable area, behind every page) is the drop target, not a band -->
                 <div
-                  v-if="backgroundDropTarget && !isSheetPage(pIndex - 1)"
+                  v-if="backgroundDropTarget && !isSheetCover(pIndex - 1)"
                   class="background-drop-target"
                   :style="{
                     top: (reportProperties.topMargin || 0) + 'px',
@@ -535,6 +539,7 @@ import { useEditorStore } from "@/stores/editor";
 import { useReportStore } from "@/stores/report";
 import { useSelectionStore } from "@/stores/selection";
 import {
+  BookCheck,
   BookImage,
   EllipsisVertical,
   Expand,
@@ -547,7 +552,7 @@ import {
   TableOfContents,
   Trash2,
 } from "@lucide/vue";
-import { pageKind, specialPageArea } from "@/utils/specialPages";
+import { normalPagesEnd, pageKind, specialPageArea } from "@/utils/specialPages";
 import { onMounted, onBeforeUnmount, ref, computed, watch } from "vue";
 import ElementFactory from "../elements/ElementFactory.vue";
 import DragFeedbackLayer from "./DragFeedbackLayer.vue";
@@ -562,6 +567,7 @@ import type { DragFeedback } from "@/composables/useDragFeedback";
 import type { AlignmentGuideLines } from "@/composables/useSnapAlignment";
 import { useI18n } from "vue-i18n";
 import { NCheckbox, NSpace } from "naive-ui";
+import { borderOnCover } from "@/utils/framePresets";
 
 const { t } = useI18n();
 
@@ -689,6 +695,14 @@ const watermarkSelected = computed(() => {
 });
 
 
+// What the background layer draws on a page: the page border is left off a
+// whole-sheet cover, and off a cover when its setting says so (as in the PDF).
+// The last page always has it, a whole-sheet one too (at the printable area)
+const backgroundItemsOn = (pageIdx: number) => {
+  if (kindOf(pageIdx) !== "cover") return backgroundItems.value;
+  return isSheetCover(pageIdx) ? [] : backgroundItems.value.filter(({ item }) => borderOnCover(item));
+};
+
 // Click targets for background elements: a strip centred on each edge
 const EDGE_SIDES = ["top", "right", "bottom", "left"] as const;
 const EDGE_HIT_SIZE = 6;
@@ -752,12 +766,14 @@ const gridPath = (width: number, height: number) => {
 
 const kindOf = (pageIdx: number) => pageKind(reportProperties.value, pageIdx);
 const isSpecial = (pageIdx: number) => kindOf(pageIdx) !== "normal";
-// A whole-sheet cover: drawn edge to edge, no margins
+// A whole-sheet cover or last page: drawn edge to edge, no margins
 const isSheetPage = (pageIdx: number) => !!specialPageArea(reportProperties.value, pageIdx)?.sheet;
+const isSheetCover = (pageIdx: number) => isSheetPage(pageIdx) && kindOf(pageIdx) === "cover";
 
 function pageBadge(pageIdx: number): string {
   const kind = kindOf(pageIdx);
   if (kind === "cover") return t("specialPages.cover");
+  if (kind === "last") return t("specialPages.last");
   if (kind === "contents") {
     const n = pageIdx - (special.value.cover ? 1 : 0) + 1;
     return special.value.contents > 1 ? t("specialPages.contentsN", { n }) : t("specialPages.contents");
@@ -767,7 +783,7 @@ function pageBadge(pageIdx: number): string {
 
 // A page can go while one normal page is left
 const canDeletePage = (pageIdx: number) =>
-  isSpecial(pageIdx) || totalPages.value - special.value.count > 1;
+  isSpecial(pageIdx) || normalPagesEnd(reportProperties.value, totalPages.value) - special.value.count > 1;
 
 type PageAction =
   | "addCover"
@@ -776,6 +792,9 @@ type PageAction =
   | "makeContents"
   | "coverToNormal"
   | "contentsToNormal"
+  | "addLast"
+  | "makeLast"
+  | "lastToNormal"
   | "chooseDesign"
   | "addToc"
   | "wholeSheet"
@@ -789,8 +808,9 @@ const compactPageToolbar = computed(() => paperWidth.value * zoomLevel.value < 6
 
 function pageMenuItems(pageIdx: number) {
   const kind = kindOf(pageIdx);
-  const { cover, contents, count } = special.value;
+  const { cover, contents, count, last } = special.value;
   const items: { action: PageAction; labelKey: string; icon: unknown; danger?: boolean }[] = [];
+  const finalPage = pageIdx === totalPages.value - 1;
   // Adding the pages at the front (also in the header's Page menu)
   if (pageIdx === 0 && !cover) items.push({ action: "addCover", labelKey: "specialPages.addCover", icon: BookImage });
   if (!contents && (kind === "cover" || pageIdx === count)) {
@@ -803,6 +823,19 @@ function pageMenuItems(pageIdx: number) {
     if (pageIdx === count) {
       items.push({ action: "makeContents", labelKey: "specialPages.makeContents", icon: TableOfContents });
     }
+    // The last page: added after the final page, or the final page made one
+    if (finalPage && !last) {
+      items.push({ action: "addLast", labelKey: "specialPages.addLast", icon: BookCheck });
+      items.push({ action: "makeLast", labelKey: "specialPages.makeLast", icon: BookCheck });
+    }
+  } else if (kind === "last") {
+    items.push(
+      special.value.fullPageLast
+        ? { action: "keepMargins", labelKey: "specialPages.keepMargins", icon: Shrink }
+        : { action: "wholeSheet", labelKey: "specialPages.wholeSheet", icon: Expand },
+    );
+    items.push({ action: "lastToNormal", labelKey: "specialPages.toNormal", icon: FileText });
+    items.push({ action: "delete", labelKey: "specialPages.deleteLast", icon: Trash2, danger: true });
   } else if (kind === "cover") {
     items.push(
       special.value.fullPageCover
@@ -1576,12 +1609,12 @@ onBeforeUnmount(() => {
 
 
 .delete-page-btn {
-  color: #6f6a7e;
+  color: #dc2626;
 }
 
 .delete-page-btn:hover {
   background: #fef2f2;
-  color: #dc2626;
+  color: #b91c1c;
 }
 
 .add-page-after-btn:focus-visible,

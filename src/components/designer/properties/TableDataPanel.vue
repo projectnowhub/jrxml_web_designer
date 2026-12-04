@@ -30,6 +30,13 @@
         <span v-for="col in binding.columns" :key="col.key" class="tdp-chip">{{ col.label }}</span>
       </div>
 
+      <!-- Its title above it (a Sub-heading the Table of Contents lists) -->
+      <label v-if="titleBand" class="tdp-check">
+        <input type="checkbox" :checked="hasTitle" @change="setTitle(($event.target as HTMLInputElement).checked)" />
+        <span>{{ t("tableTitle.show") }}</span>
+      </label>
+      <p v-if="titleBand" class="tdp-hint">{{ t(hasTitle ? "tableTitle.shownHint" : "tableTitle.hiddenHint") }}</p>
+
       <div v-if="filters.length" class="tdp-row">
         <Funnel :size="13" class="tdp-row-icon" aria-hidden="true" />
         <div class="tdp-chips">
@@ -488,6 +495,7 @@ import {
   rowSlots,
 } from "@/utils/table/dataTable";
 import { nextTableName } from "@/utils/table/dataBinding";
+import { addTableTitle, findTableTitle, removeTableTitle } from "@/utils/table/tableTitle";
 import {
   BUILTIN_LOOKS,
   MAX_ROW_COLORS,
@@ -523,6 +531,29 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useI18n();
+
+// "Show a title above the table": the Detail band holding this table (data
+// tables live only there, never in a box); its title found by its link
+const titleBand = computed(() => {
+  if (isTyped.value || !binding.value) return null;
+  const detail = report.bands.find((b) => b.type === "detail");
+  return detail?.elements.some((e) => e.uuid === props.element.uuid) ? detail : null;
+});
+const hasTitle = computed(() => {
+  const band = titleBand.value;
+  return !!band && findTableTitle(band, props.element as TableElement) !== -1;
+});
+// One undo step; the table moves up into the title's place (or down for it)
+function setTitle(on: boolean) {
+  const band = titleBand.value;
+  if (!band || on === hasTitle.value) return;
+  const table = band.elements.find((e) => e.uuid === props.element.uuid) as TableElement | undefined;
+  if (!table) return;
+  report.saveStateToHistory();
+  if (on) addTableTitle(band, table, { availableWidth: report.printableWidth, availableHeight: report.printableHeight, t });
+  else removeTableTitle(band, table);
+  report.updateJrxml();
+}
 
 // A data table's binding; a typed table has no data (its setup holds the style)
 const binding = computed(() => (props.element.type === "table" ? props.element.binding : undefined));
@@ -834,6 +865,23 @@ function setRowSize(key: "headerHeight" | "rowHeight", event: Event) {
 .tdp-seg-btn.active {
   background: #6440f4;
   color: #ffffff;
+}
+
+.tdp-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--prop-text-primary, #1c1b26);
+  cursor: pointer;
+}
+
+.tdp-check input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #6440f4;
 }
 
 .tdp-hint {

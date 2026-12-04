@@ -61,7 +61,7 @@
           >
             <RotateCcw :size="13" class="zoom-item-icon" />
             <span class="zoom-item-label">100%</span>
-            <span class="zoom-item-badge">Actual</span>
+            <span class="zoom-item-badge">{{ t('zoom.actual') }}</span>
           </button>
 
           <div class="zoom-menu-divider"></div>
@@ -110,15 +110,18 @@
       {{ Math.round(DEFAULT_ZOOM * 100) }}%
     </n-button>
 
+    <!-- Fit: the page as wide as the space between the panels (the word
+         says what it does; the icon alone wasn't clear) -->
     <n-button
+      class="zoom-fit-btn"
       @click="calculateOptimalZoom"
       type="default"
       quaternary
-      circle
       size="small"
-      :title="t('zoom.fitContent')"
+      :title="t('zoom.fitHint')"
     >
-      <Maximize :size="14" />
+      <Maximize :size="14" aria-hidden="true" />
+      <span class="zoom-fit-label">{{ t('zoom.fit') }}</span>
     </n-button>
   </div>
 </template>
@@ -423,6 +426,17 @@ watch(
 
 .zoom-arrow-btn:hover {
   color: #6366f1;
+}
+
+.zoom-fit-btn :deep(.n-button__content) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zoom-fit-label {
+  font-size: 12px;
+  font-weight: 600;
 }
 
 /* Popover menu */

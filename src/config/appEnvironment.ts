@@ -46,3 +46,6 @@ export const SHOW_CORNER_RADIUS: boolean = false;
 // - the header's Download JRXML button (and its ☰ menu item; 2026-12-03, also
 //   for developers: the bottom panel's JRXML Content tab still downloads)
 export const SHOW_DOWNLOAD_JRXML: boolean = false;
+// - the home layout's left sidebar (Templates / Activity) and the top bar's
+//   ☰ button that folds it (2026-12-04: one page, nothing to navigate to)
+export const SHOW_HOME_SIDEBAR: boolean = false;

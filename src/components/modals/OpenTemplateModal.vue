@@ -1,6 +1,6 @@
 <template>
-  <!-- File → Open: one of the report server's templates (default and the
-       tenant's own, searched by name), or a .jrxml file from the computer,
+  <!-- File → Open: one of the report server's templates (the default ones,
+       then the tenant's own, searched by name), or a .jrxml file from the computer,
        which becomes a template on the server -->
   <BaseModal
     :visible="visible"
@@ -33,43 +33,54 @@
         <Search :size="15" :stroke-width="2.25" aria-hidden="true" />
         <input ref="searchRef" v-model="query" type="search" :placeholder="t('layout.searchTemplates')" />
       </label>
-      <ul v-if="loading" class="template-rows" aria-hidden="true">
-        <li v-for="n in 6" :key="n" class="template-row skeleton-row">
-          <SkeletonBlock width="18px" height="18px" radius="5px" />
-          <span class="row-text">
-            <SkeletonBlock width="45%" height="11px" />
-            <SkeletonBlock width="25%" height="9px" />
-          </span>
-        </li>
-      </ul>
-      <ul v-else-if="shown.length" class="template-rows">
-        <li v-for="template in shown" :key="template.id">
-          <button
-            type="button"
-            class="template-row"
-            :class="{ current: template.id === currentFileId }"
-            :disabled="template.id === currentFileId"
-            @click="choose(template)"
-          >
-            <LayoutTemplate :size="18" class="row-icon" aria-hidden="true" />
-            <span class="row-text">
-              <strong>{{ template.name }}</strong>
-              <small>{{ editedText(template) }}</small>
-            </span>
-            <span v-if="template.isDefault" class="row-tag">{{ t("reportCatalog.defaultTemplates.badge") }}</span>
-            <span v-if="template.id === currentFileId" class="row-tag">{{ t("openTemplate.openNow") }}</span>
-          </button>
-        </li>
-      </ul>
-      <p v-else class="empty">
-        {{
-          shownQuery.isError.value
-            ? t("reportCatalog.defaultTemplates.loadFailed")
-            : searched
-              ? t("myTemplates.noMatch", { query: searched })
-              : t("openTemplate.none")
-        }}
-      </p>
+      <!-- Two titled sections, as on the Templates page: the default templates
+           (read only) first, then the tenant's own; a search narrows both and
+           a section without a match is left out -->
+      <div class="sections">
+        <template v-for="section in sections" :key="section.kind">
+          <section v-if="loading || section.items.length || section.failed || !searched" class="list-section">
+            <h3 class="section-title">
+              {{ t(`openTemplate.sections.${section.kind}`) }}
+              <span v-if="!loading && section.total" class="section-count">{{ section.total }}</span>
+            </h3>
+            <ul v-if="loading || section.pending" class="template-rows" aria-hidden="true">
+              <li v-for="n in 3" :key="n" class="template-row skeleton-row">
+                <SkeletonBlock width="18px" height="18px" radius="5px" />
+                <span class="row-text">
+                  <SkeletonBlock width="45%" height="11px" />
+                  <SkeletonBlock width="25%" height="9px" />
+                </span>
+              </li>
+            </ul>
+            <ul v-else-if="section.items.length" class="template-rows">
+              <li v-for="template in section.items" :key="template.id">
+                <button
+                  type="button"
+                  class="template-row"
+                  :class="{ current: template.id === currentFileId }"
+                  :disabled="template.id === currentFileId"
+                  @click="choose(template)"
+                >
+                  <LayoutTemplate :size="18" class="row-icon" aria-hidden="true" />
+                  <span class="row-text">
+                    <strong>{{ template.name }}</strong>
+                    <small>{{ editedText(template) }}</small>
+                  </span>
+                  <span v-if="template.isDefault" class="row-tag">{{ t("reportCatalog.defaultTemplates.badge") }}</span>
+                  <span v-if="template.id === currentFileId" class="row-tag">{{ t("openTemplate.openNow") }}</span>
+                </button>
+              </li>
+            </ul>
+            <p v-else class="section-empty">
+              {{ section.failed ? t("reportCatalog.defaultTemplates.loadFailed") : t(`openTemplate.noneIn.${section.kind}`) }}
+            </p>
+            <p v-if="!loading && section.total > section.items.length" class="section-more">
+              {{ t("openTemplate.more", { shown: section.items.length, total: section.total }) }}
+            </p>
+          </section>
+        </template>
+        <p v-if="noMatch" class="empty">{{ t("myTemplates.noMatch", { query: searched }) }}</p>
+      </div>
       <button type="button" class="see-all" @click="openFullPage">
         <Maximize2 :size="14" :stroke-width="2.25" aria-hidden="true" />
         {{ t("openTemplate.seeAll") }}
@@ -144,22 +155,39 @@ watch(query, (words) => {
   searchTimer = setTimeout(() => (searched.value = words.trim()), OPEN_SEARCH_DELAY_MS);
 });
 
-// The report server's templates (default and the tenant's own) whose name
-// holds the words, last edited first; See all opens the Templates page
-const shownQuery = useQuery(
-  computed(() => ({
-    ...defaultTemplatePageQuery({
-      nameContains: searched.value || undefined,
-      page: 1,
-      size: OPEN_LIST_SIZE,
-      sort: "lastModifiedDate",
-      dir: "desc",
-    }),
-    enabled: props.visible,
-  })),
+// The report server's templates whose name holds the words: the default ones
+// A to Z, then the tenant's own last edited first; See all opens the Templates page
+const listQuery = (isDefault: boolean) =>
+  useQuery(
+    computed(() => ({
+      ...defaultTemplatePageQuery({
+        isDefault,
+        nameContains: searched.value || undefined,
+        page: 1,
+        size: OPEN_LIST_SIZE,
+        sort: isDefault ? "name" : "lastModifiedDate",
+        dir: isDefault ? "asc" : "desc",
+      }),
+      enabled: props.visible,
+    })),
+  );
+const defaultQuery = listQuery(true);
+const ownQuery = listQuery(false);
+
+const sectionOf = (kind: "default" | "mine", query: typeof defaultQuery) => ({
+  kind,
+  items: (query.data.value?.items ?? []) as ReportDefinitionSummary[],
+  total: query.data.value?.total ?? 0,
+  pending: query.isPending.value,
+  failed: query.isError.value,
+});
+const sections = computed(() => [sectionOf("default", defaultQuery), sectionOf("mine", ownQuery)]);
+// Still typing (the pause before asking)
+const loading = computed(() => query.value.trim() !== searched.value);
+// A search that matched nothing in either section
+const noMatch = computed(
+  () => !!searched.value && !loading.value && sections.value.every((section) => !section.pending && !section.failed && !section.items.length),
 );
-const shown = computed<ReportDefinitionSummary[]>(() => shownQuery.data.value?.items ?? []);
-const loading = computed(() => shownQuery.isPending.value || query.value.trim() !== searched.value);
 
 watch(
   () => props.visible,
@@ -282,17 +310,49 @@ function onDrop(event: DragEvent) {
   color: #1c1b26;
   font-size: 13px;
 }
-/* Cards in columns: the popup is wide */
-.template-rows {
+.sections {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  padding: 2px;
+}
+.list-section + .list-section {
+  margin-top: 18px;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: #1c1b26;
+  font-size: 13px;
+  font-weight: 700;
+}
+.section-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f4f3f8;
+  color: #6e6a80;
+  font-size: 11px;
+  font-weight: 600;
+}
+.section-empty,
+.section-more {
+  margin: 0;
+  color: #8a84a3;
+  font-size: 12px;
+}
+.section-more {
+  margin-top: 8px;
+}
+/* Cards in columns: the popup is wide */
+.template-rows {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   align-content: start;
   gap: 8px;
   margin: 0;
-  padding: 2px;
-  overflow-y: auto;
+  padding: 0;
   list-style: none;
 }
 .template-row {

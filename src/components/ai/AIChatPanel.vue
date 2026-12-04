@@ -14,7 +14,7 @@
         <button class="action-btn" @click.stop="toggleSettings" :title="t('ai.configure')">
           <Settings :size="16" />
         </button>
-        <button class="action-btn" @click.stop="clearHistory" :title="t('ai.clearHistory')">
+        <button class="action-btn clear-btn" @click.stop="clearHistory" :title="t('ai.clearHistory')">
           <Trash2 :size="16" />
         </button>
         <button class="action-btn close-btn" @click.stop="close" :title="t('properties.close')">
@@ -438,6 +438,12 @@ const isSupported = computed(() => browserSupport.value?.isSupported ?? false);
 
 .close-btn:hover {
   background-color: #ffcdd2;
+}
+
+/* Clear the conversation: red when pointed at */
+.clear-btn:hover {
+  background-color: #fef2f2;
+  color: #dc2626;
 }
 
 /* Settings panel styles */

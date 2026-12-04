@@ -428,6 +428,19 @@ export function findPageBorder(
   return null;
 }
 
+// The page border left off the cover page (a cover with margins; a whole-sheet
+// cover never has one): "false" on the border. It always prints on the contents
+// pages, the normal pages and the last page.
+export const PAGE_BORDER_COVER_PROPERTY = "com.cdp.pageBorder.cover";
+
+export const borderOnCover = (element: { properties?: { name: string; value?: string }[] }): boolean =>
+  !(element.properties ?? []).some((p) => p.name === PAGE_BORDER_COVER_PROPERTY && p.value === "false");
+
+export function withBorderOnCover<T extends { properties?: { name: string; value: string }[] }>(element: T, on: boolean): T {
+  const others = (element.properties ?? []).filter((p) => p.name !== PAGE_BORDER_COVER_PROPERTY);
+  return { ...element, properties: on ? others : [...others, { name: PAGE_BORDER_COVER_PROPERTY, value: "false" }] };
+}
+
 export const FRAME_TEMPLATE_TYPES = [
   "frameKpiCard",
   "frameAlertBox",

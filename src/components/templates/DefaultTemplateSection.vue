@@ -5,21 +5,22 @@
        / List switch (top of the Templates page): Open (or a click) shows one in the designer; Duplicate (asked
        first) has the server copy it into Templates (POST /v2/reports/copy) -->
   <section class="default-templates" :data-help="isDefault ? 'default-templates' : undefined">
+    <!-- The title, then at the right Per page (List) and the page's own tools
+         (the Grid / List switch, slot "tools") -->
     <div class="section-head">
-      <div>
-        <h2>
-          {{ t(`${textsKey}.title`) }}
-          <span v-if="total" class="count">{{ total }}</span>
-        </h2>
-        <p class="hint">{{ t(`${textsKey}.hint`) }}</p>
+      <h2>
+        {{ t(`${textsKey}.title`) }}
+        <span v-if="total" class="count">{{ total }}</span>
+      </h2>
+      <div class="head-tools">
+        <PageSizeChoice
+          v-if="view === 'list' && !isError"
+          :model-value="listSize"
+          :sizes="REPORT_DEFINITION_PAGE_SIZES"
+          @update:model-value="chooseListSize"
+        />
+        <slot name="tools" />
       </div>
-      <PageSizeChoice
-        v-if="view === 'list' && !isError"
-        class="page-size"
-        :model-value="listSize"
-        :sizes="REPORT_DEFINITION_PAGE_SIZES"
-        @update:model-value="chooseListSize"
-      />
     </div>
 
     <div v-if="isError" class="load-failed" role="alert">
@@ -41,7 +42,6 @@
       <TemplateGrid
         :kind="isDefault ? 'default' : 'server'"
         :templates="gridItems"
-        :owner="t('reportCatalog.defaultTemplates.owner')"
         :skeletons="gridSkeletons"
       />
       <div v-if="grid.hasNextPage.value && !grid.isFetching.value" class="show-more">
@@ -233,9 +233,17 @@ const isEmpty = computed(
 }
 .section-head {
   display: flex;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 32px;
+  margin-bottom: 18px;
+}
+.head-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 h2 {
   display: flex;
@@ -243,7 +251,7 @@ h2 {
   gap: 8px;
   margin: 0;
   color: #1c1b26;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -254,15 +262,6 @@ h2 {
   color: #6440f4;
   font-size: 11px;
   font-weight: 700;
-}
-.hint {
-  margin: 4px 0 14px;
-  color: #6e6a80;
-  font-size: 12px;
-}
-.page-size {
-  flex: none;
-  margin-bottom: 14px;
 }
 .pagination {
   margin-top: 12px;

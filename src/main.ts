@@ -4,6 +4,8 @@ import { VueQueryPlugin } from "@tanstack/vue-query";
 import "./style.css";
 import "./styles/fonts.css";
 import "./styles/properties-panel.css";
+import "./styles/templates-page.css";
+import "./styles/app-header.css";
 import App from "./App.vue";
 import i18n, { LOCALE_TAGS, type AppLocale } from "./i18n";
 import { setChartTextSource } from "./utils/chart/chartText";

@@ -134,8 +134,8 @@ onBeforeUnmount(() => {
 .avatar {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: var(--app-header-button);
+  height: var(--app-header-button);
   flex-shrink: 0;
   border: 2px solid #7c5cf7;
   border-radius: 50%;
@@ -189,17 +189,9 @@ onBeforeUnmount(() => {
     0 18px 38px rgba(23, 20, 44, 0.16),
     0 2px 6px rgba(23, 20, 44, 0.08);
   box-sizing: border-box;
-  animation: popover-in 0.16s ease;
-}
-@keyframes popover-in {
-  from {
-    opacity: 0;
-    transform: translateY(-3px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  /* Opens from the picture's corner (the menu-pop transition; one animation
+     only: a second one on top of it made opening jerky) */
+  transform-origin: top right;
 }
 .account-popover-header {
   display: flex;

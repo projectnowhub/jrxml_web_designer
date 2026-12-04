@@ -89,8 +89,6 @@ import { useI18n } from "vue-i18n";
 import {
   AlignCenterHorizontal,
   CircleHelp,
-  ClipboardPaste,
-  Copy,
   Download,
   Eye,
   Grid3x3,
@@ -102,7 +100,6 @@ import {
   PanelBottom,
   PencilLine,
   Redo2,
-  Trash2,
   Undo2,
   ZoomIn,
 } from "@lucide/vue";
@@ -124,9 +121,6 @@ const TOOL_ICONS: Record<ToolId, Component> = {
   undo: Undo2,
   redo: Redo2,
   addPage: CopyPlus,
-  delete: Trash2,
-  copy: Copy,
-  paste: ClipboardPaste,
   zoom: ZoomIn,
   bottomPanel: PanelBottom,
   snap: Magnet,

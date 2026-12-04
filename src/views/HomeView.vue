@@ -1,13 +1,13 @@
 <template>
+  <!-- Templates (home), like Google Docs: start a new one (Blank or a
+       default template), then the user's own templates -->
   <div class="home-content">
-    <div class="content-heading">
-      <div>
-        <span class="eyebrow">{{ t("home.eyebrow") }}</span>
-        <h1>{{ greeting }}</h1>
-        <p>{{ t("reportCatalog.templates.subtitle") }}</p>
-      </div>
-      <div class="heading-tools">
-        <!-- Grid / List for every list on the page (default templates and the user's own) -->
+    <StartTemplateGallery @create="createTemplate" />
+
+    <!-- The tenant's own templates on the report server (isDefault false) -->
+    <DefaultTemplateSection :is-default="false" class="my-templates">
+      <template #tools>
+        <!-- Grid / List -->
         <div class="view-toggle" data-help="template-view" role="radiogroup" :aria-label="t('myTemplates.view')">
           <button
             v-for="option in VIEWS"
@@ -23,49 +23,26 @@
             <component :is="option === 'grid' ? LayoutGrid : List" :size="16" :stroke-width="2.25" />
           </button>
         </div>
-        <button type="button" class="primary-button" data-help="create-report" @click="createTemplate">
-          <Plus :size="16" :stroke-width="2.5" aria-hidden="true" />
-          {{ t("reportCatalog.templates.create") }}
-        </button>
-      </div>
-    </div>
-
-    <!-- The report server's default templates (read only): open = the
-         user's own copy -->
-    <DefaultTemplateSection />
-
-    <!-- The tenant's own templates on the report server (isDefault false):
-         open or clone, like the defaults -->
-    <DefaultTemplateSection :is-default="false" />
-
+      </template>
+    </DefaultTemplateSection>
   </div>
 </template>
 
 <script setup lang="ts">
-// Templates (home): a greeting, Create template (makes a template on the
-// report server at once and opens it in the designer), the report server's
-// default templates (read only: look, preview, duplicate) and the tenant's own
-// templates, with one Grid / List switch.
+// Templates (home), like Google Docs: "Start a new template" (Blank = Create
+// template, made on the report server at once and opened in the designer; the
+// report server's default templates: look, preview, duplicate), then "My
+// templates" (the tenant's own) with the Grid / List switch.
 import { computed, onBeforeUnmount, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
-import { LayoutGrid, List, Plus } from "@lucide/vue";
+import { LayoutGrid, List } from "@lucide/vue";
 import { TEMPLATE_VIEW_KEY, chosenTemplateView } from "@/composables/useTemplates";
 import { useHelpStore } from "@/stores/help";
-import { useAuthStore } from "@/stores/auth";
 import DefaultTemplateSection from "@/components/templates/DefaultTemplateSection.vue";
+import StartTemplateGallery from "@/components/templates/StartTemplateGallery.vue";
 
 const { t } = useI18n();
-const auth = useAuthStore();
-
-// "Good morning / afternoon / evening, Name" by the time of day, as the CDP
-// app's welcome header; set when the page opens
-const hour = new Date().getHours();
-const greetingKey = hour < 12 ? "home.greetingMorning" : hour < 17 ? "home.greetingAfternoon" : "home.greetingEvening";
-const greeting = computed(() =>
-  auth.firstName ? t(greetingKey, { name: auth.firstName }) : t(`${greetingKey}Plain`),
-);
-
 // Create template: the designer makes it on the server at once ("Untitled
 // Template N", a name no template has) and opens it at /designer/<id>
 const createTemplate = () => router.push({ name: "designer" });
@@ -98,34 +75,22 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.content-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: end;
-  gap: 20px 30px;
+/* A white panel with the same edges, corners and inside space as "Start a
+   new template" above (StartTemplateGallery), so both line up */
+.my-templates {
+  margin-top: var(--tp-panel-gap);
+  padding: var(--tp-panel-padding);
+  border: 1px solid var(--tp-panel-border);
+  border-radius: var(--tp-panel-radius);
+  background: var(--tp-panel-bg);
+  box-shadow: 0 1px 3px rgba(23, 20, 44, 0.04);
 }
-.content-heading .eyebrow {
-  color: #6440f4;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.content-heading h1 {
-  margin: 10px 0 7px;
-  font-size: clamp(25px, 3vw, 35px);
-  letter-spacing: -0.035em;
-}
-.content-heading p {
-  margin: 0;
-  color: #6e6a80;
-  font-size: 13px;
-}
-.heading-tools {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+@media (max-width: 620px) {
+  .my-templates {
+    margin-top: 20px;
+    padding: 18px 16px 20px;
+    border-radius: 12px;
+  }
 }
 .view-toggle {
   display: inline-flex;
@@ -143,6 +108,7 @@ onBeforeUnmount(() => {
   background: none;
   color: #8a84a3;
   cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 .view-toggle button:hover {
   color: #6440f4;
@@ -151,19 +117,5 @@ onBeforeUnmount(() => {
   background: #ffffff;
   color: #6440f4;
   box-shadow: 0 1px 3px rgba(23, 20, 44, 0.12);
-}
-.primary-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 10px 15px;
-  border: 0;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #7c5cf7, #6440f4);
-  color: #ffffff;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 8px 22px rgba(100, 64, 244, 0.22);
 }
 </style>

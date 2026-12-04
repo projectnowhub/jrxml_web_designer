@@ -1,0 +1,44 @@
+/* Templates page (home): every size and colour in one place, so they can be
+   changed here without touching the components. Used by AppLayout.vue (page
+   width), StartTemplateGallery.vue / HomeView.vue (the two panels),
+   TemplateGrid.vue (the columns) and TemplatePageCard.vue (the cards). */
+:root {
+  /* ---------- Sizes ---------- */
+  /* The page: widest it gets, and its sides */
+  --tp-page-max-width: 1560px;
+  --tp-page-side: 48px;
+  /* The two panels ("Start a new template", "My templates") */
+  --tp-panel-padding: 28px 32px 32px;
+  --tp-panel-radius: 18px;
+  --tp-panel-gap: 32px;
+  /* The card columns */
+  --tp-card-min-width: 240px;
+  --tp-card-gap: 24px;
+  /* A card, its picture area and the little page in it */
+  --tp-card-radius: 12px;
+  --tp-preview-height: 184px;
+  --tp-mini-page-width: 112px;
+  --tp-mini-page-height: 150px;
+
+  /* ---------- Colours ("Soft Lavender", chosen 2026-12-04) ---------- */
+  /* Panels */
+  --tp-gallery-bg: #f5f4f9;
+  --tp-panel-bg: #ffffff;
+  --tp-panel-border: rgba(28, 27, 38, 0.08);
+  /* The little page: header band (gradient from light to dark), boxes, table */
+  --tp-ink-light: #8d78d6;
+  --tp-ink: #7257c7;
+  --tp-tint: #eeeaf5;
+  --tp-tint-line: #c3b6e6;
+  --tp-table-head: #e5ddf2;
+  --tp-table-line: #efedf6;
+  --tp-table-line-alt: #f7f6fb;
+  /* Picture background: the user's own / a default template */
+  --tp-preview-bg-from: #f5f3f8;
+  --tp-preview-bg-to: #faf9fc;
+  --tp-default-bg-from: #eeeaf5;
+  --tp-default-bg-to: #f5f3f8;
+  /* Hover */
+  --tp-hover-border: rgba(114, 87, 199, 0.4);
+  --tp-hover-shadow: 0 10px 26px rgba(114, 87, 199, 0.12);
+}

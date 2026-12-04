@@ -56,6 +56,20 @@
             <small>{{ t(hasContents ? "addPageMenu.contentsMoreHint" : "addPageMenu.contentsHint") }}</small>
           </span>
         </button>
+        <button
+          type="button"
+          class="add-page-item"
+          role="menuitem"
+          :disabled="hasLast"
+          :title="hasLast ? t('addPageMenu.lastExists') : undefined"
+          @click="choose('add-last')"
+        >
+          <BookCheck :size="16" aria-hidden="true" />
+          <span class="item-text">
+            <strong>{{ t("addPageMenu.last") }}</strong>
+            <small>{{ hasLast ? t("addPageMenu.lastExists") : t("addPageMenu.lastHint") }}</small>
+          </span>
+        </button>
       </div>
     </Transition>
   </div>
@@ -64,25 +78,27 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { BookImage, ChevronDown, CopyPlus, FilePlus, TableOfContents } from "@lucide/vue";
+import { BookCheck, BookImage, ChevronDown, CopyPlus, FilePlus, TableOfContents } from "@lucide/vue";
 
 
 defineProps<{
   hasCover?: boolean;
   hasContents?: boolean;
+  hasLast?: boolean;
   // Show "Page" next to the icon (wide headers)
   showLabel?: boolean;
 }>();
-const emit = defineEmits<{ "add-page": []; "add-cover": []; "add-contents": [] }>();
+const emit = defineEmits<{ "add-page": []; "add-cover": []; "add-contents": []; "add-last": [] }>();
 
 const { t } = useI18n();
 const isOpen = ref(false);
 const rootRef = ref<HTMLElement | null>(null);
 
-function choose(event: "add-page" | "add-cover" | "add-contents") {
+function choose(event: "add-page" | "add-cover" | "add-contents" | "add-last") {
   isOpen.value = false;
   if (event === "add-page") emit("add-page");
   else if (event === "add-cover") emit("add-cover");
+  else if (event === "add-last") emit("add-last");
   else emit("add-contents");
 }
 
