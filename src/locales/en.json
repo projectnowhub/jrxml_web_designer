@@ -564,6 +564,7 @@
     "customPaperSize": "Custom",
     "maximize": "Full height (up to the header). Tip: double-click the panel's top edge.",
     "restore": "Back to the height before",
+    "jrxmlBase64": "JRXML Base64",
     "reportBands": "Regions",
     "userDefaultsJson": "User Defaults JSON",
     "developerDefaultsJson": "Developer Defaults JSON",
@@ -4865,5 +4866,11 @@
     "shownHint": "The title is a Sub-heading with the table's name, so the Table of Contents lists it. To keep it on the page but out of the contents, click its eye in the Table of Contents.",
     "hiddenHint": "No title above this table, so the Table of Contents doesn't list it.",
     "added": "Title added above the table\nThe Table of Contents lists it. Untick \"Show a title above the table\" in Basic Settings to remove it."
+  },
+  "jrxmlBase64": {
+    "title": "Edit API templateContent",
+    "hint": "UTF-8 Base64 of the JRXML, matching templateContent sent in PUT /v2/reports/{id}/edit.",
+    "length": "{count} chars",
+    "copied": "Copied Base64"
   }
 }

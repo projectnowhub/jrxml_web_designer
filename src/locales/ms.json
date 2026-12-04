@@ -564,6 +564,7 @@
     "customPaperSize": "Tersuai",
     "maximize": "Ketinggian penuh (hingga ke pengepala). Petua: klik dua kali pada tepi atas panel.",
     "restore": "Kembali ke ketinggian sebelumnya",
+    "jrxmlBase64": "JRXML Base64",
     "reportBands": "Kawasan",
     "userDefaultsJson": "JSON Tetapan Lalai Pengguna",
     "developerDefaultsJson": "JSON Tetapan Lalai Pembangun",
@@ -4865,5 +4866,11 @@
     "shownHint": "Tajuk ialah Subtajuk dengan nama jadual, jadi Isi Kandungan menyenaraikannya. Untuk mengekalkannya pada halaman tetapi bukan dalam isi kandungan, klik ikon matanya dalam Isi Kandungan.",
     "hiddenHint": "Tiada tajuk di atas jadual ini, jadi Isi Kandungan tidak menyenaraikannya.",
     "added": "Tajuk ditambah di atas jadual\nIsi Kandungan menyenaraikannya. Nyahtanda \"Tunjukkan tajuk di atas jadual\" dalam Tetapan Asas untuk membuangnya."
+  },
+  "jrxmlBase64": {
+    "title": "templateContent API Edit",
+    "hint": "Base64 UTF-8 bagi JRXML, sepadan dengan templateContent yang dihantar dalam PUT /v2/reports/{id}/edit.",
+    "length": "{count} aksara",
+    "copied": "Base64 disalin"
   }
 }
