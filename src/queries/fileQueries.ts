@@ -16,8 +16,12 @@ export const fileUrlQuery = (fileRef: string) =>
     enabled: !!fileRef,
   });
 
-// The file's displayable URL, or null while there is none (no file, loading, failed)
+// The file's displayable URL and query status (url is null while there is no file, loading or failed)
 export function useFileUrl(fileRef: MaybeRefOrGetter<FileRef | null | undefined>) {
   const query = useQuery(computed(() => fileUrlQuery(toFileRefParam(toValue(fileRef)))));
-  return computed(() => query.data.value ?? null);
+  return {
+    url: computed(() => query.data.value ?? null),
+    isLoading: computed(() => query.isLoading.value),
+    isError: computed(() => query.isError.value),
+  };
 }

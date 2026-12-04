@@ -22,6 +22,7 @@ const readStoredUser = (): Partial<AuthUser> => {
 
 export const useAuthStore = defineStore("auth", () => {
   const user = ref<Partial<AuthUser>>(readStoredUser());
+  const isLoading = ref(false);
 
   // First name, as the CDP app's greeting; else the user name or email
   const firstName = computed(
@@ -63,10 +64,13 @@ export const useAuthStore = defineStore("auth", () => {
 
   // Reads the user again (start-up while signed in); a failure keeps the stored one
   async function refresh() {
+    isLoading.value = true;
     try {
       setUser(await fetchUser());
     } catch {
       // Not signed in any more, or offline: the 401 handling takes over
+    } finally {
+      isLoading.value = false;
     }
   }
 
@@ -74,5 +78,5 @@ export const useAuthStore = defineStore("auth", () => {
     user.value = {};
   }
 
-  return { user, firstName, fullName, email, initials, avatar, roleLine, setUser, refresh, forget };
+  return { user, isLoading, firstName, fullName, email, initials, avatar, roleLine, setUser, refresh, forget };
 });

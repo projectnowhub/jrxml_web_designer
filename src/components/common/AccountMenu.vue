@@ -8,16 +8,18 @@
       :aria-expanded="isOpen"
       @click="isOpen = !isOpen"
     >
-      <span class="avatar">
-        <img v-if="avatarUrl" :src="avatarUrl" :alt="auth.firstName" />
-        <template v-else>{{ userInitial }}</template>
+      <span class="avatar" :class="avatarStateClass">
+        <img v-if="shownAvatarUrl" :src="shownAvatarUrl" :alt="auth.firstName" @error="imageFailed = true" />
+        <SkeletonBlock v-else-if="isAvatarLoading" width="100%" height="100%" radius="50%" />
+        <UserRound v-else :size="18" :stroke-width="2" aria-hidden="true" />
       </span>
     </button>
     <Transition name="menu-pop"><div v-if="isOpen" class="account-popover" role="menu">
       <div class="account-popover-header">
-        <span class="avatar avatar-large">
-          <img v-if="avatarUrl" :src="avatarUrl" :alt="auth.firstName" />
-          <template v-else>{{ userInitial }}</template>
+        <span class="avatar avatar-large" :class="avatarStateClass">
+          <img v-if="shownAvatarUrl" :src="shownAvatarUrl" :alt="auth.firstName" @error="imageFailed = true" />
+          <SkeletonBlock v-else-if="isAvatarLoading" width="100%" height="100%" radius="50%" />
+          <UserRound v-else :size="20" :stroke-width="2" aria-hidden="true" />
           <i class="online-dot" aria-hidden="true" />
         </span>
         <div>
@@ -56,14 +58,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
-import { Languages, LogOut, SlidersHorizontal } from "@lucide/vue";
+import { Languages, LogOut, SlidersHorizontal, UserRound } from "@lucide/vue";
 import { useAuthStore } from "../../stores/auth";
 import { useFileUrl } from "../../queries/fileQueries";
 import { logout } from "../../services/authService";
 import LanguageSwitcher from "./LanguageSwitcher.vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
 
 const { t } = useI18n();
 
@@ -73,9 +76,17 @@ const menuRef = ref<HTMLElement | null>(null);
 // The signed-in user's name, email and job title · company
 const auth = useAuthStore();
 const userName = computed(() => auth.fullName);
-// The picture, as the CDP app's header; the letters while there is none
-const avatarUrl = useFileUrl(() => auth.avatar);
-const userInitial = computed(() => auth.initials || t("home.defaultUserName").charAt(0).toUpperCase());
+// The picture, as the CDP app's header: shimmer while loading, then photo or placeholder person icon
+const { url: avatarUrl, isLoading: avatarFetching } = useFileUrl(() => auth.avatar);
+const imageFailed = ref(false);
+watch(avatarUrl, () => {
+  imageFailed.value = false;
+});
+const shownAvatarUrl = computed(() => (imageFailed.value ? null : avatarUrl.value));
+const isAvatarLoading = computed(() => !shownAvatarUrl.value && (avatarFetching.value || (!auth.user.id && auth.isLoading)));
+const avatarStateClass = computed(() =>
+  shownAvatarUrl.value ? undefined : isAvatarLoading.value ? "is-loading" : "is-empty",
+);
 
 // Default Settings: their own page in the home page's layout
 const router = useRouter();
@@ -132,6 +143,7 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 .avatar {
+  position: relative;
   display: grid;
   place-items: center;
   width: var(--app-header-button);
@@ -139,17 +151,27 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   border: 2px solid #7c5cf7;
   border-radius: 50%;
-  background: linear-gradient(135deg, #7c5cf7, #6440f4);
-  color: white;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1;
+  background: #ffffff;
+  color: #8a84a3;
   box-shadow: 0 3px 12px rgba(100, 64, 244, 0.32);
   box-sizing: border-box;
 }
-.avatar {
-  position: relative;
+.avatar.is-loading {
+  display: block;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.avatar.is-empty {
+  border: 1.5px solid rgba(28, 27, 38, 0.14);
+  background: #f1f0f6;
+  color: #8a84a3;
+  box-shadow: none;
+}
+.account-button:hover .avatar.is-empty {
+  border-color: rgba(124, 92, 247, 0.45);
+  background: rgba(124, 92, 247, 0.08);
+  color: #6440f4;
 }
 .avatar img {
   width: 100%;
@@ -161,7 +183,6 @@ onBeforeUnmount(() => {
 .avatar-large {
   width: 40px;
   height: 40px;
-  font-size: 15px;
 }
 /* Signed in: the green dot on the menu's picture, as in the CDP app */
 .online-dot {

@@ -51,9 +51,7 @@
           </td>
           <td class="col-lastModified">{{ dateText(row.template.lastModified) }}</td>
           <td class="col-createdAt">{{ dateText(row.template.createdAt) }}</td>
-          <td class="col-owner">
-            <span class="owner-cell"><i>{{ ownerOf(row.template).charAt(0) }}</i>{{ ownerOf(row.template) }}</span>
-          </td>
+          <td class="col-owner">{{ ownerOf(row.template) }}</td>
           <td class="col-actions">
             <div class="row-actions">
               <button
@@ -260,23 +258,6 @@ tbody tr:last-child td {
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
-}
-.owner-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.owner-cell i {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: rgba(124, 92, 247, 0.12);
-  color: #6440f4;
-  font-size: 9.5px;
-  font-style: normal;
-  font-weight: 600;
 }
 .row-actions {
   display: inline-flex;
