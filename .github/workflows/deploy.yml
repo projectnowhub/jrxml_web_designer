@@ -39,7 +39,7 @@ jobs:
           IMAGE_TAG="${OVERLAY}-sha-${SHORT_SHA}"
 
           # Strip https:// or http:// — image refs cannot carry a protocol prefix
-          REGISTRY="${{ secrets.DOCKER_REGISTRY_URL }}"
+          REGISTRY="${{ vars.DOCKER_REGISTRY_URL }}"
           REGISTRY="${REGISTRY#https://}"
           REGISTRY="${REGISTRY#http://}"
 
@@ -68,7 +68,7 @@ jobs:
       - name: Login to Docker registry
         uses: docker/login-action@v3
         with:
-          registry: ${{ secrets.DOCKER_REGISTRY_URL }}
+          registry: ${{ vars.DOCKER_REGISTRY_URL }}
           username: ${{ secrets.DOCKER_REGISTRY_USERNAME }}
           password: ${{ secrets.DOCKER_REGISTRY_PASSWORD }}
 
@@ -82,10 +82,15 @@ jobs:
             ${{ needs.setup.outputs.registry }}/projectnowcdp-report-studio:${{ needs.setup.outputs.image_tag }}
             ${{ needs.setup.outputs.registry }}/projectnowcdp-report-studio:${{ needs.setup.outputs.overlay }}-latest
           build-args: |
+            VITE_PDF_PREVIEW_API=${{ vars.VITE_PDF_PREVIEW_API }}
             VITE_APP_VERSION=${{ needs.setup.outputs.image_tag }}
             VITE_APP_ENV=${{ needs.setup.outputs.environment }}
             VITE_OAUTH_CLIENT_ID=${{ needs.setup.outputs.environment == 'dev' && secrets.VITE_OAUTH_CLIENT_ID_DEV || needs.setup.outputs.environment == 'staging' && secrets.VITE_OAUTH_CLIENT_ID_STAGING || secrets.VITE_OAUTH_CLIENT_ID }}
-            VITE_API_BASE_URL=${{ needs.setup.outputs.environment == 'dev' && secrets.VITE_API_BASE_URL_DEV || needs.setup.outputs.environment == 'staging' && secrets.VITE_API_BASE_URL_STAGING || secrets.VITE_API_BASE_URL }}
+            VITE_OAUTH_BASE_URL=${{ needs.setup.outputs.environment == 'dev' && vars.VITE_OAUTH_BASE_URL_DEV || needs.setup.outputs.environment == 'staging' && vars.VITE_OAUTH_BASE_URL_STAGING || vars.VITE_OAUTH_BASE_URL }}
+            VITE_OAUTH_AUTH_URL=${{ needs.setup.outputs.environment == 'dev' && vars.VITE_OAUTH_AUTH_URL_DEV || needs.setup.outputs.environment == 'staging' && vars.VITE_OAUTH_AUTH_URL_STAGING || vars.VITE_OAUTH_AUTH_URL }}
+            VITE_OAUTH_TOKEN_URL=${{ needs.setup.outputs.environment == 'dev' && vars.VITE_OAUTH_TOKEN_URL_DEV || needs.setup.outputs.environment == 'staging' && vars.VITE_OAUTH_TOKEN_URL_STAGING || vars.VITE_OAUTH_TOKEN_URL }}
+            VITE_OAUTH_USER_URL=${{ needs.setup.outputs.environment == 'dev' && vars.VITE_OAUTH_USER_URL_DEV || needs.setup.outputs.environment == 'staging' && vars.VITE_OAUTH_USER_URL_STAGING || vars.VITE_OAUTH_USER_URL }}
+            VITE_OAUTH_LOGOUT_URI=${{ needs.setup.outputs.environment == 'dev' && vars.VITE_OAUTH_LOGOUT_URI_DEV || needs.setup.outputs.environment == 'staging' && vars.VITE_OAUTH_LOGOUT_URI_STAGING || vars.VITE_OAUTH_LOGOUT_URI }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
