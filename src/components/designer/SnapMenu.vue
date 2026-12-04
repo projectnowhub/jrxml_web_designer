@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  height: var(--app-header-control);
   padding: 0 8px 0 10px;
   border: 1px solid transparent;
   border-radius: 6px;

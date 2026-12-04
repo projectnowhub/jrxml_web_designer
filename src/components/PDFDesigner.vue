@@ -9308,12 +9308,12 @@ const moveElementZOrder = (direction: "front" | "back") => {
   justify-content: space-between;
   align-items: center;
   /* Height and look: styles/app-header.css (the same as the home page's) */
-  padding: 0 16px;
+  padding: 0 var(--app-header-side);
   background-color: var(--app-header-bg);
   border-bottom: 1px solid var(--app-header-border);
   height: var(--app-header-height);
   flex-shrink: 0;
-  gap: 12px;
+  gap: 16px;
   position: relative;
   z-index: 1000;
 }
@@ -9327,7 +9327,7 @@ const moveElementZOrder = (direction: "front" | "back") => {
 .header-left.header-workflow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex: 0 1 auto;
   min-width: 0;
   flex-wrap: nowrap;
@@ -9347,7 +9347,7 @@ const moveElementZOrder = (direction: "front" | "back") => {
 .document-title-loading {
   display: flex;
   align-items: center;
-  height: 32px;
+  height: var(--app-header-control);
   padding: 0 10px;
   border: 1px solid #e6e5ee;
   border-radius: 8px;
@@ -9382,8 +9382,9 @@ const moveElementZOrder = (direction: "front" | "back") => {
   grid-area: 1 / 1;
   box-sizing: border-box;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 650;
+  line-height: 20px;
   padding: 5px var(--title-pad);
   border: 1px solid transparent;
 }
@@ -9438,6 +9439,16 @@ const moveElementZOrder = (direction: "front" | "back") => {
   box-shadow: 0 0 0 3px rgba(124, 92, 247, 0.14);
 }
 
+/* Every toolbar control is one height (styles/app-header.css), so they line up */
+.designer-header :deep(.file-menu-container .n-button) {
+  height: var(--app-header-control);
+  border-radius: 8px;
+}
+.designer-header .header-undo-redo :deep(.n-button) {
+  width: var(--app-header-control);
+  height: var(--app-header-control);
+}
+
 .header-undo-redo {
   display: flex;
   gap: 2px;
@@ -9462,7 +9473,7 @@ const moveElementZOrder = (direction: "front" | "back") => {
 
 .header-actions {
   display: flex;
-  gap: 10px;
+  gap: var(--app-header-gap);
   align-items: center;
   flex: 1 1 auto;
   justify-content: flex-end;
@@ -9473,8 +9484,8 @@ const moveElementZOrder = (direction: "front" | "back") => {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 34px;
-  padding: 0 14px;
+  height: var(--app-header-button);
+  padding: 0 16px;
   border: 1px solid transparent;
   border-radius: 8px;
   font-family: inherit;
@@ -9526,7 +9537,7 @@ const moveElementZOrder = (direction: "front" | "back") => {
 }
 
 .header-btn.is-icon {
-  width: 34px;
+  width: var(--app-header-button);
   padding: 0;
   justify-content: center;
 }
@@ -9855,9 +9866,9 @@ const moveElementZOrder = (direction: "front" | "back") => {
 
 .toolbar-divider {
   width: 1px;
-  height: 18px;
-  background: rgba(28, 27, 38, 0.09);
-  margin: 0 3px;
+  height: 20px;
+  background: rgba(28, 27, 38, 0.1);
+  margin: 0 4px;
   flex-shrink: 0;
 }
 
@@ -9865,11 +9876,11 @@ const moveElementZOrder = (direction: "front" | "back") => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: var(--app-header-control);
+  height: var(--app-header-control);
   border: 1px solid transparent;
   background: transparent;
-  border-radius: 7px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 14px;
   color: #45425a;

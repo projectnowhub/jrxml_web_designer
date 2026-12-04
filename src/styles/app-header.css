@@ -9,6 +9,9 @@
   --app-header-gap: 8px;
   /* The round icon buttons (Help, the account picture) */
   --app-header-button: 36px;
+  /* The designer's toolbar controls (File, undo / redo, Page, zoom, Snap):
+     one height so they line up */
+  --app-header-control: 32px;
   /* The template search: an oval, the same size everywhere */
   --app-search-width: 560px;
   --app-search-height: 40px;

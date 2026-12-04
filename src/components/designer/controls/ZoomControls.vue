@@ -363,12 +363,8 @@ watch(
 .zoom-controls {
   display: flex;
   align-items: center;
-  gap: 3px;
-  background-color: #ffffff;
-  padding: 2px 4px;
-  border-radius: 8px;
-  border: 1px solid rgba(28, 27, 38, 0.1);
-  box-shadow: 0 1px 2px rgba(23, 20, 44, 0.03);
+  gap: 2px;
+  height: var(--app-header-control);
 }
 
 .zoom-dropdown-container {
@@ -380,7 +376,7 @@ watch(
 .zoom-display-wrapper {
   display: flex;
   align-items: center;
-  height: 24px;
+  height: 28px;
   padding: 0 4px 0 6px;
   border-radius: 6px;
   border: 1px solid transparent;

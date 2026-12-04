@@ -136,7 +136,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 30px;
+  height: var(--app-header-control);
   padding: 0 9px;
   border: 1px solid transparent;
   border-radius: 7px;
