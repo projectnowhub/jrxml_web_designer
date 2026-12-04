@@ -3,7 +3,9 @@
        click opens the template; the Name / Last edited / Created headings
        sort; Actions = icon buttons run by TemplateMenu. kind "default": a
        "Default" badge by the name, Open and Duplicate; "server" (the tenant's
-       own): Open, Duplicate and Delete -->
+       own): Open, Duplicate and Delete. Only the rows on screen are drawn
+       (the page scrolls; useWindowVirtualList), empty rows above / below
+       keep the table its full height -->
   <div class="template-table-wrap">
     <table class="template-table">
       <thead>
@@ -23,31 +25,34 @@
           <th class="col-actions">{{ t("myTemplates.columns.actions") }}</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody ref="bodyRef">
+        <tr v-if="padTop" class="spacer-row" aria-hidden="true"><td colspan="5" :style="{ height: padTop + 'px' }" /></tr>
         <tr
-          v-for="template in templates"
-          :key="template.id"
+          v-for="row in shownRows"
+          :key="row.template.id"
+          :ref="(el) => measure(el as Element | null)"
+          :data-index="row.index"
           class="template-row"
           tabindex="0"
-          @click="open(template)"
-          @keydown.enter.self="open(template)"
+          @click="open(row.template)"
+          @keydown.enter.self="open(row.template)"
         >
           <td class="col-name">
             <span class="name-cell">
               <span class="file-icon">
                 <component :is="LayoutTemplate" :size="16" :stroke-width="2.25" aria-hidden="true" />
               </span>
-              <strong>{{ template.name }}</strong>
+              <strong>{{ row.template.name }}</strong>
               <span v-if="isDefault" class="default-badge">
                 <Lock :size="11" :stroke-width="2.5" aria-hidden="true" />
                 {{ t("reportCatalog.defaultTemplates.badge") }}
               </span>
             </span>
           </td>
-          <td class="col-lastModified">{{ dateText(template.lastModified) }}</td>
-          <td class="col-createdAt">{{ dateText(template.createdAt) }}</td>
+          <td class="col-lastModified">{{ dateText(row.template.lastModified) }}</td>
+          <td class="col-createdAt">{{ dateText(row.template.createdAt) }}</td>
           <td class="col-owner">
-            <span class="owner-cell"><i>{{ ownerOf(template).charAt(0) }}</i>{{ ownerOf(template) }}</span>
+            <span class="owner-cell"><i>{{ ownerOf(row.template).charAt(0) }}</i>{{ ownerOf(row.template) }}</span>
           </td>
           <td class="col-actions">
             <div class="row-actions">
@@ -58,8 +63,8 @@
                 class="action-button"
                 :class="'is-' + action.key"
                 :title="actionLabel(action.key)"
-                :aria-label="`${actionLabel(action.key)}: ${template.name}`"
-                @click.stop="menuRef?.run(action.key, template)"
+                :aria-label="`${actionLabel(action.key)}: ${row.template.name}`"
+                @click.stop="menuRef?.run(action.key, row.template)"
                 @keydown.enter.stop
               >
                 <component :is="action.icon" :size="16" :stroke-width="2.25" aria-hidden="true" />
@@ -67,6 +72,7 @@
             </div>
           </td>
         </tr>
+        <tr v-if="padBottom" class="spacer-row" aria-hidden="true"><td colspan="5" :style="{ height: padBottom + 'px' }" /></tr>
         <tr v-for="n in skeletons" :key="'skeleton-' + n" class="skeleton-row" aria-hidden="true">
           <td class="col-name"><i class="skeleton-line wide" /></td>
           <td class="col-lastModified"><i class="skeleton-line" /></td>
@@ -85,6 +91,7 @@ import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ArrowDown, ArrowUp, ArrowUpDown, Copy, ExternalLink, LayoutTemplate, Lock, Trash2 } from "@lucide/vue";
 import { useTemplates } from "@/composables/useTemplates";
+import { useWindowVirtualList } from "@/composables/useWindowVirtualList";
 import type { TemplateCard, TemplateSortDirection, TemplateSort } from "@/types/template";
 import TemplateMenu from "./TemplateMenu.vue";
 
@@ -119,6 +126,25 @@ const DEFAULT_ACTIONS = [
 ] as const;
 const SERVER_ACTIONS = [...DEFAULT_ACTIONS, { key: "delete", icon: Trash2 }] as const;
 const menuRef = ref<InstanceType<typeof TemplateMenu> | null>(null);
+
+// Only the rows on screen (and a few around them) are drawn
+const ROW_HEIGHT = 53;
+const bodyRef = ref<HTMLElement | null>(null);
+const { items, totalSize, measure, scrollMargin } = useWindowVirtualList({
+  listElement: bodyRef,
+  count: () => props.templates.length,
+  rowHeight: ROW_HEIGHT,
+});
+const shownRows = computed(() =>
+  items.value
+    .filter((item) => props.templates[item.index])
+    .map((item) => ({ index: item.index, template: props.templates[item.index] as TemplateCard })),
+);
+const padTop = computed(() => Math.max(0, (items.value[0]?.start ?? scrollMargin()) - scrollMargin()));
+const padBottom = computed(() => {
+  const last = items.value[items.value.length - 1];
+  return last ? Math.max(0, totalSize.value - (last.end - scrollMargin())) : 0;
+});
 
 const ariaSort = (column: TemplateSort) =>
   props.sort !== column ? "none" : props.dir === "asc" ? "ascending" : "descending";
@@ -186,6 +212,10 @@ tbody tr:last-child td {
 }
 .sort-head.active {
   color: #1c1b26;
+}
+.spacer-row td {
+  padding: 0;
+  border: 0;
 }
 .template-row {
   cursor: pointer;

@@ -3,8 +3,8 @@
 </template>
 
 <script setup lang="ts">
-// A grey block that pulses while data loads: the CDP app's Skeleton (shadcn's
-// `animate-pulse rounded-md bg-muted`), no package
+// A grey block with a light wave sweeping across it while data loads (the
+// "shimmer" skeleton, 2026-12-04, the user's choice over the CDP app's pulse)
 withDefaults(defineProps<{ width?: string; height?: string; radius?: string }>(), {
   width: "100%",
   height: "12px",
@@ -15,14 +15,18 @@ withDefaults(defineProps<{ width?: string; height?: string; radius?: string }>()
 <style scoped>
 .skeleton-block {
   flex-shrink: 0;
-  background: #eceaf3;
-  animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  background: linear-gradient(90deg, #eceaf3 25%, #f7f6fb 50%, #eceaf3 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
-/* Tailwind's animate-pulse */
-@keyframes skeleton-pulse {
-  50% {
-    opacity: 0.5;
+/* The wave: a lighter band moving from left to right */
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
   }
 }
 

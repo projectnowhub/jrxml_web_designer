@@ -60,8 +60,8 @@ const menuRef = ref<InstanceType<typeof TemplateMenu> | null>(null);
 }
 .skeleton-card {
   overflow: hidden;
-  border: 1px solid rgba(28, 27, 38, 0.08);
   border-radius: var(--tp-card-radius);
+  box-shadow: var(--tp-card-shadow);
   background: #ffffff;
 }
 .skeleton-info {

@@ -3,14 +3,14 @@
 
 import type { CreateTemplateRegion, CreateTemplateRequest, TemplateReportSetup } from "@/types/reportCatalog";
 
-// The Templates page's lists in List view: rows a page (the request's limit)
-// and the Per page choices above the list
+// Templates asked for at a time by File → Open (the request's limit)
 export const REPORT_DEFINITION_PAGE_SIZE = 25;
-export const REPORT_DEFINITION_PAGE_SIZES = [25, 50, 100] as const;
 
 // The Templates page's lists in Grid view: this many cards at first ("Show
 // more" adds as many again; 12 fills rows of 2, 3, 4 or 6 cards)
 export const DEFAULT_TEMPLATE_PAGE_SIZE = 12;
+// Templates page, Grid and List: templates asked for at a time while scrolling
+export const TEMPLATE_SCROLL_PAGE_SIZE = 100;
 // A default template (list and file) is read again after a minute at most:
 // it can't change from here, but an admin may replace it on the server
 export const DEFAULT_TEMPLATE_STALE_TIME = 60_000;

@@ -115,13 +115,10 @@ const menuRef = ref<InstanceType<typeof TemplateMenu> | null>(null);
 </script>
 
 <style scoped>
-/* A light grey panel; "My templates" below is a white one with the same
-   edges, corners and inside space (HomeView's .my-templates), so both
-   titles, card columns and sides line up */
+/* No panel around the cards (no card inside a card): a section of the page,
+   lined up with "My templates" below */
 .start-gallery {
-  padding: var(--tp-panel-padding);
-  border-radius: var(--tp-panel-radius);
-  background: var(--tp-gallery-bg);
+  padding: 0;
 }
 .gallery-head {
   display: flex;
@@ -210,8 +207,7 @@ h2 {
 }
 @media (max-width: 620px) {
   .start-gallery {
-    padding: 18px 16px 20px;
-    border-radius: var(--tp-card-radius);
+    padding: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

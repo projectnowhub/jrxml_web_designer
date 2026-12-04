@@ -13,8 +13,9 @@
     @keydown.enter.self="emit('open')"
   >
     <div class="card-preview">
-      <span v-if="kind === 'blank'" class="blank-plus">
-        <Plus :size="34" :stroke-width="1.75" aria-hidden="true" />
+      <!-- An empty page with a dashed edge and a purple + on it -->
+      <span v-if="kind === 'blank'" class="blank-page" aria-hidden="true">
+        <span class="blank-plus"><Plus :size="22" :stroke-width="2.25" /></span>
       </span>
       <span v-else class="mini-page" aria-hidden="true">
         <span class="mp-head"><i /><i /></span>
@@ -78,11 +79,12 @@ const { t } = useI18n();
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid rgba(28, 27, 38, 0.1);
+  /* The only frame: the sections around the cards have none */
+  border: 1px solid rgba(28, 27, 38, 0.09);
   border-radius: var(--tp-card-radius);
   background: #ffffff;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 .template-card:hover,
 .template-card:focus-visible {
@@ -100,7 +102,6 @@ const { t } = useI18n();
   justify-content: center;
   height: var(--tp-preview-height);
   overflow: hidden;
-  border-bottom: 1px solid rgba(28, 27, 38, 0.07);
   background:
     radial-gradient(circle at 18% 10%, rgba(114, 87, 199, 0.06), transparent 60%),
     linear-gradient(160deg, var(--tp-preview-bg-from), var(--tp-preview-bg-to));
@@ -111,7 +112,26 @@ const { t } = useI18n();
     linear-gradient(160deg, var(--tp-default-bg-from), var(--tp-default-bg-to));
 }
 .is-blank .card-preview {
-  background: #ffffff;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(114, 87, 199, 0.1), transparent 65%),
+    linear-gradient(160deg, var(--tp-preview-bg-from), var(--tp-preview-bg-to));
+}
+.blank-page {
+  display: grid;
+  place-items: center;
+  width: var(--tp-mini-page-width);
+  height: var(--tp-mini-page-height);
+  border: 1.5px dashed var(--tp-tint-line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.85);
+  box-sizing: border-box;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.template-card:hover .blank-page,
+.template-card:focus-visible .blank-page {
+  border-color: var(--tp-ink);
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 14px 30px rgba(114, 87, 199, 0.16);
 }
 .mini-page {
   display: flex;
@@ -197,15 +217,16 @@ const { t } = useI18n();
 .blank-plus {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: rgba(100, 64, 244, 0.08);
-  color: #6440f4;
-  transition: background 0.15s ease;
+  background: linear-gradient(135deg, var(--tp-ink-light), var(--tp-ink));
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(114, 87, 199, 0.35);
+  transition: transform 0.22s ease;
 }
 .template-card:hover .blank-plus {
-  background: rgba(114, 87, 199, 0.12);
+  transform: rotate(90deg);
 }
 .default-badge {
   position: absolute;

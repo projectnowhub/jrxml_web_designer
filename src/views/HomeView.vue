@@ -75,21 +75,14 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* A white panel with the same edges, corners and inside space as "Start a
-   new template" above (StartTemplateGallery), so both line up */
+/* No panel: a section of the page under "Start a new template", set apart
+   by space only (no card inside a card) */
 .my-templates {
   margin-top: var(--tp-panel-gap);
-  padding: var(--tp-panel-padding);
-  border: 1px solid var(--tp-panel-border);
-  border-radius: var(--tp-panel-radius);
-  background: var(--tp-panel-bg);
-  box-shadow: 0 1px 3px rgba(23, 20, 44, 0.04);
 }
 @media (max-width: 620px) {
   .my-templates {
-    margin-top: 20px;
-    padding: 18px 16px 20px;
-    border-radius: 12px;
+    margin-top: 28px;
   }
 }
 .view-toggle {
