@@ -10,7 +10,7 @@ resources:
 
 images:
   - name: projectnowcdp-report-studio
-    newName: nexus-repo.ipecsystems.com/projectnowcdp-report-studio
+    newName: nexus-repo.ipecsystems.com/projectnowcdp-report-studio/staging
     newTag: staging-latest
 
 patches:

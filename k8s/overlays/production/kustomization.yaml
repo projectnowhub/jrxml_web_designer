@@ -11,7 +11,7 @@ resources:
 
 images:
   - name: projectnowcdp-report-studio
-    newName: nexus-repo.ipecsystems.com/projectnowcdp-report-studio
+    newName: nexus-repo.ipecsystems.com/projectnowcdp-report-studio/production
     newTag: production-latest
 
 patches:

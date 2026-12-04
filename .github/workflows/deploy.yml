@@ -86,7 +86,7 @@ jobs:
             VITE_APP_VERSION=${{ needs.setup.outputs.image_tag }}
             VITE_APP_ENV=${{ needs.setup.outputs.environment }}
             VITE_OAUTH_CLIENT_ID=${{ needs.setup.outputs.environment == 'dev' && secrets.VITE_OAUTH_CLIENT_ID_DEV || needs.setup.outputs.environment == 'staging' && secrets.VITE_OAUTH_CLIENT_ID_STAGING || secrets.VITE_OAUTH_CLIENT_ID }}
-            VITE_API_BASE_URL=${{ needs.setup.outputs.environment == 'dev' && secrets.VITE_API_BASE_URL_DEV || needs.setup.outputs.environment == 'staging' && secrets.VITE_API_BASE_URL_STAGING || secrets.VITE_API_BASE_URL }}
+            VITE_API_BASE_URL=${{ needs.setup.outputs.environment == 'dev' && vars.VITE_API_BASE_URL_DEV || needs.setup.outputs.environment == 'staging' && vars.VITE_API_BASE_URL_STAGING || vars.VITE_API_BASE_URL }}
             VITE_OAUTH_BASE_URL=${{ needs.setup.outputs.environment == 'dev' && vars.VITE_OAUTH_BASE_URL_DEV || needs.setup.outputs.environment == 'staging' && vars.VITE_OAUTH_BASE_URL_STAGING || vars.VITE_OAUTH_BASE_URL }}
             VITE_OAUTH_AUTH_URL=${{ needs.setup.outputs.environment == 'dev' && vars.VITE_OAUTH_AUTH_URL_DEV || needs.setup.outputs.environment == 'staging' && vars.VITE_OAUTH_AUTH_URL_STAGING || vars.VITE_OAUTH_AUTH_URL }}
             VITE_OAUTH_TOKEN_URL=${{ needs.setup.outputs.environment == 'dev' && vars.VITE_OAUTH_TOKEN_URL_DEV || needs.setup.outputs.environment == 'staging' && vars.VITE_OAUTH_TOKEN_URL_STAGING || vars.VITE_OAUTH_TOKEN_URL }}
