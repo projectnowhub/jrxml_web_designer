@@ -35,7 +35,7 @@
   --prop-success-color: #52c41a;
 
   /* Typography */
-  --prop-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --prop-font-family: var(--app-font);
   --prop-font-size-xs: 10px;
   --prop-font-size-sm: 12px;
   --prop-font-size-md: 14px;

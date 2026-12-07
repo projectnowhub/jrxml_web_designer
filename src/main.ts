@@ -1,6 +1,7 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import { VueQueryPlugin } from "@tanstack/vue-query";
+import "@fontsource-variable/geist";
 import "./style.css";
 import "./styles/fonts.css";
 import "./styles/properties-panel.css";

@@ -408,34 +408,53 @@ function sectionDivider(ctx: FrameTemplateContext): FrameElement {
   ]);
 }
 
-// Three figures side by side on one tinted panel, split by thin lines
+// A white card with a thin grey outline, as a part of its box
+function outlinedCard(x: number, y: number, width: number, height: number, line: string): DesignElement {
+  return createElement("rectangle", {
+    uuid: crypto.randomUUID(),
+    x,
+    y,
+    width,
+    height,
+    mode: "Opaque",
+    backcolor: "#FFFFFF",
+    pen: { lineWidth: 0.75, lineStyle: "Solid", lineColor: line },
+    properties: [{ name: BOX_PART_PROPERTY, value: "true" }],
+  } as Partial<DesignElement>);
+}
+
+// Three KPI cards side by side in one box, each with its own top colour
 function summaryCards(ctx: FrameTemplateContext): FrameElement {
   const w = Math.round(ctx.availableWidth);
-  const h = 64;
-  const col = w / 3;
+  const h = 80;
+  const gap = 10;
+  const cardWidth = Math.floor((w - 2 * gap) / 3);
+  const accents = [FRAME_COLORS.reportBlue, FRAME_COLORS.reportGreen, FRAME_COLORS.reportAmber];
   const parts: DesignElement[] = [];
   [1, 2, 3].forEach((n, i) => {
-    const x = Math.round(i * col) + 12;
-    const width = Math.round(col) - 24;
+    const left = i * (cardWidth + gap);
+    const x = left + 12;
+    const width = cardWidth - 24;
     parts.push(
-      text({ x, y: 9, width, height: 11, fontSize: 7, isBold: true, forecolor: FRAME_COLORS.textMuted,
+      outlinedCard(left, 0, cardWidth, h, FRAME_COLORS.cardLine),
+      shape("rectangle", left, 0, cardWidth, 3, accents[i] ?? FRAME_COLORS.reportBlue),
+      text({ x, y: 11, width, height: 12, fontSize: 8, isBold: true, forecolor: FRAME_COLORS.textMuted,
         text: placeholder(ctx, `card${n}Label`) }),
-      text({ x, y: 21, width, height: 24, fontSize: 16, isBold: true, forecolor: FRAME_COLORS.accent,
+      text({ x, y: 24, width, height: 29, fontSize: 20, isBold: true, forecolor: FRAME_COLORS.navy,
         text: placeholder(ctx, `card${n}Value`) }),
-      text({ x, y: 46, width, height: 11, fontSize: 7, isItalic: true, forecolor: FRAME_COLORS.textMuted,
+      text({ x, y: 56, width, height: 12, fontSize: 8, forecolor: FRAME_COLORS.textMuted,
         text: placeholder(ctx, "cardCaption") }),
     );
-    if (i > 0) parts.push(upright(Math.round(i * col), 10, h - 20, 0.75, FRAME_COLORS.borderLight));
   });
-  return frame(w, h, tint(FRAME_COLORS.tintInfo), parts);
+  return frame(w, h, { box: undefined, mode: "Transparent", backcolor: "#FFFFFF" }, parts);
 }
 
 // A light blue panel with an accent bar: a short title and a line of information
 function infoBox(ctx: FrameTemplateContext): FrameElement {
   const w = Math.round(ctx.availableWidth);
-  return frame(w, 54, tint(FRAME_COLORS.tintInfo), [
-    shape("rectangle", 0, 0, 4, 54, FRAME_COLORS.accent),
-    text({ x: 14, y: 8, width: w - 28, height: 14, fontSize: 9, isBold: true, forecolor: FRAME_COLORS.accent,
+  return frame(w, 54, tint(FRAME_COLORS.tintBlue), [
+    shape("rectangle", 0, 0, 4, 54, FRAME_COLORS.reportBlue),
+    text({ x: 14, y: 8, width: w - 28, height: 14, fontSize: 9, isBold: true, forecolor: FRAME_COLORS.reportBlueDeep,
       text: placeholder(ctx, "infoTitle") }),
     text({ x: 14, y: 25, width: w - 28, height: 20, fontSize: 9, stretch: true, forecolor: SIGN_INK,
       text: placeholder(ctx, "infoBody") }),

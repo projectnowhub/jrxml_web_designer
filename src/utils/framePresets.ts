@@ -25,6 +25,16 @@ export const FRAME_COLORS = {
   success: "#2E9E5B",
   warning: "#E08A1E",
   danger: "#E5484D",
+  // Report colours of the box presets (blue / green / amber / red, never the app's purple)
+  reportBlue: "#2563EB",
+  reportBlueDeep: "#1D4ED8",
+  reportGreen: "#16A34A",
+  reportAmber: "#D97706",
+  reportRed: "#DC2626",
+  reportRedDeep: "#B91C1C",
+  cardLine: "#E5E7EB",
+  tintBlue: "#EFF6FF",
+  tintRed: "#FEF2F2",
 } as const;
 
 export const pen = (lineWidth: number, lineColor: string, lineStyle = "Solid"): Pen => ({
@@ -577,27 +587,30 @@ export function frame(
 }
 
 // KPI tile, e.g. "PROGRESS / 17.93% / Planned: 49.24%"
+// A white card with a thin grey line and a blue top edge, the figure large and navy
+// (wide enough for three across the page)
 function kpiCard({ t }: FrameTemplateContext): FrameElement {
-  const w = 130;
-  const inner = w - 20;
-  return frame(w, 62, tint(FRAME_COLORS.tintInfo), [
-    text({ x: 10, y: 8, width: inner, height: 11, fontSize: 7, isBold: true,
+  const w = 170;
+  const inner = w - 24;
+  return frame(w, 80, lined({ pen: pen(0.75, FRAME_COLORS.cardLine), topPen: pen(3, FRAME_COLORS.reportBlue) }, "#FFFFFF"), [
+    text({ x: 12, y: 10, width: inner, height: 12, fontSize: 8, isBold: true,
       forecolor: FRAME_COLORS.textMuted, text: t("framePresets.placeholder.kpiLabel") }),
-    text({ x: 10, y: 20, width: inner, height: 22, fontSize: 16, isBold: true,
-      forecolor: FRAME_COLORS.accent, text: t("framePresets.placeholder.kpiValue") }),
-    text({ x: 10, y: 44, width: inner, height: 11, fontSize: 7, isItalic: true,
+    text({ x: 12, y: 23, width: inner, height: 32, fontSize: 22, isBold: true,
+      forecolor: FRAME_COLORS.navy, text: t("framePresets.placeholder.kpiValue") }),
+    text({ x: 12, y: 57, width: inner, height: 12, fontSize: 8,
       forecolor: FRAME_COLORS.textMuted, text: t("framePresets.placeholder.kpiCaption") }),
   ]);
 }
 
 // Highlighted notice, e.g. "⚠ SCHEDULE CRITICAL" with a short description
 function alertBox({ t }: FrameTemplateContext): FrameElement {
-  const w = 175;
-  const inner = w - 20;
-  return frame(w, 80, tint(FRAME_COLORS.tintDanger), [
-    text({ x: 10, y: 8, width: inner, height: 13, fontSize: 8, isBold: true,
-      forecolor: FRAME_COLORS.danger, text: t("framePresets.placeholder.alertTitle") }),
-    text({ x: 10, y: 24, width: inner, height: 48, fontSize: 8, stretch: true,
+// Light red with a red bar on the left, the same shape as the Info Box
+  const w = 260;
+  const inner = w - 28;
+  return frame(w, 52, lined({ leftPen: pen(4, FRAME_COLORS.reportRed) }, FRAME_COLORS.tintRed), [
+    text({ x: 14, y: 9, width: inner, height: 14, fontSize: 9, isBold: true,
+      forecolor: FRAME_COLORS.reportRedDeep, text: t("framePresets.placeholder.alertTitle") }),
+    text({ x: 14, y: 26, width: inner, height: 18, fontSize: 8.5, stretch: true,
       forecolor: FRAME_COLORS.textDark, text: t("framePresets.placeholder.alertBody") }),
   ]);
 }
@@ -606,10 +619,13 @@ function alertBox({ t }: FrameTemplateContext): FrameElement {
 function titledSection({ t, availableWidth }: FrameTemplateContext): FrameElement {
   const w = availableWidth;
   return frame(w, 120, lined({ pen: pen(0.75, FRAME_COLORS.borderLight) }, "#FFFFFF"), [
-    text({ x: 0, y: 0, width: w, height: 20, fontSize: 9, isBold: true,
-      forecolor: "#FFFFFF", backcolor: FRAME_COLORS.headerDark,
-      verticalAlignment: "Middle", leftPadding: 8,
+    text({ x: 0, y: 0, width: w, height: 22, fontSize: 9.5, isBold: true,
+      forecolor: "#FFFFFF", backcolor: FRAME_COLORS.navy,
+      verticalAlignment: "Middle", leftPadding: 10,
       text: t("framePresets.placeholder.sectionTitle") }),
+    // A line to type over, so the box never looks like an empty frame
+    text({ x: 10, y: 32, width: w - 20, height: 13, fontSize: 8.5, stretch: true,
+      forecolor: FRAME_COLORS.textMuted, text: t("framePresets.placeholder.sectionBody") }),
   ]);
 }
 

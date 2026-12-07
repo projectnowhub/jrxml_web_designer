@@ -100,6 +100,7 @@ import {
   PanelBottom,
   PencilLine,
   Redo2,
+  Eraser,
   Undo2,
   ZoomIn,
 } from "@lucide/vue";
@@ -120,6 +121,7 @@ const TOOL_ICONS: Record<ToolId, Component> = {
   file: FolderOpen,
   undo: Undo2,
   redo: Redo2,
+  clearAll: Eraser,
   addPage: CopyPlus,
   zoom: ZoomIn,
   bottomPanel: PanelBottom,

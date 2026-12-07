@@ -1,12 +1,15 @@
 <template>
   <div class="element-library">
+    <!-- Two tabs, like the right panel's: the elements, and the project's fields -->
+    <div class="library-header">
+      <PanelTabs v-model="leftPanelTab" :tabs="libraryTabs" />
+      <!-- e.g. the panel's collapse button -->
+      <slot name="header-actions"></slot>
+    </div>
+
+    <div class="library-body">
     <!-- Basic element library -->
-    <div class="element-list-container">
-      <div class="library-header">
-        <h3>{{ t("elementLibrary.title") }}</h3>
-        <!-- e.g. the panel's collapse button -->
-        <slot name="header-actions"></slot>
-      </div>
+    <div v-show="leftPanelTab === 'elements'" class="element-list-container">
       <div
         v-for="(categoryElements, categoryKey) in groupedElements"
         :key="categoryKey"
@@ -61,7 +64,7 @@
               />
               <template v-else>{{ getElementIcon(element.type) }}</template>
             </span>
-            <span class="element-name">{{ t(element.name) }}</span>
+            <span class="element-name">{{ t(tileNameOf(element)) }}</span>
             <!-- One per template and already there: a click offers Edit / Remove -->
             <span v-if="isUnavailable(element.type)" class="added-badge">
               <Check :size="10" :stroke-width="3" aria-hidden="true" />
@@ -76,11 +79,12 @@
     </div>
 
     <!-- Report Data: the project's fields (sample values), lists and tables -->
-    <div class="data-fields-section">
+    <div v-show="leftPanelTab === 'fields'" class="data-fields-section" data-help="project-fields">
       <ReportDataPanel
         :bands="bands as Band[]"
         @add-chart="(source) => emit('add-chart-from-source', source)"
       />
+    </div>
     </div>
 
     <!-- Hovering a tile: what it is and how to add it (Help) -->
@@ -257,11 +261,14 @@ import {
   Database,
   Images,
   MousePointerClick,
+  Shapes,
   PencilLine,
   Trash2,
   Upload,
 } from "@lucide/vue";
 import ReportDataPanel from "./designer/ReportDataPanel.vue";
+import PanelTabs from "./common/PanelTabs.vue";
+import { useEditorStore } from "@/stores/editor";
 import ElementPreview from "./common/ElementPreview.vue";
 import { ElementRegistry } from "./elements/ElementRegistry";
 import { buildFrameTemplate, findPageBorder, isFrameTemplateType, PAGE_BORDER_TYPE } from "../utils/framePresets";
@@ -321,6 +328,11 @@ const props = withDefaults(defineProps<Props>(), {
 const reportStore = useReportStore();
 const helpStore = useHelpStore();
 const { reportFields, reportParameters, reportVariables, bands } = storeToRefs(reportStore);
+const { leftPanelTab } = storeToRefs(useEditorStore());
+const libraryTabs = computed(() => [
+  { id: "elements", label: t("elementLibrary.tabElements"), icon: Shapes },
+  { id: "fields", label: t("reportData.title"), icon: Database },
+]);
 
 const emit = defineEmits<Emits>();
 
@@ -357,6 +369,10 @@ function presetHasPicture(type: string): boolean {
   if (isReportPartType(type)) return containsPicture([buildReportPart(type, ctx)]);
   return false;
 }
+
+// The tile's own short name when it has one ("Contents"), else the element's name
+const tileNameOf = (element: { type: string; name: string }): string =>
+  ElementRegistry.getInstance().getElementConfig(element.type)?.tileName ?? element.name;
 
 const groupedElements = computed(() => {
   const registry = ElementRegistry.getInstance();
@@ -671,38 +687,48 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
+  background: #fcfcfe;
+}
+
+/* The open tab scrolls under the tabs */
+.library-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   padding: 12px;
   gap: 12px;
-  background: #fcfcfe;
   scrollbar-width: thin;
   scrollbar-color: #cfd5e1 transparent;
 }
 
-.element-library::-webkit-scrollbar {
+.library-body::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
-.element-library::-webkit-scrollbar-track {
+.library-body::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.element-library::-webkit-scrollbar-thumb {
+.library-body::-webkit-scrollbar-thumb {
   background: #cfd5e1;
   border-radius: 4px;
 }
 
-.element-library::-webkit-scrollbar-thumb:hover {
+.library-body::-webkit-scrollbar-thumb:hover {
   background: #b0b8c9;
 }
 
 .library-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 2px 4px 8px;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(28, 27, 38, 0.07);
+  background: #ffffff;
 }
 
 .library-header h3 {
@@ -777,13 +803,13 @@ onBeforeUnmount(() => {
 /* As many columns as fit: the panel can be narrow or wide */
 .element-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
 }
 
 /* Preset tiles carry a picture: wider, fewer per row */
 .element-list.has-previews {
-  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .element-item.has-preview {
@@ -797,13 +823,13 @@ onBeforeUnmount(() => {
   height: 62px;
   box-sizing: border-box;
   border-radius: 7px;
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px rgba(28, 27, 38, 0.06);
-  transition: box-shadow 0.18s ease;
+  /* No line of its own (the tile is the frame): a light grey page instead */
+  background: #f7f7f9;
+  transition: background-color 0.18s ease;
 }
 
 .element-item:hover .element-preview-thumb {
-  box-shadow: inset 0 0 0 1px rgba(124, 92, 247, 0.28);
+  background: #f3f0fd;
 }
 
 /* Page Border / Watermark already there: not dragged, a click opens Edit / Remove */
@@ -834,26 +860,25 @@ onBeforeUnmount(() => {
   justify-content: flex-start;
   gap: 6px;
   min-width: 0;
-  min-height: 76px;
-  padding: 10px 6px 8px;
+  min-height: 68px;
+  padding: 9px 4px 6px;
+  /* White tiles with a thin grey line: the only frames in the panel */
   background: #ffffff;
-  border: 1px solid rgba(28, 27, 38, 0.08);
+  border: 1px solid #e7e7eb;
   border-radius: 10px;
-  color: #1c1b26;
+  color: #27272a;
   cursor: grab;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
   box-shadow: 0 1px 2px rgba(23, 20, 44, 0.03);
 }
 
 .element-item:hover {
-  border-color: rgba(124, 92, 247, 0.38);
-  box-shadow: 0 8px 20px rgba(124, 92, 247, 0.12);
-  transform: translateY(-2px);
+  border-color: rgba(100, 64, 244, 0.35);
+  box-shadow: 0 6px 16px rgba(100, 64, 244, 0.1);
 }
 
 .element-item:active {
   cursor: grabbing;
-  transform: translateY(0);
   box-shadow: 0 1px 3px rgba(23, 20, 44, 0.06);
 }
 
@@ -1206,18 +1231,14 @@ onBeforeUnmount(() => {
 }
 
 /* Each category is a card */
+/* Flat sections: no card around them, a thin line between them */
 .element-category {
-  margin-bottom: 10px;
-  padding: 6px 8px 10px;
-  background: #ffffff;
-  border: 1px solid rgba(28, 27, 38, 0.08);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(23, 20, 44, 0.04);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  padding: 4px 0 14px;
 }
 
-.element-category:hover {
-  border-color: rgba(124, 92, 247, 0.22);
+.element-category + .element-category {
+  padding-top: 14px;
+  border-top: 1px solid #eeedf3;
 }
 
 .category-header {
@@ -1225,12 +1246,13 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 0 -2px 6px;
-  padding: 6px 8px;
-  font-size: 12.5px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: #1c1b26;
+  margin: 0 -6px 8px;
+  padding: 4px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6f6a7e;
   cursor: pointer;
   border-radius: 8px;
   background-color: transparent;
@@ -1239,8 +1261,8 @@ onBeforeUnmount(() => {
 }
 
 .category-header:hover {
-  background-color: rgba(99, 102, 241, 0.07);
-  color: #5b3ee0;
+  background-color: transparent;
+  color: #6f6a7e;
 }
 
 .category-title {
@@ -1258,7 +1280,7 @@ onBeforeUnmount(() => {
 }
 
 .category-header:hover .category-arrow {
-  color: #6366f1;
+  color: #3b3850;
 }
 
 /* Icon in a soft badge */
@@ -1267,25 +1289,24 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: rgba(99, 102, 241, 0.09);
-  color: #6366f1;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #f1edfe;
+  color: #6440f4;
   font-size: 18px;
   transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .element-icon :deep(svg) {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   color: currentColor;
 }
 
 .element-item:hover .element-icon {
-  background: rgba(99, 102, 241, 0.17);
+  background: #e7e0fd;
   color: #5b3ee0;
-  transform: scale(1.05);
 }
 
 /* Two lines at most, words never split in the middle */
@@ -1296,22 +1317,18 @@ onBeforeUnmount(() => {
   -webkit-box-orient: vertical;
   overflow: hidden;
   max-width: 100%;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.25;
   text-align: center;
   word-break: normal;
   overflow-wrap: normal;
   hyphens: auto;
 }
 
+/* The Project Fields tab: no card, it fills its tab */
 .data-fields-section {
-  padding: 10px;
-  margin-bottom: 10px;
-  background: #ffffff;
-  border: 1px solid rgba(28, 27, 38, 0.08);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(23, 20, 44, 0.04);
+  padding: 2px 0 10px;
 }
 
 .fields-mini-view {

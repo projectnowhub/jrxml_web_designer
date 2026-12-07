@@ -47,6 +47,7 @@
   },
   "elementLibrary": {
     "title": "Element Library",
+    "tabElements": "Elements",
     "added": {
       "badge": "Added",
       "hint": "Already on this template. Click to edit or remove it.",
@@ -148,6 +149,9 @@
       "dateTime": "A date that fills itself in: the day the report is printed, this month or last month.",
       "location": "A map of a place with a pin, and its address. Type the place, or drag Location from Project Fields.",
       "watermark": "Faint text or a faded picture behind every page. Choose what it shows and how strong it prints. To come back to it later, open the ⋯ menu above any page and choose Change watermark."
+    },
+    "tileNames": {
+      "partContentsList": "Contents"
     }
   },
   "bandNames": {
@@ -985,7 +989,7 @@
         "welcomeTitle": "Welcome to the template designer",
         "welcomeText": "Everything you need to build your template is on this screen. This short tour shows you where things are.",
         "libraryTitle": "Things you can add",
-        "libraryText": "Text, pictures, tables, charts and more. Click one to add it, or drag it onto the page. The project's details and tables are under Project Fields.",
+        "libraryText": "Text, pictures, tables, charts and more. Click one to add it, or drag it onto the page. The project's details and tables are in the Project Fields tab next to it.",
         "pageTitle": "Your page",
         "pageText": "This is what will print. Click something to select it, drag it to move it, and double-click text to type in it.",
         "panelTitle": "Change how it looks",
@@ -1012,7 +1016,7 @@
         "startTitle": "Start a template",
         "startText": "On the Templates page, click Blank template under Start a new template. The designer opens with an empty page.",
         "addTitle": "Add things to the page",
-        "addText": "In the Element Library on the left, click an item to add it, or drag it to the spot you want. Drag a project detail or table from Project Fields onto the page the same way.",
+        "addText": "In the Element Library on the left, click an item to add it, or drag it to the spot you want. Open the Project Fields tab at the top to drag a project detail or table onto the page the same way.",
         "changeTitle": "Change how it looks",
         "changeText": "Click something on the page. Its settings, such as size, colours and text, show on the right under Settings.",
         "pagesTitle": "Add pages",
@@ -1782,7 +1786,15 @@
       "field": "That name is taken\nA field already has it. Please choose another name."
     },
     "noMoreUndo": "Nothing more to undo\nThere are no earlier changes to go back to.",
-    "noMoreRedo": "Nothing to redo\nRedo brings back a change you have undone."
+    "noMoreRedo": "Nothing to redo\nRedo brings back a change you have undone.",
+    "clearAll": {
+      "button": "Clear all elements",
+      "nothing": "Nothing to clear\nThe pages have no elements yet.",
+      "title": "Clear all elements?",
+      "message": "Every element on every page will be removed, including the page header and footer, the page border and the watermark. Your pages and page settings stay. You can bring it all back with Undo (Ctrl+Z).",
+      "confirm": "Clear all",
+      "done": "All elements cleared\nPress Ctrl+Z to bring them back."
+    }
   },
   "canvas": {
     "deletePage": "Delete Page",
@@ -1851,10 +1863,11 @@
     "placeholder": {
       "kpiLabel": "LABEL",
       "kpiValue": "0.00%",
-      "kpiCaption": "Caption",
+      "kpiCaption": "vs plan: 49.24%",
       "alertTitle": "⚠ ATTENTION",
       "alertBody": "Describe the issue and the action required.",
       "sectionTitle": "SECTION TITLE",
+      "sectionBody": "Type the section’s text here.",
       "photoCaption": "Photo 1: Caption",
       "photoMeta": "Date: – · Location: –"
     },
@@ -2826,7 +2839,6 @@
       "cancelled": "Cancelled"
     },
     "search": "Search details, tables and columns",
-    "hint": "Drag a detail (name, status, date…) onto the page, or onto a text. Drag a list onto the Detail section for a table of its rows, and Map and address for a map. Drag a table onto the Detail section or onto a table; drag a column to add just that column.",
     "tables": "Tables",
     "details": "Details",
     "dragDetail": "Drag onto the page: shows this detail of the project the report is made for",
@@ -3673,6 +3685,10 @@
       "redo": {
         "title": "Redo",
         "text": "Brings back a change you undid."
+      },
+      "clearAll": {
+        "title": "Clear all elements",
+        "text": "Removes every element, including the page border and the watermark, after asking. The pages and page settings stay. Undo brings it all back."
       },
       "addPage": {
         "title": "Page",

@@ -125,6 +125,20 @@
             >
               <Redo2 :size="16" :stroke-width="2" aria-hidden="true" />
             </n-button>
+            <!-- Clear all elements: asks first, one undo step; pages stay -->
+            <n-button
+              data-hint="clearAll"
+              class="header-clear-all"
+              @click="clearAllElements"
+              type="default"
+              quaternary
+              circle
+              :class="{ 'is-unavailable': !hasClearableElements }"
+              :aria-disabled="!hasClearableElements"
+              :title="hasClearableElements ? t('editor.clearAll.button') : t('editor.clearAll.nothing')"
+            >
+              <Eraser :size="16" :stroke-width="2" aria-hidden="true" />
+            </n-button>
           </div>
         </template>
 
@@ -436,38 +450,11 @@
         <template #default="{ toggleCollapse }">
         <!-- Right panel tabs -->
         <div class="right-panel-tabs">
-          <div
-            class="right-panel-seg"
-            :class="{ 'is-single': !SHOW_AI_ASSISTANT }"
-            role="tablist"
-            :style="{ '--tab-index': rightPanelTab === 'ai' ? 1 : 0 }"
-          >
-            <span class="right-panel-indicator" aria-hidden="true"></span>
-            <button
-              type="button"
-              role="tab"
-              class="right-panel-tab"
-              :class="{ active: rightPanelTab === 'properties' }"
-              :aria-selected="rightPanelTab === 'properties'"
-              @click="rightPanelTab = 'properties'"
-            >
-              <SlidersHorizontal :size="14" :stroke-width="2" aria-hidden="true" />
-              {{ t("properties.title") }}
-            </button>
-            <!-- The AI Assistant: hidden on staging and production for now -->
-            <button
-              v-if="SHOW_AI_ASSISTANT"
-              type="button"
-              role="tab"
-              class="right-panel-tab"
-              :class="{ active: rightPanelTab === 'ai' }"
-              :aria-selected="rightPanelTab === 'ai'"
-              @click="rightPanelTab = 'ai'"
-            >
-              <Sparkles :size="14" :stroke-width="2" aria-hidden="true" />
-              {{ t("ai.title") }}
-            </button>
-          </div>
+          <PanelTabs
+            :model-value="rightPanelTab"
+            :tabs="rightPanelTabs"
+            @update:model-value="rightPanelTab = $event"
+          />
           <button
             v-if="rightPanelTab === 'ai'"
             type="button"
@@ -593,6 +580,8 @@
       v-model:visible="confirmDialog.visible"
       :title="confirmDialog.title"
       :message="confirmDialog.message"
+      :confirm-text="confirmDialog.confirmText"
+      :danger="confirmDialog.danger"
       @confirm="settleConfirm(true)"
       @cancel="settleConfirm(false)"
     />
@@ -796,6 +785,7 @@ import BaseModal from "./modals/BaseModal.vue";
 import BottomPanel from "./panels/BottomPanel.vue";
 import PanelToggleButton from "./panels/PanelToggleButton.vue";
 import AIChatPanel from "./ai/AIChatPanel.vue";
+import PanelTabs from "./common/PanelTabs.vue";
 import ElementLibrary from "./ElementLibrary.vue";
 import DataDropChoice, { type DataDropKind } from "./designer/DataDropChoice.vue";
 import FileManager from "./designer/controls/FileManager.vue";
@@ -817,6 +807,7 @@ import {
   FilePlus,
   Lock,
   Redo2,
+  Eraser,
   SendToBack,
   RotateCcw,
   Settings,
@@ -1135,6 +1126,12 @@ const {
   leftPanelCollapsed,
   bottomPanelHeight,
 } = storeToRefs(editorStore);
+
+// The right panel's tabs: Settings, and the AI Assistant when it is offered
+const rightPanelTabs = computed(() => [
+  { id: "properties", label: t("properties.title"), icon: SlidersHorizontal },
+  ...(SHOW_AI_ASSISTANT ? [{ id: "ai", label: t("ai.title"), icon: Sparkles }] : []),
+]);
 
 // Browser compatibility check
 const browserSupport = ref(checkWebMCPSupport());
@@ -4616,6 +4613,29 @@ const selectElement = (
   }
 
   // Removed the expensive DOM queries and animation effects; selection state is now managed via Vue's reactivity system and CSS classes
+};
+
+// Clear all elements: every element goes, page border and watermark included;
+// the pages and page settings stay. One undo step.
+const hasClearableElements = computed(() => bands.value.some((band) => (band.elements ?? []).length > 0));
+const clearAllElements = async (): Promise<void> => {
+  if (readOnlyTemplate.value) return;
+  if (!hasClearableElements.value) {
+    notification.info(t("editor.clearAll.nothing"));
+    return;
+  }
+  const ok = await askConfirm(t("editor.clearAll.title"), t("editor.clearAll.message"), {
+    confirmText: t("editor.clearAll.confirm"),
+    danger: true,
+  });
+  if (!ok) return;
+  reportStore.saveStateToHistory();
+  for (const band of bands.value) {
+    band.elements = [];
+  }
+  clearSelection();
+  reportStore.updateJrxml();
+  notification.success(t("editor.clearAll.done"));
 };
 
 // Clear all selections
@@ -8668,11 +8688,15 @@ const settleFill = (mode: FillMode | null): void => {
 };
 
 // In-app confirmation dialog: resolves true on Confirm, false on Cancel
-const confirmDialog = reactive({ visible: false, title: "", message: "" });
+const confirmDialog = reactive({ visible: false, title: "", message: "", confirmText: "", danger: false });
 let confirmResolve: ((ok: boolean) => void) | null = null;
-const askConfirm = (title: string, message: string): Promise<boolean> => {
+const askConfirm = (
+  title: string,
+  message: string,
+  options: { confirmText?: string; danger?: boolean } = {},
+): Promise<boolean> => {
   confirmResolve?.(false);
-  Object.assign(confirmDialog, { visible: true, title, message });
+  Object.assign(confirmDialog, { visible: true, title, message, confirmText: options.confirmText ?? "", danger: !!options.danger });
   return new Promise((resolve) => {
     confirmResolve = resolve;
   });
@@ -9239,7 +9263,7 @@ const moveElementZOrder = (direction: "front" | "back") => {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  font-family: var(--app-font);
   color: #1c1b26;
 }
 
@@ -9255,63 +9279,6 @@ const moveElementZOrder = (direction: "front" | "back") => {
   background: #ffffff;
 }
 
-.right-panel-seg {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 3px;
-  border-radius: 9px;
-  background: #f1f0f6;
-  border: 1px solid rgba(28, 27, 38, 0.05);
-}
-
-/* Only the Settings tab (the AI Assistant hidden on staging / production) */
-.right-panel-seg.is-single {
-  grid-template-columns: 1fr;
-}
-
-.right-panel-seg.is-single .right-panel-indicator {
-  width: calc(100% - 6px);
-}
-
-.right-panel-indicator {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc((100% - 6px) / 2);
-  border-radius: 7px;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(23, 20, 44, 0.08);
-  transform: translateX(calc(100% * var(--tab-index)));
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.right-panel-tab {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  height: 28px;
-  padding: 0 8px;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  font-size: 12px;
-  font-weight: 500;
-  color: #6f6a7e;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
 /* The tab being opened fades and rises in */
 .right-panel-fade-enter-active {
   transition: opacity 0.18s ease, transform 0.18s ease;
@@ -9323,22 +9290,11 @@ const moveElementZOrder = (direction: "front" | "back") => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .right-panel-indicator,
   .right-panel-fade-enter-active {
     transition: none;
   }
 }
 
-.right-panel-tab:hover {
-  color: #1c1b26;
-}
-
-.right-panel-tab.active {
-  color: #5b3ee0;
-  font-weight: 650;
-}
-
-.right-panel-tab:focus-visible,
 .right-panel-settings-btn:focus-visible {
   outline: 2px solid #7c5cf7;
   outline-offset: 1px;

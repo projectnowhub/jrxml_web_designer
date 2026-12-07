@@ -53,6 +53,8 @@ import { ELEMENT_DEFAULT_SIZES } from "../../constants/constants";
 export interface ElementConfig {
   type: string;
   name: string;
+  /** A shorter name for the library tile only (the full name everywhere else) */
+  tileName?: string;
   icon: string;
   iconComponent?: Component;
   category?: string;
@@ -287,6 +289,7 @@ export class ElementRegistry {
     this.registerElement({
       type: "partContentsList",
       name: "elementNames.partContentsList",
+      tileName: "elementLibrary.tileNames.partContentsList",
       icon: "≡",
       iconComponent: TableOfContents,
       category: "basic",

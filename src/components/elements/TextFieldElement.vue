@@ -1693,7 +1693,7 @@ const handleStartEditing = () => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--app-font);
   color: #333333;
   animation: chipFadeIn 0.12s ease-out;
 }

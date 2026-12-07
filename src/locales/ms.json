@@ -47,6 +47,7 @@
   },
   "elementLibrary": {
     "title": "Pustaka Elemen",
+    "tabElements": "Elemen",
     "added": {
       "badge": "Ditambah",
       "hint": "Sudah ada pada templat ini. Klik untuk mengubah atau membuangnya.",
@@ -148,6 +149,9 @@
       "dateTime": "Tarikh yang diisi sendiri: hari laporan dicetak, bulan ini atau bulan lepas.",
       "location": "Peta sesuatu tempat dengan pin, dan alamatnya. Taip tempat itu, atau seret Lokasi dari Medan Projek.",
       "watermark": "Teks pudar atau gambar pudar di belakang setiap halaman. Pilih apa yang ditunjukkan dan sekuat mana ia dicetak. Untuk kembali kepadanya kemudian, buka menu ⋯ di atas mana-mana halaman dan pilih Ubah tera air."
+    },
+    "tileNames": {
+      "partContentsList": "Kandungan"
     }
   },
   "bandNames": {
@@ -985,7 +989,7 @@
         "welcomeTitle": "Selamat datang ke pereka templat",
         "welcomeText": "Semua yang anda perlukan untuk membina templat ada pada skrin ini. Lawatan ringkas ini menunjukkan di mana letaknya.",
         "libraryTitle": "Perkara yang boleh anda tambah",
-        "libraryText": "Teks, gambar, jadual, carta dan banyak lagi. Klik satu untuk menambahnya, atau seret ke halaman. Butiran dan jadual projek ada di bawah Medan Projek.",
+        "libraryText": "Teks, gambar, jadual, carta dan banyak lagi. Klik satu untuk menambahnya, atau seret ke halaman. Butiran dan jadual projek ada dalam tab Medan Projek di sebelahnya.",
         "pageTitle": "Halaman anda",
         "pageText": "Inilah yang akan dicetak. Klik sesuatu untuk memilihnya, seret untuk mengalihkannya, dan klik dua kali pada teks untuk menaip.",
         "panelTitle": "Ubah rupanya",
@@ -1012,7 +1016,7 @@
         "startTitle": "Mulakan templat",
         "startText": "Di halaman Templat, klik Templat kosong di bawah Mulakan templat baharu. Pereka dibuka dengan halaman kosong.",
         "addTitle": "Tambah perkara pada halaman",
-        "addText": "Dalam Pustaka Elemen di sebelah kiri, klik item untuk menambahnya, atau seret ke tempat yang anda mahu. Seret butiran projek atau jadual dari Medan Projek ke halaman dengan cara yang sama.",
+        "addText": "Dalam Pustaka Elemen di sebelah kiri, klik item untuk menambahnya, atau seret ke tempat yang anda mahu. Buka tab Medan Projek di atas untuk menyeret butiran projek atau jadual ke halaman dengan cara yang sama.",
         "changeTitle": "Ubah rupanya",
         "changeText": "Klik sesuatu pada halaman. Tetapannya, seperti saiz, warna dan teks, dipaparkan di sebelah kanan di bawah Tetapan.",
         "pagesTitle": "Tambah halaman",
@@ -1782,7 +1786,15 @@
       "field": "Nama itu sudah digunakan\nSatu medan sudah menggunakannya. Sila pilih nama lain."
     },
     "noMoreUndo": "Tiada lagi untuk dibuat asal\nTiada perubahan lebih awal untuk dikembalikan.",
-    "noMoreRedo": "Tiada apa untuk dibuat semula\nBuat Semula mengembalikan perubahan yang telah anda buat asal."
+    "noMoreRedo": "Tiada apa untuk dibuat semula\nBuat Semula mengembalikan perubahan yang telah anda buat asal.",
+    "clearAll": {
+      "button": "Kosongkan semua elemen",
+      "nothing": "Tiada apa untuk dikosongkan\nHalaman belum ada elemen.",
+      "title": "Kosongkan semua elemen?",
+      "message": "Setiap elemen pada setiap halaman akan dibuang, termasuk pengepala dan pengaki halaman, sempadan halaman dan tera air. Halaman dan tetapan halaman anda kekal. Anda boleh mengembalikannya dengan Buat Asal (Ctrl+Z).",
+      "confirm": "Kosongkan semua",
+      "done": "Semua elemen dikosongkan\nTekan Ctrl+Z untuk mengembalikannya."
+    }
   },
   "canvas": {
     "deletePage": "Padam Halaman",
@@ -1851,10 +1863,11 @@
     "placeholder": {
       "kpiLabel": "LABEL",
       "kpiValue": "0.00%",
-      "kpiCaption": "Keterangan",
+      "kpiCaption": "berbanding rancangan: 49.24%",
       "alertTitle": "⚠ PERHATIAN",
       "alertBody": "Terangkan isu dan tindakan yang diperlukan.",
       "sectionTitle": "TAJUK SEKSYEN",
+      "sectionBody": "Taip teks bahagian ini di sini.",
       "photoCaption": "Foto 1: Keterangan",
       "photoMeta": "Tarikh: – · Lokasi: –"
     },
@@ -2826,7 +2839,6 @@
       "cancelled": "Dibatalkan"
     },
     "search": "Cari butiran, jadual dan lajur",
-    "hint": "Seret butiran (nama, status, tarikh…) ke halaman atau ke teks. Seret senarai ke bahagian Butiran untuk jadual barisnya, dan Peta dan alamat untuk peta. Seret jadual ke bahagian Butiran atau ke jadual; seret lajur untuk menambah lajur itu sahaja.",
     "tables": "Jadual",
     "details": "Butiran",
     "dragDetail": "Seret ke halaman: menunjukkan butiran ini bagi projek yang laporan dibuat untuknya",
@@ -3673,6 +3685,10 @@
       "redo": {
         "title": "Buat Semula",
         "text": "Mengembalikan perubahan yang anda batalkan."
+      },
+      "clearAll": {
+        "title": "Kosongkan semua elemen",
+        "text": "Membuang setiap elemen, termasuk sempadan halaman dan tera air, selepas bertanya. Halaman dan tetapan halaman kekal. Buat Asal mengembalikan semuanya."
       },
       "addPage": {
         "title": "Halaman",
