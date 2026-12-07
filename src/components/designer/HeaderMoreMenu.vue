@@ -348,9 +348,25 @@ onBeforeUnmount(() => {
   font-size: 12px;
   font-weight: 600;
 }
+/* Zoom: one light lavender oval, so the row reads as one control. A tint,
+   not a border: the menu card is already the frame (one frame only) */
 .more-zoom {
   display: flex;
   justify-content: center;
-  padding: 0 4px 4px;
+  margin: 0 4px 6px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: #f4f1fd;
+}
+.more-zoom :deep(.n-button) {
+  --n-border-radius: 999px !important;
+  --n-color-hover: rgba(124, 92, 247, 0.12) !important;
+  --n-text-color-hover: #5b3ee0 !important;
+}
+.more-zoom :deep(.zoom-display-wrapper) {
+  border-radius: 999px;
+}
+.more-zoom :deep(.zoom-display-wrapper:hover) {
+  background: rgba(124, 92, 247, 0.12);
 }
 </style>
