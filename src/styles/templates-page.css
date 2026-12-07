@@ -12,6 +12,8 @@
   --tp-panel-radius: 18px;
   --tp-panel-gap: 48px;
   /* The card columns */
+  /* The List's table: its own scroll box, at most this tall */
+  --tp-list-max-height: max(320px, calc(100vh - 240px));
   --tp-card-min-width: 240px;
   --tp-card-gap: 24px;
   /* A card, its picture area and the little page in it */

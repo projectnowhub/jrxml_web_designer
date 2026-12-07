@@ -3,12 +3,13 @@
        click (or its name, a link) opens the template; the Name / Last edited /
        Created headings sort; Actions = icon buttons run by TemplateMenu. kind
        "default": a "Default" badge by the name, Duplicate; "server" (the
-       tenant's own): Duplicate and Delete. Only the rows on screen are drawn
-       (the page scrolls; useWindowVirtualList), empty rows above / below
-       keep the table its full height -->
-  <div ref="wrapRef" class="template-table-wrap">
+       tenant's own): Duplicate and Delete. The table scrolls in its own box
+       (as tall as the screen allows, the heading row stays on top); only the
+       rows in view are drawn (useVirtualList), empty rows above / below keep
+       it its full height; scrolled near its end it emits "end" (more shown) -->
+  <div ref="wrapRef" class="template-table-wrap" :style="boxStyle" @scroll.passive="checkEnd">
     <table class="template-table">
-      <thead>
+      <thead ref="headRef">
         <tr>
           <th v-for="column in COLUMNS" :key="column" :class="['col-' + column]" :aria-sort="ariaSort(column)">
             <button type="button" class="sort-head" :class="{ active: sort === column }" @click="emit('sort', column)">
@@ -95,12 +96,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 import { ArrowDown, ArrowUp, ArrowUpDown, Copy, LayoutTemplate, Lock, Trash2 } from "@lucide/vue";
 import { useTemplates } from "@/composables/useTemplates";
-import { useWindowVirtualList } from "@/composables/useWindowVirtualList";
+import { useVirtualList } from "@/composables/useVirtualList";
 import { useTemplateContextMenu } from "@/composables/useTemplateContextMenu";
 import type { TemplateCard, TemplateSortDirection, TemplateSort } from "@/types/template";
 import TemplateMenu from "./TemplateMenu.vue";
@@ -117,7 +118,7 @@ const props = withDefaults(
   }>(),
   { skeletons: 0, kind: "server" },
 );
-const emit = defineEmits<{ (e: "sort", column: TemplateSort): void }>();
+const emit = defineEmits<{ (e: "sort", column: TemplateSort): void; (e: "end"): void }>();
 
 const { t } = useI18n();
 const router = useRouter();
@@ -147,13 +148,81 @@ const menuRef = ref<InstanceType<typeof TemplateMenu> | null>(null);
 const wrapRef = ref<HTMLElement | null>(null);
 useTemplateContextMenu(wrapRef, () => props.templates, () => menuRef.value, () => props.kind);
 
-// Only the rows on screen (and a few around them) are drawn
+// Only the rows in view in the table's box (and a few around them) are drawn
 const ROW_HEIGHT = 53;
+// How near its end the box must be scrolled for more rows to be shown
+const END_MARGIN = 80;
 const bodyRef = ref<HTMLElement | null>(null);
-const { items, totalSize, measure, scrollMargin } = useWindowVirtualList({
-  listElement: bodyRef,
+const headRef = ref<HTMLElement | null>(null);
+const { items, totalSize, measure, scrollMargin } = useVirtualList({
+  scrollElement: wrapRef,
   count: () => props.templates.length,
   rowHeight: ROW_HEIGHT,
+  scrollMargin: () => headRef.value?.offsetHeight ?? 0,
+});
+
+// Scrolled to (near) the end of the box, or the rows don't fill it yet: "end"
+function checkEnd(): void {
+  const box = wrapRef.value;
+  if (box && box.scrollTop + box.clientHeight >= box.scrollHeight - END_MARGIN) emit("end");
+}
+// The box ends on a whole row (never half a row cut at its bottom): as many
+// whole rows as fit in the screen less LIST_SPACE (at least LIST_MIN_HEIGHT),
+// under the heading row; --tp-list-max-height is only the fallback
+const LIST_SPACE = 240;
+const LIST_MIN_HEIGHT = 320;
+const boxHeight = ref(0);
+const boxStyle = computed(() => (boxHeight.value ? { maxHeight: `${boxHeight.value}px` } : undefined));
+function fitBox(): void {
+  const box = wrapRef.value;
+  if (!box) return;
+  // Measured from row to row (a row's own box leaves out the line shared
+  // with the next one, so its height is a pixel short and the error added
+  // up to a cut row), and the heading as where row 0 starts in the box
+  const rows = box.querySelectorAll<HTMLElement>(".template-row");
+  const first = rows[0];
+  const second = rows[1];
+  const row = first && second ? second.getBoundingClientRect().top - first.getBoundingClientRect().top : ROW_HEIGHT;
+  const index = Number(first?.dataset.index ?? 0);
+  const head = first
+    ? first.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientTop + box.scrollTop - index * row
+    : (headRef.value?.getBoundingClientRect().height ?? 0);
+  if (row <= 0) return;
+  const room = Math.max(LIST_MIN_HEIGHT, window.innerHeight - LIST_SPACE) - head;
+  const borders = box.offsetHeight - box.clientHeight;
+  boxHeight.value = Math.floor(head + Math.max(1, Math.floor(room / row)) * row + borders);
+}
+
+// Another sort: back to the top of the box
+watch(
+  () => [props.sort, props.dir],
+  () => wrapRef.value?.scrollTo({ top: 0 }),
+);
+// New rows drawn, or the box / its rows changed size (the window resized or
+// zoomed out): when the rows don't fill the box there is no scrollbar to
+// reach the end with, so it asks for more until they do (or there are none)
+const checkSoon = () => requestAnimationFrame(checkEnd);
+watch(
+  () => [props.templates.length, props.skeletons],
+  () => {
+    fitBox();
+    checkSoon();
+  },
+  { flush: "post" },
+);
+let sizeWatcher: ResizeObserver | undefined;
+onMounted(() => {
+  fitBox();
+  checkSoon();
+  window.addEventListener("resize", fitBox);
+  if (typeof ResizeObserver === "undefined" || !wrapRef.value) return;
+  sizeWatcher = new ResizeObserver(checkSoon);
+  sizeWatcher.observe(wrapRef.value);
+  if (wrapRef.value.firstElementChild) sizeWatcher.observe(wrapRef.value.firstElementChild);
+});
+onBeforeUnmount(() => {
+  sizeWatcher?.disconnect();
+  window.removeEventListener("resize", fitBox);
 });
 const shownRows = computed(() =>
   items.value
@@ -172,7 +241,10 @@ const ariaSort = (column: TemplateSort) =>
 
 <style scoped>
 .template-table-wrap {
-  overflow-x: auto;
+  /* Its own scroll box: as tall as the screen allows, then the rows scroll */
+  max-height: var(--tp-list-max-height);
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid rgba(28, 27, 38, 0.09);
   border-radius: 10px;
   background: #ffffff;
@@ -191,6 +263,9 @@ td {
   white-space: nowrap;
 }
 th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   height: 42px;
   border-bottom: 1px solid #e6e5ee;
   background: #fafafc;

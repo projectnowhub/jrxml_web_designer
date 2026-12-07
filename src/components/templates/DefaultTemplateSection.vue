@@ -1,8 +1,8 @@
 <template>
   <!-- The report server's templates (default or the tenant's own) in the
-       page's one Grid / List view: 100 at a time, the next 100 loaded as the
-       page is scrolled to the end (and again, until the screen is full or
-       there are no more). The List draws only the rows on screen -->
+       page's one Grid / List view: 100 at a time, the next 100 asked for
+       when the end is reached (the Grid: the page scrolled to it; the List:
+       its own box). The List draws only the rows in view -->
   <section class="default-templates" :data-help="isDefault ? 'default-templates' : undefined">
     <!-- The title, then at the right the page's own tools (the Grid / List
          switch, slot "tools") -->
@@ -48,10 +48,13 @@
       :skeletons="skeletons"
       :aria-busy="pages.isFetching.value"
       @sort="sortBy"
+      @end="showMore"
     />
 
-    <!-- Invisible: near the screen, the next 100 are loaded -->
-    <div ref="markerRef" class="load-marker" aria-hidden="true" />
+    <!-- Grid (the page scrolls): invisible; near the screen, the next 100
+         are loaded. The List scrolls in its own box and says when its end
+         is reached ("end") -->
+    <div v-if="view === 'grid'" ref="markerRef" class="load-marker" aria-hidden="true" />
   </section>
 </template>
 
@@ -59,9 +62,9 @@
 // The report server's templates on the Templates page (rptadn_TenantReport):
 // the default ones (isDefault) or the tenant's own (isDefault false, "My
 // templates"). One list for both views, TEMPLATE_SCROLL_PAGE_SIZE at a time,
-// loaded on scroll (useLoadMoreOnScroll); the List's Name / Last edited /
+// the next page loaded at the end (Grid: useLoadMoreOnScroll; List: "end"); the List's Name / Last edited /
 // Created headings sort it (the server sorts), the Grid shows the same order.
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/vue-query";
@@ -129,13 +132,31 @@ function sortBy(column: TemplateSort) {
   }
 }
 
-// The next 100 when the end of the list comes near the screen
+// The end of the list reached: the next 100
 const markerRef = ref<HTMLElement | null>(null);
+const hasMore = () => pages.hasNextPage.value && !pages.isError.value;
+const loadMore = () => void pages.fetchNextPage();
+// The List's box scrolled to its end (or not filled): the next 100; while a
+// request is on its way, as soon as it is done
+let moreAsked = false;
+function showMore(): void {
+  if (!hasMore()) return;
+  if (pages.isFetching.value) moreAsked = true;
+  else loadMore();
+}
+watch(
+  () => pages.isFetching.value,
+  (fetching) => {
+    if (fetching || !moreAsked) return;
+    moreAsked = false;
+    showMore();
+  },
+);
 useLoadMoreOnScroll({
   marker: markerRef,
-  hasMore: () => pages.hasNextPage.value && !pages.isError.value,
+  hasMore,
   loading: () => pages.isFetching.value,
-  loadMore: () => void pages.fetchNextPage(),
+  loadMore,
 });
 
 const isError = computed(() => pages.isError.value && !items.value.length);
