@@ -46,6 +46,26 @@
   },
   "elementLibrary": {
     "title": "Pustaka Elemen",
+    "added": {
+      "badge": "Ditambah",
+      "hint": "Sudah ada pada templat ini. Klik untuk mengubah atau membuangnya.",
+      "pageBorder": {
+        "title": "Templat ini ada sempadan halaman",
+        "edit": "Ubah sempadan halaman",
+        "editDesc": "Pilihnya untuk mengubah garis dan warnanya",
+        "remove": "Buang sempadan halaman",
+        "removeDesc": "Buangnya dari setiap halaman. Ctrl+Z membawanya kembali.",
+        "removed": "Sempadan halaman dibuang"
+      },
+      "watermark": {
+        "title": "Templat ini ada tera air",
+        "edit": "Ubah tera air",
+        "editDesc": "Pilihnya untuk mengubah perkataan, gambar dan rupanya",
+        "remove": "Buang tera air",
+        "removeDesc": "Buangnya dari setiap halaman. Ctrl+Z membawanya kembali.",
+        "removed": "Tera air dibuang"
+      }
+    },
     "basicElements": "Elemen Asas",
     "frameElements": "Preset Elemen",
     "presetGroups": {
@@ -1043,6 +1063,7 @@
       "pasteHere": "Tampal di tempat yang anda klik",
       "delete": "Padam item yang dipilih",
       "moreOptions": "Lebih banyak pilihan untuk item (Padam, Bawa ke Hadapan, Hantar ke Belakang…); jika beberapa item dipilih, untuk semuanya",
+      "browserMenu": "Menu pelayar itu sendiri (Inspect, Simpan sebagai…). Klik kanan biasa menunjukkan menu aplikasi: Kembali, Muat semula, Salin pautan, dan Salin / Tampal dalam medan teks",
       "editItem": "Taip dalam teks, sediakan carta, tukar gambar (jadual data: butang Edit datanya; tarikh, butiran projek atau senarai projek memberitahu di mana untuk mengubahnya)",
       "finishTyping": "Selesai menaip dan simpan",
       "cancelTyping": "Berhenti menaip dan buang apa yang baru ditaip",
@@ -3956,7 +3977,7 @@
       "pageBorder": {
         "title": "Sempadan Halaman",
         "what": "Sempadan di sekeliling setiap halaman laporan.",
-        "add": "Klik Sempadan Halaman di bawah Elemen Komposit. Templat mempunyai satu sempadan; jubin dimatikan sebaik sahaja ada satu.",
+        "add": "Klik Sempadan Halaman di bawah Elemen Komposit. Templat mempunyai satu sempadan: sebaik sahaja ada satu, jubin menunjukkan Ditambah dan klik menawarkan Ubah sempadan halaman atau Buang sempadan halaman.",
         "work": [
           "Klik garisan sempadan untuk memilihnya.",
           "Gaya Kotak menukar garisannya.",
@@ -3971,7 +3992,7 @@
         "title": "Tera Air",
         "what": "Perkataan samar seperti DRAF atau SULIT, atau gambar pudar seperti logo, dicetak di belakang kandungan setiap halaman.",
         "when": "Untuk menandakan laporan sebagai draf atau sulit, atau meletakkan logo organisasi anda secara samar di belakang setiap halaman.",
-        "add": "Klik Tera Air di bawah Elemen Komposit, seret ke halaman, atau pilih Tambah tera air dalam menu ⋯ di atas mana-mana halaman. Satu templat mempunyai satu tera air; jubin dimatikan sebaik sahaja ada satu.",
+        "add": "Klik Tera Air di bawah Elemen Komposit, seret ke halaman, atau pilih Tambah tera air dalam menu ⋯ di atas mana-mana halaman. Satu templat mempunyai satu tera air: sebaik sahaja ada satu, jubin menunjukkan Ditambah dan klik menawarkan Ubah tera air atau Buang tera air.",
         "work": [
           "Apa yang dipaparkan: taip perkataannya (atau pilih DRAF, SULIT…), atau pilih gambar.",
           "Rupanya: warna, tebal dan saiz untuk perkataan; saiz dan kelabu untuk gambar; dan sekuat mana ia dicetak.",
@@ -4422,7 +4443,7 @@
       "openAction": "Buka",
       "openHint": "Lihat templat ini dalam pereka",
       "barTitle": "Templat lalai: {name}.",
-      "barText": "Anda boleh melihat dan pratonton templat ini. Untuk mengubahnya, pendua untuk mendapatkan salinan anda sendiri.",
+      "barText": "Anda boleh melihat dan pratonton templat ini. Untuk mengubahnya, klik Pendua dalam panel Tetapan di sebelah kanan untuk mendapatkan salinan anda sendiri.",
       "owner": "Pelayan laporan",
       "readOnly": "Templat lalai ini tidak boleh diubah\nPendua untuk mendapatkan salinan anda sendiri untuk diusahakan.",
       "empty": "Belum ada templat lalai pada pelayan laporan."
@@ -4450,7 +4471,9 @@
       "openTitle": "Buka salinan?",
       "openMessage": "\"{name}\" ada dalam Templat. Buka sekarang untuk mula mengusahakannya?",
       "openConfirm": "Buka salinan",
-      "openCancel": "Bukan sekarang"
+      "openCancel": "Bukan sekarang",
+      "notSaved": "Templat tidak dapat diduakan\nPerubahan terkini anda tidak dapat disimpan dahulu. Cuba lagi sebentar lagi.",
+      "cardTitle": "Buat salinan"
     },
     "noRecords": "Tiada rekod ditemui"
   },
@@ -4609,7 +4632,6 @@
   },
   "watermark": {
     "exists": "Templat ini sudah mempunyai tera air\nIa dipilih: ubah di sebelah kanan. Kemudian, gunakan Ubah tera air dalam menu ⋯ di atas mana-mana halaman.",
-    "tileExists": "Ia tidak boleh diklik pada halaman: buka menu ⋯ di atas mana-mana halaman dan pilih Ubah tera air.",
     "canvasTag": "Tera air",
     "canvasNoPicture": "Pilih gambar untuk tera air di sebelah kanan",
     "canvasPictureFailed": "Gambar tera air tidak dapat dimuatkan",
@@ -4872,5 +4894,25 @@
     "hint": "Base64 UTF-8 bagi JRXML, sepadan dengan templateContent yang dihantar dalam PUT /v2/reports/{id}/edit.",
     "length": "{count} aksara",
     "copied": "Base64 disalin"
+  },
+  "appContextMenu": {
+    "editHeading": "Sunting",
+    "undo": "Buat asal",
+    "redo": "Buat semula",
+    "cut": "Potong",
+    "copy": "Salin",
+    "paste": "Tampal",
+    "selectAll": "Pilih semua",
+    "open": "Buka",
+    "openNewTab": "Buka dalam tab baharu",
+    "copyLink": "Salin pautan",
+    "back": "Kembali",
+    "forward": "Ke hadapan",
+    "reloadPage": "Muat semula halaman",
+    "fullscreenApp": "Skrin penuh aplikasi",
+    "exitFullscreen": "Keluar dari skrin penuh",
+    "copyPageLink": "Salin pautan halaman",
+    "linkCopied": "Pautan disalin",
+    "copyFailed": "Pautan tidak dapat disalin\nPelayar anda tidak membenarkannya. Cuba lagi, atau salin dari bar alamat."
   }
 }

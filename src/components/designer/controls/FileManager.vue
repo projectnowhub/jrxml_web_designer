@@ -28,7 +28,11 @@
       </div>
     </div>
 
-    <OpenTemplateModal v-model:visible="showOpen" @open-jrxml="emit('open-jrxml', $event)" />
+    <OpenTemplateModal
+      v-model:visible="showOpen"
+      @open-jrxml="emit('open-jrxml', $event)"
+      @duplicate="emit('duplicate-template', $event)"
+    />
   </div>
 </template>
 
@@ -45,6 +49,7 @@ const { t } = useI18n();
 interface Emits {
   (e: 'create-new-file'): void;
   (e: 'open-jrxml', file: { name: string; content: string }): void;
+  (e: 'duplicate-template', template: { id: string; name: string }): void;
 }
 
 const emit = defineEmits<Emits>();

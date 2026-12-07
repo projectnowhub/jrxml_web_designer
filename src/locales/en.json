@@ -46,6 +46,26 @@
   },
   "elementLibrary": {
     "title": "Element Library",
+    "added": {
+      "badge": "Added",
+      "hint": "Already on this template. Click to edit or remove it.",
+      "pageBorder": {
+        "title": "This template has a page border",
+        "edit": "Edit page border",
+        "editDesc": "Select it to change its lines and colours",
+        "remove": "Remove page border",
+        "removeDesc": "Take it off every page. Ctrl+Z brings it back.",
+        "removed": "Page border removed"
+      },
+      "watermark": {
+        "title": "This template has a watermark",
+        "edit": "Edit watermark",
+        "editDesc": "Select it to change its words, picture and look",
+        "remove": "Remove watermark",
+        "removeDesc": "Take it off every page. Ctrl+Z brings it back.",
+        "removed": "Watermark removed"
+      }
+    },
     "basicElements": "Basic Elements",
     "frameElements": "Element Presets",
     "presetGroups": {
@@ -1043,6 +1063,7 @@
       "pasteHere": "Paste where you clicked",
       "delete": "Delete the selected item",
       "moreOptions": "More options for an item (Delete, Bring to Front, Send to Back…); with several selected, for all of them",
+      "browserMenu": "The browser's own menu (Inspect, Save as…). A plain right-click shows the app's menu: Back, Reload, Copy link, and Copy / Paste in a text field",
       "editItem": "Type in a text, set up a chart, change a picture (a data table: its Edit data button; a date, a project detail or a project list says where to change it instead)",
       "finishTyping": "Finish typing and keep it",
       "cancelTyping": "Stop typing and throw away what you just typed",
@@ -3956,7 +3977,7 @@
       "pageBorder": {
         "title": "Page Border",
         "what": "A border around every page of the report.",
-        "add": "Click Page Border under Composite Elements. A template has one border; the tile is turned off once there is one.",
+        "add": "Click Page Border under Composite Elements. A template has one border: once there is one, the tile shows Added and a click offers Edit page border or Remove page border.",
         "work": [
           "Click the border's line to select it.",
           "Box Style changes its line.",
@@ -3971,7 +3992,7 @@
         "title": "Watermark",
         "what": "Faint words such as DRAFT or CONFIDENTIAL, or a faded picture such as a logo, printed behind the content of every page.",
         "when": "To mark a report as a draft or confidential, or to put your organisation's logo faintly behind every page.",
-        "add": "Click Watermark under Composite Elements, drag it onto a page, or choose Add watermark in the ⋯ menu above any page. A template has one watermark; the tile is turned off once there is one.",
+        "add": "Click Watermark under Composite Elements, drag it onto a page, or choose Add watermark in the ⋯ menu above any page. A template has one watermark: once there is one, the tile shows Added and a click offers Edit watermark or Remove watermark.",
         "work": [
           "What it shows: type its words (or pick DRAFT, CONFIDENTIAL…), or choose a picture.",
           "How it looks: colour, bold and size for words; size and grey for a picture; and how strong it prints.",
@@ -4422,7 +4443,7 @@
       "openAction": "Open",
       "openHint": "Look at this template in the designer",
       "barTitle": "Default template: {name}.",
-      "barText": "You can look at it and preview it. To change it, duplicate it to get your own copy.",
+      "barText": "You can look at it and preview it. To change it, click Duplicate in the Settings panel on the right to get your own copy.",
       "owner": "Report server",
       "readOnly": "This default template can't be changed\nDuplicate it to get your own copy to work on.",
       "empty": "There are no default templates on the report server yet."
@@ -4450,7 +4471,9 @@
       "openTitle": "Open the copy?",
       "openMessage": "\"{name}\" is in Templates. Open it now to start working on it?",
       "openConfirm": "Open copy",
-      "openCancel": "Not now"
+      "openCancel": "Not now",
+      "notSaved": "Couldn't duplicate the template\nYour latest changes couldn't be saved first. Try again in a moment.",
+      "cardTitle": "Make a copy"
     },
     "noRecords": "No records found"
   },
@@ -4609,7 +4632,6 @@
   },
   "watermark": {
     "exists": "This template already has a watermark\nIt is selected: change it on the right. Later, use Change watermark in the ⋯ menu above any page.",
-    "tileExists": "It can't be clicked on the page: open the ⋯ menu above any page and choose Change watermark.",
     "canvasTag": "Watermark",
     "canvasNoPicture": "Choose a picture for the watermark on the right",
     "canvasPictureFailed": "The watermark picture couldn't be loaded",
@@ -4872,5 +4894,25 @@
     "hint": "UTF-8 Base64 of the JRXML, matching templateContent sent in PUT /v2/reports/{id}/edit.",
     "length": "{count} chars",
     "copied": "Copied Base64"
+  },
+  "appContextMenu": {
+    "editHeading": "Edit",
+    "undo": "Undo",
+    "redo": "Redo",
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select all",
+    "open": "Open",
+    "openNewTab": "Open in new tab",
+    "copyLink": "Copy link",
+    "back": "Back",
+    "forward": "Forward",
+    "reloadPage": "Reload page",
+    "fullscreenApp": "Fullscreen app",
+    "exitFullscreen": "Exit fullscreen",
+    "copyPageLink": "Copy page link",
+    "linkCopied": "Link copied",
+    "copyFailed": "Couldn't copy the link\nYour browser didn't allow it. Try again, or copy it from the address bar."
   }
 }

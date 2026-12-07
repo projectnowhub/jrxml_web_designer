@@ -26,6 +26,9 @@
         v-for="template in shown"
         :key="template.id"
         kind="default"
+        :data-row-id="template.id"
+        :data-cm-href="templateHref(template)"
+        :data-cm-title="template.name"
         :name="template.name"
         :meta="editedText(template)"
         :menu-open="menuRef?.openId === template.id"
@@ -65,7 +68,9 @@ import { useInfiniteQuery } from "@tanstack/vue-query";
 import { ChevronDown } from "@lucide/vue";
 import { defaultTemplateGridQuery } from "@/queries/reportCatalogQueries";
 import { DEFAULT_TEMPLATE_PAGE_SIZE } from "@/constants/reportCatalogConstants";
+import { useRouter } from "vue-router";
 import { useTemplates } from "@/composables/useTemplates";
+import { useTemplateContextMenu } from "@/composables/useTemplateContextMenu";
 import type { ReportDefinitionSummary } from "@/types/reportCatalog";
 import SkeletonBlock from "@/components/common/SkeletonBlock.vue";
 import TemplateMenu from "./TemplateMenu.vue";
@@ -112,6 +117,11 @@ const shown = computed(() => (showAll.value ? items.value : items.value.slice(0,
 const skeletons = computed(() => (grid.isPending.value ? Math.min(4, fitting.value) : 0));
 
 const menuRef = ref<InstanceType<typeof TemplateMenu> | null>(null);
+// Right-click on a default template's card: Open / Open in new tab / Copy link, Duplicate
+const router = useRouter();
+const templateHref = (template: ReportDefinitionSummary) =>
+  router.resolve({ name: "designer", params: { id: template.id } }).href;
+useTemplateContextMenu(rowRef, () => items.value, () => menuRef.value, () => "default");
 </script>
 
 <style scoped>

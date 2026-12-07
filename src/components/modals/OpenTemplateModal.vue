@@ -53,11 +53,16 @@
               </li>
             </ul>
             <ul v-else-if="section.items.length" class="template-rows">
-              <li v-for="template in section.items" :key="template.id">
+              <!-- A click opens it; the copy button duplicates it (asked first) -->
+              <li
+                v-for="template in section.items"
+                :key="template.id"
+                class="template-card"
+                :class="{ current: template.id === currentFileId }"
+              >
                 <button
                   type="button"
                   class="template-row"
-                  :class="{ current: template.id === currentFileId }"
                   :disabled="template.id === currentFileId"
                   @click="choose(template)"
                 >
@@ -68,6 +73,15 @@
                   </span>
                   <span v-if="template.isDefault" class="row-tag">{{ t("reportCatalog.defaultTemplates.badge") }}</span>
                   <span v-if="template.id === currentFileId" class="row-tag">{{ t("openTemplate.openNow") }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="row-duplicate"
+                  :title="t('home.menu.duplicate')"
+                  :aria-label="`${t('home.menu.duplicate')}: ${template.name}`"
+                  @click="duplicate(template)"
+                >
+                  <Copy :size="16" :stroke-width="2.25" aria-hidden="true" />
                 </button>
               </li>
             </ul>
@@ -115,7 +129,7 @@ import { SHOW_OPEN_FROM_COMPUTER } from "@/config/appEnvironment";
 import { useI18n } from "vue-i18n";
 import { storeToRefs } from "pinia";
 import { useQuery } from "@tanstack/vue-query";
-import { HardDrive, LayoutTemplate, Maximize2, Search, Upload } from "@lucide/vue";
+import { Copy, HardDrive, LayoutTemplate, Maximize2, Search, Upload } from "@lucide/vue";
 import { useRouter } from "vue-router";
 import BaseModal from "./BaseModal.vue";
 import SkeletonBlock from "@/components/common/SkeletonBlock.vue";
@@ -133,6 +147,8 @@ const props = defineProps<{ visible: boolean }>();
 const emit = defineEmits<{
   (e: "update:visible", value: boolean): void;
   (e: "open-jrxml", file: { name: string; content: string }): void;
+  // Duplicate a template (the designer asks first and copies it on the server)
+  (e: "duplicate", template: { id: string; name: string }): void;
 }>();
 
 const { t } = useI18n();
@@ -213,6 +229,11 @@ function openFullPage() {
 function choose(template: ReportDefinitionSummary) {
   close();
   void openDefaultTemplate(template);
+}
+
+function duplicate(template: ReportDefinitionSummary) {
+  close();
+  emit("duplicate", { id: template.id, name: template.name });
 }
 
 // Only JRXML templates (what Download saves)
@@ -355,26 +376,56 @@ function onDrop(event: DragEvent) {
   padding: 0;
   list-style: none;
 }
-.template-row {
+/* The card holds two buttons: the row (opens) and the copy button */
+.template-card {
   display: flex;
   align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 12px;
   border: 1px solid #e6e5ee;
   border-radius: 10px;
   background: #ffffff;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.template-card:not(.current):hover,
+.template-card:focus-within {
+  border-color: #6440f4;
+  background: rgba(124, 92, 247, 0.06);
+}
+.template-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 6px 12px 12px;
+  border: 0;
+  border-radius: 10px 0 0 10px;
+  background: none;
   text-align: left;
   cursor: pointer;
 }
-.template-row:hover:not(:disabled),
 .template-row:focus-visible {
-  border-color: #6440f4;
-  background: rgba(124, 92, 247, 0.06);
   outline: none;
 }
-.template-row.current {
+.template-card.current .template-row {
   cursor: default;
+}
+.row-duplicate {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: #16936a;
+  cursor: pointer;
+}
+.row-duplicate:hover,
+.row-duplicate:focus-visible {
+  outline: none;
+  background: rgba(22, 147, 106, 0.1);
 }
 .row-icon {
   flex-shrink: 0;

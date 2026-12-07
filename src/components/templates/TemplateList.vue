@@ -1,12 +1,12 @@
 <template>
   <!-- The report server's templates as a table (Templates page, List): a row
-       click opens the template; the Name / Last edited / Created headings
-       sort; Actions = icon buttons run by TemplateMenu. kind "default": a
-       "Default" badge by the name, Open and Duplicate; "server" (the tenant's
-       own): Open, Duplicate and Delete. Only the rows on screen are drawn
+       click (or its name, a link) opens the template; the Name / Last edited /
+       Created headings sort; Actions = icon buttons run by TemplateMenu. kind
+       "default": a "Default" badge by the name, Duplicate; "server" (the
+       tenant's own): Duplicate and Delete. Only the rows on screen are drawn
        (the page scrolls; useWindowVirtualList), empty rows above / below
        keep the table its full height -->
-  <div class="template-table-wrap">
+  <div ref="wrapRef" class="template-table-wrap">
     <table class="template-table">
       <thead>
         <tr>
@@ -32,6 +32,9 @@
           :key="row.template.id"
           :ref="(el) => measure(el as Element | null)"
           :data-index="row.index"
+          :data-row-id="row.template.id"
+          :data-cm-href="templateHref(row.template)"
+          :data-cm-title="row.template.name"
           class="template-row"
           tabindex="0"
           @click="open(row.template)"
@@ -42,7 +45,14 @@
               <span class="file-icon">
                 <component :is="LayoutTemplate" :size="16" :stroke-width="2.25" aria-hidden="true" />
               </span>
-              <strong>{{ row.template.name }}</strong>
+              <!-- The name is a link (Ctrl / middle click: a new tab); the
+                   whole row opens it too -->
+              <a
+                class="name-link"
+                :href="templateHref(row.template)"
+                tabindex="-1"
+                @click="openFromLink($event, row.template)"
+              >{{ row.template.name }}</a>
               <span v-if="isDefault" class="default-badge">
                 <Lock :size="11" :stroke-width="2.5" aria-hidden="true" />
                 {{ t("reportCatalog.defaultTemplates.badge") }}
@@ -87,9 +97,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { ArrowDown, ArrowUp, ArrowUpDown, Copy, ExternalLink, LayoutTemplate, Lock, Trash2 } from "@lucide/vue";
+import { useRouter } from "vue-router";
+import { ArrowDown, ArrowUp, ArrowUpDown, Copy, LayoutTemplate, Lock, Trash2 } from "@lucide/vue";
 import { useTemplates } from "@/composables/useTemplates";
 import { useWindowVirtualList } from "@/composables/useWindowVirtualList";
+import { useTemplateContextMenu } from "@/composables/useTemplateContextMenu";
 import type { TemplateCard, TemplateSortDirection, TemplateSort } from "@/types/template";
 import TemplateMenu from "./TemplateMenu.vue";
 
@@ -108,22 +120,32 @@ const props = withDefaults(
 const emit = defineEmits<{ (e: "sort", column: TemplateSort): void }>();
 
 const { t } = useI18n();
+const router = useRouter();
 const { dateText, openDefaultTemplate } = useTemplates();
 
 const isDefault = computed(() => props.kind === "default");
 const ownerOf = (template: TemplateCard) => template.owner || props.owner;
 const actionLabel = (key: string) => t(`home.menu.${key}`);
 const open = (template: TemplateCard) => openDefaultTemplate(template);
+const templateHref = (template: TemplateCard) => router.resolve({ name: "designer", params: { id: template.id } }).href;
+// A plain click opens it here (the row's own click); Ctrl / ⌘ / Shift / middle
+// click leave it to the browser (a new tab or window)
+function openFromLink(event: MouseEvent, template: TemplateCard): void {
+  event.stopPropagation();
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+  event.preventDefault();
+  open(template);
+}
 
 const COLUMNS: TemplateSort[] = ["name", "lastModified", "createdAt"];
-// Default templates: Open and Duplicate; the tenant's own server templates
-// also Delete (all run by TemplateMenu)
-const DEFAULT_ACTIONS = [
-  { key: "open", icon: ExternalLink },
-  { key: "duplicate", icon: Copy },
-] as const;
+// No Open button: the name (a link) and the row open the template. Default
+// templates: Duplicate; the tenant's own also Delete (run by TemplateMenu)
+const DEFAULT_ACTIONS = [{ key: "duplicate", icon: Copy }] as const;
 const SERVER_ACTIONS = [...DEFAULT_ACTIONS, { key: "delete", icon: Trash2 }] as const;
 const menuRef = ref<InstanceType<typeof TemplateMenu> | null>(null);
+// Right-click on a row: Open / Open in new tab / Copy link, Duplicate, Delete
+const wrapRef = ref<HTMLElement | null>(null);
+useTemplateContextMenu(wrapRef, () => props.templates, () => menuRef.value, () => props.kind);
 
 // Only the rows on screen (and a few around them) are drawn
 const ROW_HEIGHT = 53;
@@ -230,11 +252,14 @@ tbody tr:last-child td {
   gap: 10px;
   min-width: 0;
 }
-.name-cell strong {
+/* The name: plain text (a link underneath, for a new tab), no underline */
+.name-link {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   color: #1c1b26;
   font-weight: 600;
+  text-decoration: none;
 }
 .file-icon {
   display: grid;

@@ -34,12 +34,12 @@
             class="element-item"
             :data-tile="element.type"
             :class="{
-              'is-disabled': isUnavailable(element.type),
+              'is-added': isUnavailable(element.type),
               'is-open': tileMenu?.type === element.type,
               'has-preview': !!presetPreviews[element.type],
             }"
             :draggable="!isUnavailable(element.type)"
-            :aria-haspopup="hasTileMenu(element.type) ? 'dialog' : undefined"
+            :aria-haspopup="hasTileMenu(element.type) || isUnavailable(element.type) ? 'dialog' : undefined"
             @dragstart="handleDragStart($event, element)"
             @click="handleTileClick($event, element)"
             @mouseenter="showTileCard($event, element)"
@@ -62,6 +62,11 @@
               <template v-else>{{ getElementIcon(element.type) }}</template>
             </span>
             <span class="element-name">{{ t(element.name) }}</span>
+            <!-- One per template and already there: a click offers Edit / Remove -->
+            <span v-if="isUnavailable(element.type)" class="added-badge">
+              <Check :size="10" :stroke-width="3" aria-hidden="true" />
+              {{ t("elementLibrary.added.badge") }}
+            </span>
           </div>
         </div>
         </template>
@@ -107,7 +112,27 @@
         :aria-label="tileMenuLabel"
         :style="{ left: tileMenu.x + 'px', top: tileMenu.y + 'px' }"
       >
-        <template v-if="tileMenu.type === PAGE_NUMBER_TYPE">
+        <!-- Page Border / Watermark already on the template: edit or remove it -->
+        <template v-if="isAddedMenu(tileMenu.type)">
+          <div class="tile-menu-title">{{ t(`elementLibrary.added.${addedKey(tileMenu.type)}.title`) }}</div>
+          <div class="table-kind-options">
+            <button type="button" class="table-kind-option" @click="chooseAddedAction('edit')">
+              <PencilLine :size="18" :stroke-width="1.75" aria-hidden="true" />
+              <span class="table-kind-text">
+                <span class="table-kind-name">{{ t(`elementLibrary.added.${addedKey(tileMenu.type)}.edit`) }}</span>
+                <span class="table-kind-desc">{{ t(`elementLibrary.added.${addedKey(tileMenu.type)}.editDesc`) }}</span>
+              </span>
+            </button>
+            <button type="button" class="table-kind-option is-remove" @click="chooseAddedAction('remove')">
+              <Trash2 :size="18" :stroke-width="1.75" aria-hidden="true" />
+              <span class="table-kind-text">
+                <span class="table-kind-name">{{ t(`elementLibrary.added.${addedKey(tileMenu.type)}.remove`) }}</span>
+                <span class="table-kind-desc">{{ t(`elementLibrary.added.${addedKey(tileMenu.type)}.removeDesc`) }}</span>
+              </span>
+            </button>
+          </div>
+        </template>
+        <template v-else-if="tileMenu.type === PAGE_NUMBER_TYPE">
           <div class="tile-menu-title">{{ t("pagination.choosePosition") }}</div>
           <div class="page-number-menu-options">
             <button
@@ -227,11 +252,13 @@ import { ref, computed, nextTick, onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
 import { NButton } from "naive-ui";
 import {
+  Check,
   ChevronDown,
   Database,
   Images,
   MousePointerClick,
   PencilLine,
+  Trash2,
   Upload,
 } from "@lucide/vue";
 import ReportDataPanel from "./designer/ReportDataPanel.vue";
@@ -280,6 +307,9 @@ interface Emits {
   (e: "insert-table", kind: "typed" | "data"): void;
   // The Image tile: a picture from the project's photos or the computer
   (e: "insert-image", from: "photos" | "computer"): void;
+  // The Page Border / Watermark already on the template: select it / remove it
+  (e: "edit-existing", type: string): void;
+  (e: "remove-existing", type: string): void;
 }
 
 // Use default values
@@ -399,10 +429,9 @@ function getFieldTypeName(className: string): string {
   return fieldType ? fieldType.label : className;
 }
 
-// Handle drag start
-// Only one page border and one watermark per template: the tile is turned off
-// once there is one, but stays clickable so the designer can explain why and
-// select the existing one
+// Only one page border and one watermark per template: once there is one, its
+// tile can't be dragged and shows "Added"; a click offers Edit (select it) and
+// Remove
 const hasPageBorder = computed(() => findPageBorder(bands.value) !== null);
 const hasWatermark = computed(() => findWatermark(bands.value) !== null);
 const isUnavailable = (type: string) =>
@@ -411,7 +440,7 @@ const isUnavailable = (type: string) =>
 // Hover text: why a tile is disabled, or what the tile adds (its own line in
 // elementLibrary.tileHints, else the preset's description)
 const tileHint = (type: string): string | undefined => {
-  if (isUnavailable(type)) return t(type === WATERMARK_TYPE ? "watermark.tileExists" : "framePresets.pageBorderExists");
+  if (isUnavailable(type)) return t("elementLibrary.added.hint");
   if (te(`elementLibrary.tileHints.${type}`)) return t(`elementLibrary.tileHints.${type}`);
   if (isFrameTemplateType(type)) return t(`framePresets.templateDescription.${type}`);
   if (isCoverDesignType(type) || isContentsDesignType(type)) return t(`pageDesigns.designs.${type}.tileHint`);
@@ -437,11 +466,11 @@ function showTileCard(event: MouseEvent, element: any): void {
   tileCardTimer = setTimeout(() => {
     if (tileMenu.value) return;
     const rect = tile.getBoundingClientRect();
-    const unavailable = isUnavailable(element.type);
+    const added = isUnavailable(element.type);
     tileCard.value = {
       name: t(element.name),
       text: tileHint(element.type),
-      how: unavailable
+      how: added
         ? undefined
         : t(hasTileMenu(element.type) ? "elementLibrary.tileHowChoose" : "elementLibrary.tileHowAdd"),
       x: rect.right + MENU_GAP,
@@ -473,7 +502,6 @@ function handleDragStart(event: DragEvent, element: any): void {
   closeTileMenu();
   if (isUnavailable(element.type)) {
     event.preventDefault();
-    emit("add-element", element);
     return;
   }
   emit("drag-start", event, element);
@@ -481,8 +509,12 @@ function handleDragStart(event: DragEvent, element: any): void {
 
 // The Page Number, Chart, Barcode, Table and Image tiles ask a question first
 // (where / which type / typed or project data / which picture) when clicked;
-// dragging them drops a default one
-type TileMenuType = typeof PAGE_NUMBER_TYPE | "chart" | "barcode" | "table" | "image";
+// dragging them drops a default one. The Page Border / Watermark tile, once
+// there is one, offers Edit / Remove instead
+type AddedTileType = typeof PAGE_BORDER_TYPE | typeof WATERMARK_TYPE;
+type TileMenuType = typeof PAGE_NUMBER_TYPE | "chart" | "barcode" | "table" | "image" | AddedTileType;
+const isAddedMenu = (type: string): type is AddedTileType => type === PAGE_BORDER_TYPE || type === WATERMARK_TYPE;
+const addedKey = (type: AddedTileType) => (type === WATERMARK_TYPE ? "watermark" : "pageBorder");
 const hasTileMenu = (type: string): type is TileMenuType =>
   type === PAGE_NUMBER_TYPE || type === "chart" || type === "barcode" || type === "table" || type === "image";
 
@@ -510,6 +542,10 @@ function handleTileClick(event: MouseEvent, element: any): void {
     openTileMenu(element.type, event.currentTarget as HTMLElement);
     return;
   }
+  if (isUnavailable(element.type) && isAddedMenu(element.type)) {
+    openTileMenu(element.type, event.currentTarget as HTMLElement);
+    return;
+  }
   const now = Date.now();
   if (lastAdded && lastAdded.type === element.type && now - lastAdded.at < DOUBLE_CLICK_MS) return;
   lastAdded = { type: element.type, at: now };
@@ -523,6 +559,7 @@ const tileMenuLabel = computed(() => {
   if (tileMenu.value?.type === "barcode") return t("barcode.chooseType");
   if (tileMenu.value?.type === "table") return t("customTable.chooseKind");
   if (tileMenu.value?.type === "image") return t("pictureChooser.tile.chooseKind");
+  if (tileMenu.value && isAddedMenu(tileMenu.value.type)) return t(`elementLibrary.added.${addedKey(tileMenu.value.type)}.title`);
   return t("pagination.choosePosition");
 });
 const tileMenuRef = ref<HTMLElement | null>(null);
@@ -599,6 +636,14 @@ function chooseTableKind(kind: "typed" | "data"): void {
 function chooseImageKind(from: "photos" | "computer"): void {
   closeTileMenu();
   emit("insert-image", from);
+}
+
+function chooseAddedAction(action: "edit" | "remove"): void {
+  const type = tileMenu.value?.type;
+  closeTileMenu();
+  if (!type || !isAddedMenu(type)) return;
+  if (action === "edit") emit("edit-existing", type);
+  else emit("remove-existing", type);
 }
 
 function chooseBarcodeType(barcodeType: BarcodeType): void {
@@ -761,10 +806,25 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 0 0 1px rgba(124, 92, 247, 0.28);
 }
 
-.element-item.is-disabled,
-.element-item.is-disabled:hover {
-  opacity: 0.45;
-  cursor: not-allowed;
+/* Page Border / Watermark already there: not dragged, a click opens Edit / Remove */
+.element-item.is-added {
+  position: relative;
+  cursor: pointer;
+}
+.added-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px 1px 4px;
+  border-radius: 999px;
+  background: #e7f6ef;
+  color: #15803d;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
 }
 
 .element-item {
@@ -1107,6 +1167,17 @@ onBeforeUnmount(() => {
   border-color: #6440f4;
   background-color: #f1edff;
   color: #1f2937;
+}
+
+/* Remove is red all the time (the app's Delete rule) */
+.table-kind-option.is-remove,
+.table-kind-option.is-remove .table-kind-name {
+  color: #dc2626;
+}
+.table-kind-option.is-remove:hover,
+.table-kind-option.is-remove:focus-visible {
+  border-color: #dc2626;
+  background-color: #fef2f2;
 }
 
 .table-kind-text {

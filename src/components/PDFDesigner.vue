@@ -84,6 +84,7 @@
           :compact="headerTier >= 3"
           @create-new-file="createNewFile"
           @open-jrxml="openJrxmlFile"
+          @duplicate-template="askDuplicateFromList"
         />
 
         <!-- 5. Undo / Redo -->
@@ -262,6 +263,8 @@
           @insert-barcode="addBarcode"
           @insert-table="addTable"
           @insert-image="openImageTileChooser"
+          @edit-existing="selectExistingSingleton"
+          @remove-existing="removeExistingSingleton"
           @add-field="handleAddField"
           @edit-field="handleEditField"
           @delete-field="handleDeleteField"
@@ -305,10 +308,6 @@
             <strong>{{ t(`${openedTemplateTexts}.barTitle`, { name: openedDefaultTemplate?.name }) }}</strong>
             {{ t(`${openedTemplateTexts}.barText`) }}
           </span>
-          <button type="button" :title="t('reportCatalog.copy.hint')" @click="copyDialogOpen = true">
-            <Copy :size="14" :stroke-width="2.25" aria-hidden="true" />
-            {{ t("home.menu.duplicate") }}
-          </button>
         </div>
         <!-- On the body (the canvas area moves with a transform); keys typed in
              it never reach the designer's shortcuts -->
@@ -317,9 +316,9 @@
             <ConfirmModal
               v-model:visible="copyDialogOpen"
               :title="t('reportCatalog.copy.title')"
-              :message="t('reportCatalog.copy.message', { name: openedDefaultTemplate?.name })"
+              :message="t('reportCatalog.copy.message', { name: copyTarget?.name })"
               :confirm-text="t('home.menu.duplicate')"
-              @confirm="duplicateOpenedTemplate"
+              @confirm="duplicateTemplate"
             />
             <!-- The copy is made: open it now, or stay on the default -->
             <ConfirmModal
@@ -469,6 +468,22 @@
         <!-- Element properties component -->
         <Transition name="right-panel-fade">
         <div v-show="rightPanelTab === 'properties'">
+          <!-- Nothing selected: the template itself, with Duplicate (the same
+               place for a default template and the user's own; outside the
+               read-only fieldset so a default can be duplicated) -->
+          <div
+            v-if="!selectedElement && !templateBusy && (viewingDefaultTemplate || isServerTemplateId(currentFileId))"
+            class="template-copy-card"
+          >
+            <span class="template-copy-text">
+              <strong>{{ t("reportCatalog.copy.cardTitle") }}</strong>
+              <small>{{ t("reportCatalog.copy.hint") }}</small>
+            </span>
+            <button type="button" @click="askDuplicateOpenTemplate">
+              <Copy :size="14" :stroke-width="2.25" aria-hidden="true" />
+              {{ t("home.menu.duplicate") }}
+            </button>
+          </div>
           <!-- A default template: its settings shown, nothing can be changed -->
           <fieldset class="read-only-fieldset" :disabled="editLocked">
           <ElementProperties
@@ -3077,6 +3092,25 @@ const rejectSecondWatermark = (): boolean => {
   notification.info(t("watermark.exists"));
   selectElement(existing.bandIndex, existing.elementIndex);
   return true;
+};
+
+// The Page Border / Watermark tile's menu once there is one (Element Library):
+// Edit selects it (its panel opens), Remove takes it off, one undo step
+const findSingleton = (type: string) =>
+  type === WATERMARK_TYPE ? findWatermark(bands.value) : findPageBorder(bands.value);
+const selectExistingSingleton = (type: string): void => {
+  const existing = findSingleton(type);
+  if (existing) selectElement(existing.bandIndex, existing.elementIndex);
+};
+const removeExistingSingleton = (type: string): void => {
+  const existing = findSingleton(type);
+  if (!existing) return;
+  saveStateToHistory();
+  bands.value[existing.bandIndex]?.elements.splice(existing.elementIndex, 1);
+  selectedElement.value = null;
+  selectedElements.value = [];
+  updateJRXML();
+  notification.success(t(`elementLibrary.added.${type === WATERMARK_TYPE ? "watermark" : "pageBorder"}.removed`));
 };
 
 // The Background band (made when missing), as tall as the printable area
@@ -6482,23 +6516,51 @@ function emptyTemplateJrxml(): string {
   return reportStore.jrxmlContent;
 }
 
-// Duplicate in the designer's bar: the server copies the template being
-// looked at (POST /v2/reports/copy); the copy shows up in Templates
+// Duplicate (asked first): the server copies a template (POST /v2/reports/copy)
+// and the copy shows up in Templates. From the default template's bar, the ⌄
+// by the template's name (the open template) or a row of File → Open
 const copyTemplate = useCopyTemplate();
+// What the question is about: its server id, name, and whether it is the
+// template open here (its latest changes are saved first)
+const copyTarget = ref<{ id: string; name: string; current: boolean } | null>(null);
 // The copy just made: asked whether to open it (OpenCopy popup)
 const madeCopy = ref<{ id: string; name: string } | null>(null);
 const openCopyDialog = ref(false);
-function duplicateOpenedTemplate(): void {
-  const opened = openedDefaultTemplate.value;
-  if (!opened?.sourceId) return;
-  copyTemplate.mutate(opened.sourceId, {
+function askDuplicate(target: { id: string; name: string; current: boolean }): void {
+  copyTarget.value = target;
+  copyDialogOpen.value = true;
+}
+// The open template: a default being looked at (its server id), else the tenant's own
+function askDuplicateOpenTemplate(): void {
+  const opened = viewingDefaultTemplate.value ? openedDefaultTemplate.value : null;
+  const id = opened?.sourceId ?? currentFileId.value;
+  if (!isServerTemplateId(id)) return;
+  askDuplicate({ id, name: opened?.name ?? (currentFileName.value.trim() || openedTemplateName), current: true });
+}
+// A template picked in File → Open (it may be the one open here)
+function askDuplicateFromList(template: { id: string; name: string }): void {
+  askDuplicate({ ...template, current: template.id === currentFileId.value });
+}
+async function duplicateTemplate(): Promise<void> {
+  const target = copyTarget.value;
+  if (!target) return;
+  // The open template's latest changes reach the server first, so the copy has them
+  if (target.current && !readOnlyTemplate.value) {
+    await finishTyping();
+    const saved = await serverSave.flush(true);
+    if (!saved) {
+      notification.error(t("reportCatalog.copy.notSaved"));
+      return;
+    }
+  }
+  copyTemplate.mutate(target.id, {
     onSuccess: async (answer) => {
-      const id = answer?.id ?? (await fetchNewestCopyId(opened.name).catch(() => null));
+      const id = answer?.id ?? (await fetchNewestCopyId(target.name).catch(() => null));
       if (!id) {
-        notification.success(t("reportCatalog.copy.done", { name: opened.name }));
+        notification.success(t("reportCatalog.copy.done", { name: target.name }));
         return;
       }
-      madeCopy.value = { id, name: answer?.report?.name || opened.name };
+      madeCopy.value = { id, name: answer?.report?.name || target.name };
       openCopyDialog.value = true;
     },
     onError: async (error) =>
@@ -9720,22 +9782,49 @@ const moveElementZOrder = (direction: "front" | "back") => {
   color: #1c1b26;
   margin-right: 4px;
 }
-.default-template-bar button {
+/* Settings panel, nothing selected: the template's Duplicate */
+.template-copy-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f5f3fb;
+}
+.template-copy-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.template-copy-text strong {
+  color: #1c1b26;
+  font-size: 12.5px;
+}
+.template-copy-text small {
+  color: #6e6a80;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.template-copy-card button {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border: 0;
+  border: 1px solid rgba(100, 64, 244, 0.35);
   border-radius: 7px;
-  background: #6440f4;
-  color: #ffffff;
+  background: #ffffff;
+  color: #5b3ee0;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
-.default-template-bar button:hover {
-  background: #5530e0;
+.template-copy-card button:hover {
+  background: #f1edff;
+  border-color: #6440f4;
 }
 /* A default template's file is being fetched: a skeleton page over the canvas */
 .opening-template {
