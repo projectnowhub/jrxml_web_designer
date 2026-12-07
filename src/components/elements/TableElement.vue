@@ -575,24 +575,26 @@ function onDragLeave(event: DragEvent) {
   gap: 5px;
   height: 24px;
   padding: 0 10px;
-  border: 1px solid #6440f4;
+  /* Soft Lavender, as the Preview PDF button; the app's font, never the page's */
+  border: 1px solid #7257c7;
   border-radius: 999px;
-  background: #6440f4;
+  background: #7257c7;
   color: #ffffff;
-  font-family: inherit;
+  font-family: var(--app-font);
   font-size: 11.5px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(100, 64, 244, 0.3);
+  box-shadow: 0 2px 6px rgba(114, 87, 199, 0.3);
   transform: scale(var(--hs));
   transform-origin: bottom right;
   transition: background 0.12s ease;
 }
 
 .dt-edit-data:hover {
-  background: #5530e0;
+  border-color: #634ab3;
+  background: #634ab3;
 }
 
 .dt-column-frame {

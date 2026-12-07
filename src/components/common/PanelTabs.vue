@@ -80,8 +80,11 @@ const activeIndex = computed(() => Math.max(0, props.tabs.findIndex((tab) => tab
   border: none;
   border-radius: 7px;
   background: transparent;
-  font-size: 12px;
-  font-weight: 500;
+  /* Capitals, like every heading in the side panels */
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: #6f6a7e;
   white-space: nowrap;
   cursor: pointer;

@@ -798,3 +798,277 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------
+   One frame per thing (2026-12-07): every settings group is one card;
+   nothing inside a card has a border of its own. Choices are soft grey
+   buttons / tiles that get a purple ring when chosen; inner blocks
+   (Section Heights' sections, Page Sections' ticks) are plain rows.
+   Applies to the right panel (all elements + Template Settings) and to
+   the Default Settings page. !important beats the panels' scoped styles.
+   ------------------------------------------------------------------ */
+:is(.element-properties, .default-settings-editor)
+  :is(.look-card, .mode-card, .when-card, .layout-card, .preset-swatch, .shape-swatch, .type-swatch,
+      .palette-option, .tdp-theme, .choice, .chip-btn, .look-btn, .shape-chip, .kind-btn, .seg-btn,
+      .th-seg-btn, .line-orientation-btn, .example, .tile-sheet) {
+  border-color: transparent !important;
+  background: #f4f3f8 !important;
+  box-shadow: none !important;
+}
+
+:is(.element-properties, .default-settings-editor)
+  :is(.look-card, .mode-card, .when-card, .layout-card, .preset-swatch, .shape-swatch, .type-swatch,
+      .palette-option, .tdp-theme, .choice, .chip-btn, .look-btn, .shape-chip, .kind-btn, .seg-btn,
+      .th-seg-btn, .line-orientation-btn, .example):hover {
+  background: #eeebf7 !important;
+}
+
+:is(.element-properties, .default-settings-editor)
+  :is(.look-card, .mode-card, .when-card, .layout-card, .preset-swatch, .shape-swatch, .type-swatch,
+      .palette-option, .tdp-theme, .choice, .chip-btn, .look-btn, .shape-chip, .kind-btn, .seg-btn,
+      .th-seg-btn, .line-orientation-btn, .example).active {
+  background: #efeafe !important;
+  box-shadow: inset 0 0 0 1.5px #6440f4 !important;
+  color: #5b3ee0;
+}
+
+/* A group of segmented buttons: no frame around the group either */
+:is(.element-properties, .default-settings-editor) :is(.line-orientation-group, .tdp-seg) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Page Sections: plain ticks, no box around each */
+:is(.element-properties, .default-settings-editor) .setup-band {
+  border-color: transparent !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+}
+
+/* Section Heights: one card, each section a plain row with a line between */
+:is(.element-properties, .default-settings-editor) .heights-card .template-band-card,
+:is(.element-properties, .default-settings-editor) .setup-card .template-band-card,
+.default-settings-editor .defaults-card .band-limit-card {
+  padding: 10px 0 !important;
+  border: none !important;
+  border-top: 1px solid #f0eff5 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Delete: a soft red button, not an outlined box */
+.element-properties .delete-element-btn {
+  border-color: transparent !important;
+  background: #fef2f2 !important;
+}
+.element-properties .delete-element-btn:hover {
+  background: #dc2626 !important;
+  color: #fff !important;
+}
+
+/* Section Heights as one small table: Section | Height | Min | Max */
+.element-properties .band-cards-grid.is-table {
+  display: grid;
+  gap: 0;
+}
+.element-properties .band-table-head,
+.element-properties .band-cards-grid.is-table .template-band-card {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px !important;
+}
+.element-properties .band-table-head {
+  padding-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9a96aa;
+}
+.element-properties .band-cards-grid.is-table .template-band-card {
+  padding: 7px 0 !important;
+}
+.element-properties .band-cards-grid.is-table .template-band-header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.element-properties .band-cards-grid.is-table .band-limit-inputs,
+.element-properties .band-cards-grid.is-table .band-limit-input-group {
+  display: contents !important;
+}
+/* The heading row names the columns: the per-row labels stay for screen readers only */
+.element-properties .band-cards-grid.is-table .band-limit-input-group > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.element-properties .band-cards-grid.is-table .input-unit-wrapper {
+  min-width: 0;
+}
+.element-properties .band-cards-grid.is-table .input-unit-wrapper .unit {
+  display: none;
+}
+.element-properties .band-cards-grid.is-table .band-badge-auto {
+  font-size: 9.5px;
+  padding: 1px 6px;
+}
+
+/* The same table on the Default Settings page */
+.default-settings-editor .band-limits-grid.is-table {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 0 !important;
+  max-width: 640px;
+}
+.default-settings-editor .band-table-head,
+.default-settings-editor .band-limits-grid.is-table .band-limit-card {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 10px !important;
+}
+.default-settings-editor .band-table-head {
+  padding-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9a96aa;
+}
+.default-settings-editor .band-limits-grid.is-table .band-limit-card {
+  padding: 8px 0 !important;
+  border: none !important;
+  border-top: 1px solid #f0eff5 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.default-settings-editor .band-limits-grid.is-table :is(.band-limit-inputs, .band-limit-input-group) {
+  display: contents !important;
+}
+.default-settings-editor .band-limits-grid.is-table .band-limit-input-group > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.default-settings-editor .band-limits-grid.is-table .band-limit-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+/* Inner blocks of a card: a light background instead of a frame */
+:is(.element-properties, .default-settings-editor) :is(.tdp-editor, .tdp-based-on, .note.box) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+:is(.element-properties, .default-settings-editor) :is(.tdp-editor, .tdp-based-on) {
+  background: #f8f7fb !important;
+}
+
+/* v-show hides the Background row with an inline display: none: keep it hidden */
+.element-properties .band-cards-grid.is-table .template-band-card[style*="display: none"] {
+  display: none !important;
+}
+
+/* Page Sections: "Required" right after the word Detail, not at the far edge */
+:is(.element-properties, .default-settings-editor) .setup-band .setup-required {
+  margin-left: 4px !important;
+}
+
+/* Section Heights' fields are white; only the disabled one (Detail) is grey */
+.element-properties .band-cards-grid.is-table .input-unit-wrapper:not(.is-disabled),
+.element-properties .band-cards-grid.is-table .input-unit-wrapper:not(.is-disabled) input,
+.default-settings-editor .band-limits-grid.is-table .input-unit-wrapper:not(.is-disabled),
+.default-settings-editor .band-limits-grid.is-table .input-unit-wrapper:not(.is-disabled) input {
+  background: #fff !important;
+}
+
+/* Tick boxes: 18px, rounded, a soft grey edge; ticked = purple with a crisp
+   white tick, centred by the box's own grid (two CSS borders, no icon file) */
+:is(.element-properties, .default-settings-editor) input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid #c9c4d8;
+  border-radius: 5px;
+  /* Not ticked: a light grey box */
+  background: #f1f0f5;
+  box-shadow: 0 1px 2px rgba(23, 20, 44, 0.06);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+:is(.element-properties, .default-settings-editor) input[type="checkbox"]::after {
+  content: "";
+  width: 5px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2.25px 2.25px 0;
+  border-radius: 0 0 1px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.12s ease;
+}
+:is(.element-properties, .default-settings-editor) input[type="checkbox"]:hover:not(:disabled) {
+  border-color: #8d78d6;
+}
+:is(.element-properties, .default-settings-editor) input[type="checkbox"]:checked {
+  /* Soft Lavender (--tp-ink #7257c7), as the Preview PDF button */
+  border-color: #7257c7;
+  background: #7257c7;
+  box-shadow: 0 1px 3px rgba(114, 87, 199, 0.3);
+}
+:is(.element-properties, .default-settings-editor) input[type="checkbox"]:checked::after {
+  transform: rotate(45deg) scale(1);
+}
+:is(.element-properties, .default-settings-editor) input[type="checkbox"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(124, 92, 247, 0.22);
+}
+:is(.element-properties, .default-settings-editor) input[type="checkbox"]:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* Card titles (Paper, Page Margins, Font…) look like the left side's headings */
+:is(.element-properties, .default-settings-editor) :is(h4, h5) {
+  /* The left side's section headings: small grey capitals */
+  color: #6f6a7e !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+/* The right panel and Default Settings always use the app's font (Geist), like
+   the left side; only the page itself (the report) uses its report font */
+:is(.element-properties, .default-settings-editor) {
+  font-family: var(--app-font);
+}
+
+/* The panel's own title (Template Settings, Text, Box…): a softer dark grey,
+   not near-black, a step above the grey card headings */
+.element-properties .panel-header h3 {
+  /* Capitals like every heading in both panels; a little larger and darker
+     than the card headings, as the panel's own title */
+  color: #45405a !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}

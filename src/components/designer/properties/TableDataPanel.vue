@@ -1090,17 +1090,21 @@ function setRowSize(key: "headerHeight" | "rowHeight", event: Event) {
   width: 100%;
   height: 32px;
   margin-top: 12px;
-  border: 1px solid var(--prop-primary-color, #6440f4);
-  border-radius: 6px;
-  background: var(--prop-primary-color, #6440f4);
+  /* Soft Lavender, as the Preview PDF button */
+  border: 1px solid #7257c7;
+  border-radius: 8px;
+  background: #7257c7;
   color: #fff;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(114, 87, 199, 0.2);
+  transition: background-color 0.15s ease;
 }
 
 .tdp-btn:hover {
-  filter: brightness(1.05);
+  border-color: #634ab3;
+  background: #634ab3;
 }
 
 .tdp-themes {

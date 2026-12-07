@@ -586,8 +586,6 @@
       @cancel="settleConfirm(false)"
     />
 
-    <!-- Preview PDF first asks which project the report is for -->
-    <ChooseProjectModal v-model:visible="showProjectQuestion" @confirm="showPreviewWindow" />
 
     <!-- PDF preview modal -->
     <PdfPreviewModal
@@ -773,7 +771,6 @@ import { keyLabel } from "@/utils/helpDocs";
 import FieldManagementModal from "./modals/FieldManagementModal.vue";
 import PdfPreviewModal from "./modals/PdfPreviewModal.vue";
 import ConfirmModal from "./modals/ConfirmModal.vue";
-import ChooseProjectModal from "./modals/ChooseProjectModal.vue";
 import FillContentsModal, { type FillMode } from "./modals/FillContentsModal.vue";
 import TableConfigModal from "./modals/TableConfigModal.vue";
 import ChartConfigModal from "./modals/ChartConfigModal.vue";
@@ -6880,12 +6877,12 @@ const regenerateJRXML = (): void => {
   notification.info(t("editor.jrxmlRegenerated"));
 };
 
-// Preview PDF: first a short question, which project the report is for (a
-// template has none; the session's last choice is filled in), then the
-// preview window
+// Preview PDF: the preview window opens at once. With a project already chosen
+// this session it is shown at the top and the PDF is made for it; with none, the
+// window asks in its middle (a template has no project of its own)
 const openPdfPreview = (): void => {
   flushAutoSave();
-  showProjectQuestion.value = true;
+  showPreviewWindow();
 };
 
 // The project chosen: the preview opens at once and waits for the report
@@ -8642,7 +8639,6 @@ onUnmounted(() => {
 
 // PDF preview related state
 const showPdfPreview = ref(false);
-const showProjectQuestion = ref(false);
 
 // Field management related state
 const showFieldModal = ref(false);
@@ -9651,20 +9647,21 @@ const moveElementZOrder = (direction: "front" | "back") => {
 }
 
 .header-btn-primary {
-  background: linear-gradient(135deg, #7c5cf7, #6366f1);
+  /* Soft Lavender, the Templates page's colour (--tp-ink #7257c7) */
+  background: #7257c7;
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.22);
+  box-shadow: 0 4px 14px rgba(114, 87, 199, 0.22);
 }
 
 .header-btn-primary:hover {
-  background: linear-gradient(135deg, #6e4de8, #5558ea);
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.3);
+  background: #634ab3;
+  box-shadow: 0 6px 18px rgba(114, 87, 199, 0.3);
   transform: translateY(-1px);
 }
 
 .header-btn-primary:active {
   transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.18);
+  box-shadow: 0 2px 8px rgba(114, 87, 199, 0.18);
 }
 
 .header-btn.is-icon {

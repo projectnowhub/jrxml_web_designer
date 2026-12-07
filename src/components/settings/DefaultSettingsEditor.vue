@@ -64,7 +64,14 @@
             {{ t("defaultSettings.original") }}
           </button>
         </div>
-        <div class="band-limits-grid">
+        <div class="band-limits-grid is-table">
+          <!-- One small table: a row per section, the columns named once -->
+          <div class="band-table-head" aria-hidden="true" style="order: -1">
+            <span>{{ t("properties.section") }}</span>
+            <span>{{ t("bottomPanel.defaultShort") }}</span>
+            <span>{{ t("properties.minHeight") }}</span>
+            <span>{{ t("properties.maxHeight") }}</span>
+          </div>
           <div
             v-for="type in RESIZABLE_BANDS"
             :key="type"

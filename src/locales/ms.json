@@ -523,7 +523,8 @@
     "insertFieldLabel": "Masukkan medan data",
     "outline": "Garis luar",
     "lineSettings": "Garisan",
-    "choosePictureButton": "Pilih gambar"
+    "choosePictureButton": "Pilih gambar",
+    "section": "Bahagian"
   },
   "bottomPanel": {
     "pageSettings": "Tetapan Lalai",
@@ -688,6 +689,9 @@
     },
     "saving": "Menyimpan perubahan anda…",
     "savingHint": "PDF dibuat daripada templat yang disimpan pada pelayan, jadi perubahan terkini anda dihantar dahulu.",
+    "stepSaving": "Menyimpan perubahan anda…",
+    "stepSaved": "Perubahan disimpan",
+    "stepBuilding": "Membuat PDF…",
     "stepSave": "Simpan perubahan anda",
     "stepBuild": "Buat PDF",
     "building": "Sedang membuat PDF anda…",
@@ -718,7 +722,8 @@
       "byDimension": "mengikut {name}",
       "total": "Jumlah",
       "printsNothing": "tidak dicetak sehingga ini dibetulkan."
-    }
+    },
+    "removeProject": "Buang projek ini"
   },
   "displayRules": {
     "ruleType": "Peraturan Paparan",

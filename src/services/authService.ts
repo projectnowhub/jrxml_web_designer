@@ -13,6 +13,7 @@ import type { AccessTokenClaims, AuthUser, LoginErrorQuery, LoginOptions, TokenR
 import { isDesktopApp } from "@/utils/desktopApp";
 import { queryClient } from "../queries/queryClient";
 import { USER_SETTINGS_STORAGE_KEYS, WORKING_COPY_STORAGE_KEY } from "@/constants/constants";
+import { CHOSEN_PROJECT_STORAGE_KEY } from "@/stores/chosenProject";
 
 export const login = async (options: LoginOptions = {}): Promise<void> => {
   const clientId = getClientId(AUTH_CONFIG.clientId);
@@ -136,6 +137,8 @@ export const logout = async (redirectTo = "/login"): Promise<void> => {
   USER_SETTINGS_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
   // The open template's working copy is this user's
   localStorage.removeItem(WORKING_COPY_STORAGE_KEY);
+  // The project picked for Preview PDF was this session's
+  sessionStorage.removeItem(CHOSEN_PROJECT_STORAGE_KEY);
 
   const isTauri = isDesktopApp();
 

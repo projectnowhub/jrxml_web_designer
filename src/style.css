@@ -34,7 +34,11 @@ button {
   line-height: inherit;
 }
 
+/* Fields take the app's font (Geist): browsers give inputs, dropdowns and
+   text areas their own system font otherwise */
 input,
+select,
+optgroup,
 textarea {
   font-family: inherit;
   font-size: inherit;

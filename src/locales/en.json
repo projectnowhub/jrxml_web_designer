@@ -523,7 +523,8 @@
     "insertFieldLabel": "Insert a data field",
     "outline": "Outline",
     "lineSettings": "Line",
-    "choosePictureButton": "Choose picture"
+    "choosePictureButton": "Choose picture",
+    "section": "Section"
   },
   "bottomPanel": {
     "pageSettings": "Default Settings",
@@ -688,6 +689,9 @@
     },
     "saving": "Saving your changes…",
     "savingHint": "The PDF is made from the template saved on the server, so your latest changes go first.",
+    "stepSaving": "Saving your changes…",
+    "stepSaved": "Changes saved",
+    "stepBuilding": "Making the PDF…",
     "stepSave": "Save your changes",
     "stepBuild": "Make the PDF",
     "building": "Making your PDF…",
@@ -718,7 +722,8 @@
       "byDimension": "by {name}",
       "total": "Total",
       "printsNothing": "prints nothing until this is fixed."
-    }
+    },
+    "removeProject": "Remove this project"
   },
   "displayRules": {
     "ruleType": "Display Rule",

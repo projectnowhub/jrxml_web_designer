@@ -103,12 +103,18 @@
 
       <!-- PDF Preview -->
       <div class="pdf-panel">
-        <div class="pdf-toolbar">
-          <!-- The project the report is made for: a template has none, so
-               it is picked here (kept for this session) -->
+        <!-- Shown once a project is chosen: before that the middle of the window
+             asks for it, so the choice never appears twice -->
+        <div v-if="chosenProject.project" class="pdf-toolbar">
+          <!-- The project the report is made for (kept for this session): switched here -->
           <div class="pdf-project" data-help="preview-project">
             <span class="pdf-project-label">{{ t("pdfPreview.projectLabel") }}</span>
-            <ProjectPicker :project="chosenProject.project" @choose="chosenProject.choose" />
+            <ProjectPicker
+              :project="chosenProject.project"
+              :clear-label="t('pdfPreview.removeProject')"
+              @choose="chosenProject.choose"
+              @clear="removeProject"
+            />
           </div>
           <n-button type="primary" size="small" :disabled="!chosenProject.project" @click="generatePreview" :loading="isGenerating">
             <template #icon><RefreshCw :size="13" /></template>
@@ -122,6 +128,10 @@
             <span class="status-icon is-ask"><FolderKanban :size="22" aria-hidden="true" /></span>
             <strong>{{ t("pdfPreview.chooseTitle") }}</strong>
             <span>{{ t("pdfPreview.chooseHint") }}</span>
+            <!-- Picked right here: the PDF is then made for it -->
+            <div class="pdf-choose-picker">
+              <ProjectPicker :project="chosenProject.project" inline @choose="chosenProject.choose" />
+            </div>
           </div>
           <!-- Being made: a page drawn as skeletons -->
           <div v-else-if="pdfState === 'building'" class="pdf-status" role="status">
@@ -138,12 +148,12 @@
               <li :class="step === 'saving' ? 'is-current' : 'is-done'">
                 <LoaderCircle v-if="step === 'saving'" :size="14" class="pdf-step-spin" aria-hidden="true" />
                 <Check v-else :size="14" aria-hidden="true" />
-                {{ t("pdfPreview.stepSave") }}
+                {{ step === "saving" ? t("pdfPreview.stepSaving") : t("pdfPreview.stepSaved") }}
               </li>
               <li :class="{ 'is-current': step === 'building' }">
                 <LoaderCircle v-if="step === 'building'" :size="14" class="pdf-step-spin" aria-hidden="true" />
                 <Circle v-else :size="14" aria-hidden="true" />
-                {{ t("pdfPreview.stepBuild") }}
+                {{ step === "building" ? t("pdfPreview.stepBuilding") : t("pdfPreview.stepBuild") }}
               </li>
             </ol>
           </div>
@@ -165,22 +175,7 @@
 </template>
 
 <script setup lang="ts">
-import {
-  ArrowDownUp,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Circle,
-  CircleAlert,
-  Database,
-  FolderKanban,
-  Funnel,
-  Info,
-  LoaderCircle,
-  RefreshCw,
-  SquarePen,
-  Table2,
-} from "@lucide/vue";
+import { ArrowDownUp, Check, ChevronLeft, ChevronRight, Circle, CircleAlert, Database, FolderKanban, Funnel, Info, LoaderCircle, RefreshCw, SquarePen, Table2 } from "@lucide/vue";
 import BaseModal from "./BaseModal.vue";
 import DataGrid from "../common/DataGrid.vue";
 import PreviewChartCard from "./PreviewChartCard.vue";
@@ -415,6 +410,13 @@ watch(
   },
   { immediate: true },
 );
+
+// The chosen project removed: back to the question in the middle of the window
+function removeProject(): void {
+  chosenProject.clear();
+  setPreviewUrl("about:blank");
+  generatePreview();
+}
 
 // Another project picked: the PDF and the side panel's rows are made for it
 watch(
@@ -773,5 +775,10 @@ watch(
   color: #77718a;
   font-size: 11px;
   word-break: break-word;
+}
+.pdf-choose-picker {
+  width: min(420px, 100%);
+  margin-top: 10px;
+  text-align: left;
 }
 </style>
