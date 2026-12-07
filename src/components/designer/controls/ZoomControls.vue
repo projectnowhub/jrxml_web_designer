@@ -1,6 +1,7 @@
 <template>
   <div class="zoom-controls">
     <n-button
+      class="zoom-step-btn"
       @click="zoomOut"
       type="default"
       quaternary
@@ -90,6 +91,7 @@
     </div>
 
     <n-button
+      class="zoom-step-btn"
       @click="zoomIn"
       type="default"
       quaternary

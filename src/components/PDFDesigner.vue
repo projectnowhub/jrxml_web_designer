@@ -73,9 +73,12 @@
             />
           </div>
         </div>
+      </div>
 
-        <span v-if="showFileMenu && headerTier < 3" class="toolbar-divider"></span>
-
+      <!-- The tools: one light grey oval in the middle of the header (like
+           the home page's search box), every button a frameless oval inside
+           it. Moves aside when a long name or a narrow window needs the room -->
+      <div class="header-toolbar">
         <!-- 4. File: Make a copy of the user's own template (everyone); New /
              Open and a .jrxml from the computer for developers only. A
              default template's Duplicate is in its bar above the page -->
@@ -94,7 +97,7 @@
 
         <!-- 5. Undo / Redo -->
         <template v-if="headerTier < 5">
-          <span class="toolbar-divider"></span>
+          <span v-if="showFileMenu" class="toolbar-divider"></span>
           <div class="header-undo-redo" :inert="editLocked">
             <!-- Greyed out when there is nothing to undo / redo (kept clickable
                  so its tooltip still says why) -->
@@ -158,6 +161,11 @@
 
           <span class="toolbar-divider"></span>
 
+          <!-- 9. Snap & grid (dropdown) -->
+          <SnapMenu data-hint="snap" :compact="headerTier >= 2" />
+
+          <span v-if="SHOW_DEVELOPER_TOOLS" class="toolbar-divider"></span>
+
           <!-- 8. The bottom panel (developers only: JRXML Content, Report Bands,
                the settings JSONs). Default Settings have their own page (account menu) -->
           <button
@@ -173,11 +181,6 @@
           >
             <component :is="showBottomPanel ? PanelBottomClose : PanelBottom" :size="16" :stroke-width="2" aria-hidden="true" />
           </button>
-
-          <span v-if="SHOW_DEVELOPER_TOOLS" class="toolbar-divider"></span>
-
-          <!-- 9. Snap & grid (dropdown) -->
-          <SnapMenu data-hint="snap" :compact="headerTier >= 2" />
         </template>
       </div>
 
@@ -199,6 +202,8 @@
           <Download :size="16" :stroke-width="2" aria-hidden="true" />
           <span v-if="headerTier < 1">{{ t("actions.downloadJRXML") }}</span>
         </button>
+                  <span class="toolbar-divider"></span>
+
         <button
           type="button"
           class="header-btn header-btn-primary"
@@ -212,6 +217,8 @@
           <Eye :size="16" :stroke-width="2" aria-hidden="true" />
           <span v-if="headerTier < 5">{{ t("actions.previewPDF") }}</span>
         </button>
+
+        <span class="toolbar-divider"></span>
 
         <!-- 12. Account menu (language, sign out; the profile is edited in the CDP app) -->
         <AccountMenu data-help="account" />
@@ -9365,9 +9372,13 @@ const moveElementZOrder = (direction: "front" | "back") => {
   flex-direction: column;
 }
 
+/* Three parts: logo + name | the tool bar | Help, Preview, account. The two
+   sides share the room left over equally, so the bar sits in the exact middle
+   of the window; a side that needs more (a long name) takes it and the bar
+   moves aside rather than covering it */
 .designer-header {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   /* Height and look: styles/app-header.css (the same as the home page's) */
   padding: 0 var(--app-header-side);
@@ -9501,14 +9512,115 @@ const moveElementZOrder = (direction: "front" | "back") => {
   box-shadow: 0 0 0 3px rgba(124, 92, 247, 0.14);
 }
 
-/* Every toolbar control is one height (styles/app-header.css), so they line up */
-.designer-header :deep(.file-menu-container .n-button) {
-  height: var(--app-header-control);
-  border-radius: 8px;
+/* The tool bar: one white oval with the Help pill's thin border; nothing
+   in it has a frame of its own (one frame only) */
+.header-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  box-sizing: border-box;
+  height: var(--app-header-toolbar-height);
+  padding: 0 var(--app-header-toolbar-pad);
+  border: 1px solid var(--app-header-toolbar-border);
+  border-radius: 999px;
+  background: var(--app-header-toolbar-bg);
+  flex-wrap: nowrap;
 }
-.designer-header .header-undo-redo :deep(.n-button) {
-  width: var(--app-header-control);
+
+.header-toolbar:empty {
+  display: none;
+}
+
+/* Every button in it: one height, an oval, no frame, a light purple tint
+   when pointed at or open (the Help pill's colours) */
+.header-toolbar :deep(.page-split),
+.header-toolbar :deep(.page-btn),
+.header-toolbar :deep(.zoom-display-wrapper),
+.header-toolbar :deep(.snap-button),
+.header-toolbar .toolbar-btn {
   height: var(--app-header-control);
+  border: none !important;
+  border-radius: 999px !important;
+  background: transparent;
+  box-shadow: none;
+  color: #45425a;
+}
+
+.header-toolbar :deep(.n-button) {
+  --n-height: var(--app-header-control) !important;
+  --n-padding: 0 12px !important;
+  --n-border-radius: 999px !important;
+  --n-border: none !important;
+  --n-border-hover: none !important;
+  --n-border-pressed: none !important;
+  --n-border-focus: none !important;
+  --n-color: transparent !important;
+  --n-color-hover: var(--app-header-toolbar-hover) !important;
+  --n-color-pressed: var(--app-header-toolbar-hover) !important;
+  --n-color-focus: transparent !important;
+  --n-text-color: #45425a !important;
+  --n-text-color-hover: #5b3ee0 !important;
+  --n-text-color-pressed: #5b3ee0 !important;
+  --n-text-color-focus: #45425a !important;
+  --n-ripple-color: transparent !important;
+  font-weight: 600;
+}
+
+/* Icon-only buttons (undo / redo, zoom − / +, File as an icon, the panel) are round */
+.header-toolbar .header-undo-redo :deep(.n-button),
+.header-toolbar :deep(.zoom-step-btn),
+.header-toolbar :deep(.file-menu-container.is-compact .n-button),
+.header-toolbar .toolbar-btn {
+  --n-width: var(--app-header-control) !important;
+  --n-padding: 0 !important;
+  width: var(--app-header-control);
+  padding: 0;
+}
+
+.header-toolbar :deep(.page-split .page-btn-caret) {
+  padding: 0 10px 0 4px !important;
+}
+
+.header-toolbar :deep(.page-split .page-btn-main) {
+  padding-left: 12px;
+}
+
+.header-toolbar :deep(.zoom-display-wrapper) {
+  padding: 0 8px 0 10px;
+}
+
+.header-toolbar :deep(.snap-button) {
+  padding: 0 10px 0 12px;
+  font-weight: 600;
+}
+
+.header-toolbar :deep(.page-split:hover),
+.header-toolbar :deep(.page-split.is-open),
+.header-toolbar :deep(.zoom-display-wrapper:hover),
+.header-toolbar :deep(.snap-button:hover),
+.header-toolbar :deep(.snap-button.open),
+.header-toolbar .toolbar-btn:hover {
+  background: var(--app-header-toolbar-hover);
+  color: #5b3ee0;
+}
+
+/* The Page button's two halves share one oval: only the half pointed at is tinted more */
+.header-toolbar :deep(.page-split .page-btn:hover),
+.header-toolbar :deep(.page-split.is-open .page-btn) {
+  background: transparent;
+  color: #5b3ee0;
+}
+
+/* Typing a zoom value: a white oval with the purple ring */
+.header-toolbar :deep(.zoom-display-wrapper.focused) {
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(124, 92, 247, 0.35);
+}
+
+.header-toolbar .developer-panel-btn.is-open {
+  background: rgba(124, 92, 247, 0.16);
+  color: #6440f4;
 }
 
 .header-undo-redo {
@@ -9549,7 +9661,8 @@ const moveElementZOrder = (direction: "front" | "back") => {
   height: var(--app-header-button);
   padding: 0 16px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  /* An oval, like the Help pill */
+  border-radius: 999px;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 650;
