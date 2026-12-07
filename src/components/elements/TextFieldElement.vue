@@ -22,7 +22,7 @@
     <div
       class="text-element-inner"
       :style="[{ justifyContent: verticalFlexJustify }, rotationStyle]"
-      @mousedown="isEditing ? $event.stopPropagation() : undefined"
+      @mousedown="handleInnerMouseDown"
     >
       <!-- Rich contenteditable inline editor -->
       <div
@@ -573,6 +573,19 @@ const handleEditorMouseDown = () => {
     });
   };
   window.addEventListener('mouseup', onWindowMouseUp);
+};
+
+// While typing, the editing box is only as tall as its text (so it sits where
+// the text is drawn: top, middle or bottom). A click on the empty space around
+// it keeps the cursor in the text instead of ending the typing.
+const handleInnerMouseDown = (event: MouseEvent) => {
+  if (!isEditing.value) return;
+  event.stopPropagation();
+  const editor = editInput.value;
+  if (editor && !editor.contains(event.target as Node)) {
+    event.preventDefault();
+    placeCaretAtEnd(editor);
+  }
 };
 
 const handleEditorMouseUp = () => {
@@ -1630,9 +1643,13 @@ const handleStartEditing = () => {
   line-height: 0;
 }
 
+/* As tall as its text, never taller than the box (then it scrolls), so the
+   box's vertical alignment places it exactly where the text is drawn */
 .inline-edit-contenteditable {
   width: 100%;
-  height: 100%;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
   box-sizing: border-box;
   padding: 0;
   margin: 0;
