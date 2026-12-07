@@ -46,7 +46,6 @@ import {
   getEffectiveDefaultBandConfig,
   getEffectiveDefaultBandLimits,
 } from "@/constants/constants";
-import { syncTableTitles } from "@/utils/table/tableTitle";
 
 // What undo/redo restores: the whole report
 export interface ReportSnapshot {
@@ -414,9 +413,6 @@ export const useReportStore = defineStore("report", () => {
       }
       if (!reportProperties.value || !bands.value || !reportFields.value || !reportParameters.value) return;
       fitBandsToPage();
-      // Project tables' titles kept above their table (and gone with it),
-      // before the headings are read for the Table of Contents
-      syncTableTitles(bands.value, printableWidth.value);
       // Headings renumbered, contents lists that follow them rebuilt (part of
       // the change being written, so the same undo step)
       syncHeadings(bands.value, reportProperties.value);
@@ -446,8 +442,7 @@ export const useReportStore = defineStore("report", () => {
       // page carries on onto the next (not while dragging or resizing: the
       // canvas keeps that in bounds itself)
       if (!useEditorStore().isDraggingOrResizing && keepInSections()) {
-        // Pages added: tables' titles and the headings' pages follow
-        syncTableTitles(bands.value, printableWidth.value);
+        // Pages added: the headings' pages follow
         syncHeadings(bands.value, reportProperties.value);
       }
       // A Table of Contents on contents pages gets the contents pages it needs

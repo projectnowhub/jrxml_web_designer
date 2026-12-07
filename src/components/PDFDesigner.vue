@@ -74,17 +74,22 @@
           </div>
         </div>
 
-        <span v-if="SHOW_DEVELOPER_TOOLS && headerTier < 3" class="toolbar-divider"></span>
+        <span v-if="showFileMenu && headerTier < 3" class="toolbar-divider"></span>
 
-        <!-- 4. File Manager (developers only: New / Open, a .jrxml from the computer) -->
+        <!-- 4. File: Make a copy of the user's own template (everyone); New /
+             Open and a .jrxml from the computer for developers only. A
+             default template's Duplicate is in its bar above the page -->
         <FileManager
-          v-if="SHOW_DEVELOPER_TOOLS"
+          v-if="showFileMenu"
           ref="fileManagerRef"
           data-hint="file"
           :compact="headerTier >= 3"
+          :developer="SHOW_DEVELOPER_TOOLS"
+          :can-copy="canCopyTemplate"
           @create-new-file="createNewFile"
           @open-jrxml="openJrxmlFile"
           @duplicate-template="askDuplicateFromList"
+          @copy-open-template="askDuplicateOpenTemplate"
         />
 
         <!-- 5. Undo / Redo -->
@@ -308,6 +313,10 @@
             <strong>{{ t(`${openedTemplateTexts}.barTitle`, { name: openedDefaultTemplate?.name }) }}</strong>
             {{ t(`${openedTemplateTexts}.barText`) }}
           </span>
+          <button type="button" class="default-template-copy" @click="askDuplicateOpenTemplate">
+            <Copy :size="14" :stroke-width="2.25" aria-hidden="true" />
+            {{ t("home.menu.duplicate") }}
+          </button>
         </div>
         <!-- On the body (the canvas area moves with a transform); keys typed in
              it never reach the designer's shortcuts -->
@@ -468,22 +477,6 @@
         <!-- Element properties component -->
         <Transition name="right-panel-fade">
         <div v-show="rightPanelTab === 'properties'">
-          <!-- Nothing selected: the template itself, with Duplicate (the same
-               place for a default template and the user's own; outside the
-               read-only fieldset so a default can be duplicated) -->
-          <div
-            v-if="!selectedElement && !templateBusy && (viewingDefaultTemplate || isServerTemplateId(currentFileId))"
-            class="template-copy-card"
-          >
-            <span class="template-copy-text">
-              <strong>{{ t("reportCatalog.copy.cardTitle") }}</strong>
-              <small>{{ t("reportCatalog.copy.hint") }}</small>
-            </span>
-            <button type="button" @click="askDuplicateOpenTemplate">
-              <Copy :size="14" :stroke-width="2.25" aria-hidden="true" />
-              {{ t("home.menu.duplicate") }}
-            </button>
-          </div>
           <!-- A default template: its settings shown, nothing can be changed -->
           <fieldset class="read-only-fieldset" :disabled="editLocked">
           <ElementProperties
@@ -863,7 +856,6 @@ import {
   projectFieldSize,
 } from "@/utils/projectFields";
 import { buildProjectListTable } from "@/utils/projectTables";
-import { addTableTitle, dropTableTitleLink } from "@/utils/table/tableTitle";
 import { fetchDefaultTemplate, fetchNewestCopyId, useCopyTemplate } from "@/queries/reportCatalogQueries";
 import { ApiError } from "@/services/apiClient";
 import { reportServerErrorText } from "@/services/helpers/reportCatalogMappers";
@@ -3821,11 +3813,6 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
         if (bandPlan) applyDropInBand(bandIndex, newElement, bandPlan);
 
         targetBand.elements.push(newElement);
-        // A project list's table gets its title above it (the Table of
-        // Contents lists it)
-        if (newElement.type === "table" && (newElement as TableElement).binding) {
-          addTableTitle(targetBand, newElement as TableElement, getFrameTemplateContext());
-        }
 
         // Select the newly added element
         const newElementIndex = targetBand.elements.indexOf(newElement);
@@ -4215,9 +4202,6 @@ const applyTableConfig = (binding: TableDataBinding, rowCount: number) => {
   if (binding.list && !isProjectListSource(binding.sourceId)) delete binding.list;
 
   saveStateToHistory();
-  // A table getting its first data gets its title above it (below)
-  const firstData = !table?.binding?.sourceId;
-
   if (!table && newAt) {
     const band = bands.value[newAt.bandIndex];
     if (!band) return;
@@ -4254,12 +4238,6 @@ const applyTableConfig = (binding: TableDataBinding, rowCount: number) => {
   if (location.parentFrameIndex === undefined) {
     const plan = planDropInBand(location.bandIndex, table);
     if (plan.kind !== "tooTall") applyDropInBand(location.bandIndex, table, plan);
-    // Its title above it, with the table's name (the Table of Contents lists it)
-    const band = bands.value[location.bandIndex];
-    if (firstData && band?.type === BAND_TYPE_CONSTANTS.DETAIL && addTableTitle(band, table, getFrameTemplateContext())) {
-      location = { ...location, elementIndex: band.elements.indexOf(table) };
-      notification.info(t("tableTitle.added"));
-    }
   }
 
   selectElement(location.bandIndex, location.elementIndex, false, location.parentFrameIndex);
@@ -5915,8 +5893,6 @@ const processPastedElement = (
   // A pasted Table of Contents is a list of its own, never part of the one it
   // was copied from (a copied second column would share its rows)
   if (newElement.type === "contentsList") delete newElement.list?.continues;
-  // A copy of a table's title is an ordinary Sub-heading (its table keeps its own)
-  dropTableTitleLink(newElement);
   if (newElement.id) {
     newElement.id = `element_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   }
@@ -6065,6 +6041,16 @@ const fileManagerRef = ref<InstanceType<typeof FileManager> | null>(null);
 // text selected in it, so Ctrl+C / Ctrl+V / Delete went to the field and the
 // selected element was not copied, pasted or deleted. A click inside a text
 // being typed in, or on a field on the page, keeps it.
+// Where the mouse last was in the window (Ctrl+V pastes there); none once it
+// leaves the window
+let lastPointer: { clientX: number; clientY: number } | null = null;
+const notePointer = (event: PointerEvent) => {
+  lastPointer = { clientX: event.clientX, clientY: event.clientY };
+};
+const forgetPointer = (event: MouseEvent) => {
+  if (!event.relatedTarget) lastPointer = null;
+};
+
 const takeKeyboardForPage = (event: PointerEvent) => {
   const target = event.target as HTMLElement | null;
   if (!target?.closest?.(".designer-canvas")) return;
@@ -6223,7 +6209,9 @@ const handleKeyDown = (event: KeyboardEvent) => {
     // Paste an element (not while typing in a text or table cell on the page)
     if (isDesignAreaFocused.value && !isTextareaFocused && !isTyping) {
       event.preventDefault();
-      pasteElement();
+      // Where the mouse is: on a page, the copy's top-left corner goes there
+      // (off the pages, next to the original, as before)
+      pasteElement(lastPointer ?? undefined);
       return;
     }
   }
@@ -6537,6 +6525,14 @@ function askDuplicateOpenTemplate(): void {
   if (!isServerTemplateId(id)) return;
   askDuplicate({ id, name: opened?.name ?? (currentFileName.value.trim() || openedTemplateName), current: true });
 }
+// File → Make a copy: the open server template (a default or the user's
+// own), once it is open
+const canCopyTemplate = computed(
+  () =>
+    !templateBusy.value &&
+    (viewingDefaultTemplate.value ? isServerTemplateId(openedDefaultTemplate.value?.sourceId) : isServerTemplateId(currentFileId.value)),
+);
+const showFileMenu = computed(() => SHOW_DEVELOPER_TOOLS || canCopyTemplate.value);
 // A template picked in File → Open (it may be the one open here)
 function askDuplicateFromList(template: { id: string; name: string }): void {
   askDuplicate({ ...template, current: template.id === currentFileId.value });
@@ -6755,6 +6751,8 @@ onMounted(() => {
   // Add the keyboard event listener
   document.addEventListener("keydown", handleKeyDown);
   document.addEventListener("pointerdown", takeKeyboardForPage, true);
+  document.addEventListener("pointermove", notePointer, { passive: true });
+  document.addEventListener("mouseout", forgetPointer);
 
   // Add a mouse wheel event listener, used for the zoom feature
   const handleWheel = (event: Event) => {
@@ -6790,6 +6788,8 @@ onUnmounted(() => {
 
   // Remove the keyboard event listener
   document.removeEventListener("pointerdown", takeKeyboardForPage, true);
+  document.removeEventListener("pointermove", notePointer);
+  document.removeEventListener("mouseout", forgetPointer);
   const keydownListener = (window as any).pdfDesignerKeydownListener;
   if (keydownListener) {
     document.removeEventListener("keydown", keydownListener);
@@ -9770,6 +9770,25 @@ const moveElementZOrder = (direction: "front" | "back") => {
   color: #45425a;
   font-size: 12px;
 }
+.default-template-copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 5px 12px;
+  border: 1px solid rgba(100, 64, 244, 0.35);
+  border-radius: 7px;
+  background: #ffffff;
+  color: #5b3ee0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.default-template-copy:hover {
+  background: #f1edff;
+  border-color: #6440f4;
+}
 .default-template-bar > svg {
   flex: none;
   color: #6440f4;
@@ -9781,50 +9800,6 @@ const moveElementZOrder = (direction: "front" | "back") => {
 .default-template-bar strong {
   color: #1c1b26;
   margin-right: 4px;
-}
-/* Settings panel, nothing selected: the template's Duplicate */
-.template-copy-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 12px 12px 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #f5f3fb;
-}
-.template-copy-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.template-copy-text strong {
-  color: #1c1b26;
-  font-size: 12.5px;
-}
-.template-copy-text small {
-  color: #6e6a80;
-  font-size: 11.5px;
-  line-height: 1.35;
-}
-.template-copy-card button {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border: 1px solid rgba(100, 64, 244, 0.35);
-  border-radius: 7px;
-  background: #ffffff;
-  color: #5b3ee0;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.template-copy-card button:hover {
-  background: #f1edff;
-  border-color: #6440f4;
 }
 /* A default template's file is being fetched: a skeleton page over the canvas */
 .opening-template {

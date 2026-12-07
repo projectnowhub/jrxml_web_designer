@@ -18,7 +18,6 @@ import { has } from "./elements/common";
 import { SpecError, type ElementKind, type ElementSpec, type KindContext } from "./elements/types";
 import { reportChecksText } from "./reportChecks";
 import type { ContentsListElement } from "@/types";
-import { addTableTitle } from "@/utils/table/tableTitle";
 
 export interface Location {
   bandIndex: number;
@@ -318,13 +317,6 @@ export async function placeNew(kind: ElementKind, spec: ElementSpec, refs: Refs,
     element.properties = [...(element.properties ?? []).filter((p) => p.name !== DESIGN_BOX_PROPERTY), { name: DESIGN_BOX_PROPERTY, value: "true" }];
   }
   band.elements.push(element);
-  // A data table gets its title above it (a Sub-heading the Table of Contents
-  // lists), as when a user adds one; title: false leaves it out
-  if (kind.kind === "dataTable" && spec.title !== false && isDetail) {
-    if (addTableTitle(band, element as TableElement, kindContext(area.width, area.maxHeight))) {
-      notes.push("a title (Sub-heading with the table's name) was added above it, so the Table of Contents lists it; it moves with the table and goes when the table is deleted");
-    }
-  }
   const index = band.elements.indexOf(element);
   return { kind, location: { bandIndex, band, element, container: band.elements, index } };
 }

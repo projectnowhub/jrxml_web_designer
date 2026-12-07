@@ -617,10 +617,6 @@ export const dataTableKind: ElementKind = {
     "Add a table showing the rows of a data source (Procurement, Materials…) for the project the report is made for (a template has no project; the page shows sample rows); it grows onto more pages. Call get_report_data first for the source and column ids. A project's own list (lists[].list: manager, team, companies) is a table too: sourceId = that key, its columns the list's keys. Only in the detail band of a normal page, never in a box. Any number of columns: each column is at least 10 px, and the table widens past the page when they don't fit, so show only the columns that matter.",
   properties: {
     sourceId: { type: "string" },
-    title: {
-      type: "boolean",
-      description: "A title above it with the table's name, a Sub-heading the Table of Contents lists (default true; only when it is made). To leave it out of the contents only, hide its row there",
-    },
     columns: {
       type: "array",
       description: "Columns in order (default: as many as fit)",

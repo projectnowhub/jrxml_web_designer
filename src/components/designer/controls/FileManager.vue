@@ -16,6 +16,11 @@
       {{ t('fileManager.title') }}
     </n-button>
     <div v-if="showFileMenu" class="file-menu-dropdown">
+      <div v-if="canCopy" class="menu-item" @click="copyOpenTemplate">
+        <Copy class="menu-icon" :size="17" :stroke-width="2.25" aria-hidden="true" />
+        <span>{{ t('fileManager.makeCopy') }}</span>
+      </div>
+      <template v-if="developer">
       <div class="menu-item" @click="createNewFile">
         <FilePlus class="menu-icon" :size="17" :stroke-width="2.25" aria-hidden="true" />
         <span>{{ t('fileManager.newFile') }}</span>
@@ -26,9 +31,11 @@
         <span>{{ t('fileManager.openLocalFile') }}</span>
         <span class="menu-keys"><kbd>{{ keyLabel('Mod') }}</kbd><kbd>O</kbd></span>
       </div>
+      </template>
     </div>
 
     <OpenTemplateModal
+      v-if="developer"
       v-model:visible="showOpen"
       @open-jrxml="emit('open-jrxml', $event)"
       @duplicate="emit('duplicate-template', $event)"
@@ -37,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import { FilePlus, FolderOpen } from '@lucide/vue';
+import { Copy, FilePlus, FolderOpen } from '@lucide/vue';
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { NButton } from 'naive-ui';
@@ -50,12 +57,14 @@ interface Emits {
   (e: 'create-new-file'): void;
   (e: 'open-jrxml', file: { name: string; content: string }): void;
   (e: 'duplicate-template', template: { id: string; name: string }): void;
+  (e: 'copy-open-template'): void;
 }
 
 const emit = defineEmits<Emits>();
 
-// `compact`: an icon button, and the menu spans the screen (narrow screens)
-defineProps<{ compact?: boolean }>();
+// `compact`: an icon button, and the menu spans the screen (narrow screens);
+// `developer`: New / Open shown; `canCopy`: Make a copy of the open template
+defineProps<{ compact?: boolean; developer?: boolean; canCopy?: boolean }>();
 
 // File management related state
 const showFileMenu = ref(false);
@@ -70,6 +79,12 @@ function toggleFileMenu() {
 function createNewFile() {
   showFileMenu.value = false;
   emit('create-new-file');
+}
+
+// Make a copy of the template open here (asked first, in the designer)
+function copyOpenTemplate() {
+  showFileMenu.value = false;
+  emit('copy-open-template');
 }
 
 // Open: a template on the report server or a .jrxml file from the computer (OpenTemplateModal)

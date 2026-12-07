@@ -42,7 +42,8 @@
     "onlyJrxml": "Hanya fail .jrxml\nPilih fail templat yang berakhir dengan .jrxml.",
     "invalidFileFormat": "Fail ini tidak boleh dibuka\nIa bukan fail templat yang sah.",
     "untitledReport": "Templat Tanpa Nama",
-    "templateNotFound": "Templat tidak ditemui\nAlamat itu tidak menamakan templat di pelayan laporan, jadi templat baharu telah dicipta."
+    "templateNotFound": "Templat tidak ditemui\nAlamat itu tidak menamakan templat di pelayan laporan, jadi templat baharu telah dicipta.",
+    "makeCopy": "Buat salinan"
   },
   "elementLibrary": {
     "title": "Pustaka Elemen",
@@ -1059,7 +1060,7 @@
       "rotate": "Putar 90° (teks, gambar dan kod bar)",
       "partHeight": "Tinggikan atau rendahkan bahagian halaman (Pengepala Halaman…)",
       "copy": "Salin item yang dipilih",
-      "paste": "Tampal item yang disalin",
+      "paste": "Tampal item yang disalin di tempat tetikus berada (di luar halaman: di sebelah item asal)",
       "pasteHere": "Tampal di tempat yang anda klik",
       "delete": "Padam item yang dipilih",
       "moreOptions": "Lebih banyak pilihan untuk item (Padam, Bawa ke Hadapan, Hantar ke Belakang…); jika beberapa item dipilih, untuk semuanya",
@@ -3663,7 +3664,7 @@
       },
       "file": {
         "title": "Fail",
-        "text": "Baharu mencipta templat baharu di pelayan laporan. Buka membuka templat dari pelayan laporan, atau fail .jrxml dari komputer anda."
+        "text": "Buat salinan meletakkan salinan templat ini dalam Templat. Pembangun juga mendapat Baharu (templat baharu pada pelayan laporan) dan Buka (templat dari pelayan laporan, atau fail .jrxml dari komputer anda)."
       },
       "undo": {
         "title": "Buat Asal",
@@ -4443,7 +4444,7 @@
       "openAction": "Buka",
       "openHint": "Lihat templat ini dalam pereka",
       "barTitle": "Templat lalai: {name}.",
-      "barText": "Anda boleh melihat dan pratonton templat ini. Untuk mengubahnya, klik Pendua dalam panel Tetapan di sebelah kanan untuk mendapatkan salinan anda sendiri.",
+      "barText": "Anda boleh melihat dan pratonton templat ini. Untuk mengubahnya, klik Pendua (atau Fail → Buat salinan) untuk mendapatkan salinan anda sendiri.",
       "owner": "Pelayan laporan",
       "readOnly": "Templat lalai ini tidak boleh diubah\nPendua untuk mendapatkan salinan anda sendiri untuk diusahakan.",
       "empty": "Belum ada templat lalai pada pelayan laporan."
@@ -4467,13 +4468,11 @@
       "message": "Buat salinan \"{name}\"? Salinan akan ditambah ke Templat.",
       "done": "Templat dipendua\nSalinan \"{name}\" ada dalam Templat.",
       "failed": "Templat tidak dapat dipendua\n{reason}",
-      "hint": "Buat salinan templat ini dalam Templat",
       "openTitle": "Buka salinan?",
       "openMessage": "\"{name}\" ada dalam Templat. Buka sekarang untuk mula mengusahakannya?",
       "openConfirm": "Buka salinan",
       "openCancel": "Bukan sekarang",
-      "notSaved": "Templat tidak dapat diduakan\nPerubahan terkini anda tidak dapat disimpan dahulu. Cuba lagi sebentar lagi.",
-      "cardTitle": "Buat salinan"
+      "notSaved": "Templat tidak dapat diduakan\nPerubahan terkini anda tidak dapat disimpan dahulu. Cuba lagi sebentar lagi."
     },
     "noRecords": "Tiada rekod ditemui"
   },
@@ -4882,12 +4881,6 @@
   },
   "workingCopy": {
     "restored": "Perubahan terkini anda telah kembali\nIa belum sampai ke pelayan laporan, jadi ia disimpan dalam pelayar ini. Ia sedang disimpan sekarang, dan buat asal berfungsi seperti biasa."
-  },
-  "tableTitle": {
-    "show": "Tunjukkan tajuk di atas jadual",
-    "shownHint": "Tajuk ialah Subtajuk dengan nama jadual, jadi Isi Kandungan menyenaraikannya. Untuk mengekalkannya pada halaman tetapi bukan dalam isi kandungan, klik ikon matanya dalam Isi Kandungan.",
-    "hiddenHint": "Tiada tajuk di atas jadual ini, jadi Isi Kandungan tidak menyenaraikannya.",
-    "added": "Tajuk ditambah di atas jadual\nIsi Kandungan menyenaraikannya. Nyahtanda \"Tunjukkan tajuk di atas jadual\" dalam Tetapan Asas untuk membuangnya."
   },
   "jrxmlBase64": {
     "title": "templateContent API Edit",

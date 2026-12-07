@@ -42,7 +42,8 @@
     "onlyJrxml": "Only .jrxml files\nChoose a template file ending in .jrxml.",
     "invalidFileFormat": "This file can't be opened\nIt isn't a valid template file.",
     "untitledReport": "Untitled Template",
-    "templateNotFound": "Template not found\nThat address doesn't name a template on the report server, so a new one was made."
+    "templateNotFound": "Template not found\nThat address doesn't name a template on the report server, so a new one was made.",
+    "makeCopy": "Make a copy"
   },
   "elementLibrary": {
     "title": "Element Library",
@@ -1059,7 +1060,7 @@
       "rotate": "Rotate 90° (text, pictures and barcodes)",
       "partHeight": "Make a part of the page (Page Header…) taller or shorter",
       "copy": "Copy the selected item",
-      "paste": "Paste the copied item",
+      "paste": "Paste the copied item where the mouse is (off the pages: next to the original)",
       "pasteHere": "Paste where you clicked",
       "delete": "Delete the selected item",
       "moreOptions": "More options for an item (Delete, Bring to Front, Send to Back…); with several selected, for all of them",
@@ -3663,7 +3664,7 @@
       },
       "file": {
         "title": "File",
-        "text": "New makes a new template on the report server. Open opens a template from the report server, or a .jrxml file from your computer."
+        "text": "Make a copy puts a copy of this template in Templates. Developers also get New (a new template on the report server) and Open (a template from the report server, or a .jrxml file from your computer)."
       },
       "undo": {
         "title": "Undo",
@@ -4443,7 +4444,7 @@
       "openAction": "Open",
       "openHint": "Look at this template in the designer",
       "barTitle": "Default template: {name}.",
-      "barText": "You can look at it and preview it. To change it, click Duplicate in the Settings panel on the right to get your own copy.",
+      "barText": "You can look at it and preview it. To change it, click Duplicate (or File → Make a copy) to get your own copy.",
       "owner": "Report server",
       "readOnly": "This default template can't be changed\nDuplicate it to get your own copy to work on.",
       "empty": "There are no default templates on the report server yet."
@@ -4467,13 +4468,11 @@
       "message": "Make a copy of \"{name}\"? The copy is added to Templates.",
       "done": "Template duplicated\nThe copy of \"{name}\" is in Templates.",
       "failed": "Couldn't duplicate the template\n{reason}",
-      "hint": "Make a copy of this template in Templates",
       "openTitle": "Open the copy?",
       "openMessage": "\"{name}\" is in Templates. Open it now to start working on it?",
       "openConfirm": "Open copy",
       "openCancel": "Not now",
-      "notSaved": "Couldn't duplicate the template\nYour latest changes couldn't be saved first. Try again in a moment.",
-      "cardTitle": "Make a copy"
+      "notSaved": "Couldn't duplicate the template\nYour latest changes couldn't be saved first. Try again in a moment."
     },
     "noRecords": "No records found"
   },
@@ -4882,12 +4881,6 @@
   },
   "workingCopy": {
     "restored": "Your latest changes are back\nThey hadn't reached the report server yet, so they were kept in this browser. They are being saved now, and undo works as before."
-  },
-  "tableTitle": {
-    "show": "Show a title above the table",
-    "shownHint": "The title is a Sub-heading with the table's name, so the Table of Contents lists it. To keep it on the page but out of the contents, click its eye in the Table of Contents.",
-    "hiddenHint": "No title above this table, so the Table of Contents doesn't list it.",
-    "added": "Title added above the table\nThe Table of Contents lists it. Untick \"Show a title above the table\" in Basic Settings to remove it."
   },
   "jrxmlBase64": {
     "title": "Edit API templateContent",
