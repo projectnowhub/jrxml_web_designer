@@ -6,7 +6,7 @@ import { SHOW_CHARTS, SHOW_LOCATION, SHOW_IMAGE_ELEMENT } from "@/config/appEnvi
 import type { Band, DesignElement, ReportProperties } from "@/types";
 import { hasProperty, SECTION_HEADING_PROPERTY } from "@/utils/contentsList";
 import { isPagination } from "@/utils/paginationPresets";
-import { isSpecialPage, pageKind } from "@/utils/specialPages";
+import { isSpecialPage, pageKind, specialPages } from "@/utils/specialPages";
 import { isChartComplete, normalizeChartBinding } from "@/utils/chart/chartTypes";
 import { SUB_HEADING_PROPERTY } from "@/utils/contentsList";
 import { DATE_PROPERTY } from "@/utils/dateElement";
@@ -19,6 +19,7 @@ export type GuideId =
   // Whole jobs
   | "monthlyReport"
   | "coverPage"
+  | "lastPage"
   | "tableOfContents"
   // Basic Elements
   | "text"
@@ -105,6 +106,11 @@ const hasCover = (ctx: GuideContext) => !!ctx.properties.coverPage;
 const coverDesigned = (ctx: GuideContext) =>
   hasCover(ctx) &&
   ctx.bands.some((band) => band.type === "detail" && band.elements.some((el) => (el.pageIndex ?? 0) === 0));
+const lastIndex = (ctx: GuideContext) => specialPages(ctx.properties).lastIndex;
+const hasLast = (ctx: GuideContext) => lastIndex(ctx) !== -1;
+const lastDesigned = (ctx: GuideContext) =>
+  hasLast(ctx) &&
+  ctx.bands.some((band) => band.type === "detail" && band.elements.some((el) => (el.pageIndex ?? 0) === lastIndex(ctx)));
 const previewed = (ctx: GuideContext) => ctx.actions.includes("preview");
 const dataTable = (ctx: GuideContext) => find(ctx, (el) => el.type === "table");
 const chart = (ctx: GuideContext) => find(ctx, (el) => el.type === "chart");
@@ -320,6 +326,20 @@ const JOB_GUIDES: Guide[] = [
     ],
   },
   {
+    id: "lastPage",
+    steps: [
+      { key: "last", done: hasLast, target: () => PAGE_MENU },
+      { key: "lastDesign", done: lastDesigned, target: () => ['[data-help="change-design"]', ...PAGE_MENU] },
+      {
+        key: "lastEdit",
+        sticky: true,
+        done: (ctx) => hasLast(ctx) && !!ctx.selected && ctx.selectedPage === lastIndex(ctx),
+        target: () => [".page-sheet-wrapper"],
+      },
+      PREVIEW_STEP,
+    ],
+  },
+  {
     // Headings first, so the list fills in as soon as it is added
     id: "tableOfContents",
     steps: [
@@ -395,7 +415,7 @@ const HIDDEN_GUIDES = new Set<GuideId>([
   ...(SHOW_LOCATION ? [] : ["location" as const]),
 ]);
 export const GUIDE_SECTIONS: { id: GuideSectionId; guides: GuideId[] }[] = ([
-  { id: "jobs", guides: ["monthlyReport", "coverPage", "tableOfContents"] },
+  { id: "jobs", guides: ["monthlyReport", "coverPage", "tableOfContents", "lastPage"] },
   {
     id: "basic",
     guides: [

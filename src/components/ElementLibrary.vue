@@ -1,12 +1,15 @@
 <template>
   <div class="element-library">
+    <!-- Two tabs, like the right panel's: the elements, and the project's fields -->
+    <div class="library-header">
+      <PanelTabs v-model="leftPanelTab" :tabs="libraryTabs" />
+      <!-- e.g. the panel's collapse button -->
+      <slot name="header-actions"></slot>
+    </div>
+
+    <div class="library-body">
     <!-- Basic element library -->
-    <div class="element-list-container">
-      <div class="library-header">
-        <h3>{{ t("elementLibrary.title") }}</h3>
-        <!-- e.g. the panel's collapse button -->
-        <slot name="header-actions"></slot>
-      </div>
+    <div v-show="leftPanelTab === 'elements'" class="element-list-container">
       <div
         v-for="(categoryElements, categoryKey) in groupedElements"
         :key="categoryKey"
@@ -34,12 +37,12 @@
             class="element-item"
             :data-tile="element.type"
             :class="{
-              'is-disabled': isUnavailable(element.type),
+              'is-added': isUnavailable(element.type),
               'is-open': tileMenu?.type === element.type,
               'has-preview': !!presetPreviews[element.type],
             }"
             :draggable="!isUnavailable(element.type)"
-            :aria-haspopup="hasTileMenu(element.type) ? 'dialog' : undefined"
+            :aria-haspopup="hasTileMenu(element.type) || isUnavailable(element.type) ? 'dialog' : undefined"
             @dragstart="handleDragStart($event, element)"
             @click="handleTileClick($event, element)"
             @mouseenter="showTileCard($event, element)"
@@ -61,7 +64,12 @@
               />
               <template v-else>{{ getElementIcon(element.type) }}</template>
             </span>
-            <span class="element-name">{{ t(element.name) }}</span>
+            <span class="element-name">{{ t(tileNameOf(element)) }}</span>
+            <!-- One per template and already there: a click offers Edit / Remove -->
+            <span v-if="isUnavailable(element.type)" class="added-badge">
+              <Check :size="10" :stroke-width="3" aria-hidden="true" />
+              {{ t("elementLibrary.added.badge") }}
+            </span>
           </div>
         </div>
         </template>
@@ -71,11 +79,12 @@
     </div>
 
     <!-- Report Data: the project's fields (sample values), lists and tables -->
-    <div class="data-fields-section">
+    <div v-show="leftPanelTab === 'fields'" class="data-fields-section" data-help="project-fields">
       <ReportDataPanel
         :bands="bands as Band[]"
         @add-chart="(source) => emit('add-chart-from-source', source)"
       />
+    </div>
     </div>
 
     <!-- Hovering a tile: what it is and how to add it (Help) -->
@@ -107,7 +116,27 @@
         :aria-label="tileMenuLabel"
         :style="{ left: tileMenu.x + 'px', top: tileMenu.y + 'px' }"
       >
-        <template v-if="tileMenu.type === PAGE_NUMBER_TYPE">
+        <!-- Page Border / Watermark already on the template: edit or remove it -->
+        <template v-if="isAddedMenu(tileMenu.type)">
+          <div class="tile-menu-title">{{ t(`elementLibrary.added.${addedKey(tileMenu.type)}.title`) }}</div>
+          <div class="table-kind-options">
+            <button type="button" class="table-kind-option" @click="chooseAddedAction('edit')">
+              <PencilLine :size="18" :stroke-width="1.75" aria-hidden="true" />
+              <span class="table-kind-text">
+                <span class="table-kind-name">{{ t(`elementLibrary.added.${addedKey(tileMenu.type)}.edit`) }}</span>
+                <span class="table-kind-desc">{{ t(`elementLibrary.added.${addedKey(tileMenu.type)}.editDesc`) }}</span>
+              </span>
+            </button>
+            <button type="button" class="table-kind-option is-remove" @click="chooseAddedAction('remove')">
+              <Trash2 :size="18" :stroke-width="1.75" aria-hidden="true" />
+              <span class="table-kind-text">
+                <span class="table-kind-name">{{ t(`elementLibrary.added.${addedKey(tileMenu.type)}.remove`) }}</span>
+                <span class="table-kind-desc">{{ t(`elementLibrary.added.${addedKey(tileMenu.type)}.removeDesc`) }}</span>
+              </span>
+            </button>
+          </div>
+        </template>
+        <template v-else-if="tileMenu.type === PAGE_NUMBER_TYPE">
           <div class="tile-menu-title">{{ t("pagination.choosePosition") }}</div>
           <div class="page-number-menu-options">
             <button
@@ -227,14 +256,19 @@ import { ref, computed, nextTick, onBeforeUnmount } from "vue";
 import { useI18n } from "vue-i18n";
 import { NButton } from "naive-ui";
 import {
+  Check,
   ChevronDown,
   Database,
   Images,
   MousePointerClick,
+  Shapes,
   PencilLine,
+  Trash2,
   Upload,
 } from "@lucide/vue";
 import ReportDataPanel from "./designer/ReportDataPanel.vue";
+import PanelTabs from "./common/PanelTabs.vue";
+import { useEditorStore } from "@/stores/editor";
 import ElementPreview from "./common/ElementPreview.vue";
 import { ElementRegistry } from "./elements/ElementRegistry";
 import { buildFrameTemplate, findPageBorder, isFrameTemplateType, PAGE_BORDER_TYPE } from "../utils/framePresets";
@@ -280,6 +314,9 @@ interface Emits {
   (e: "insert-table", kind: "typed" | "data"): void;
   // The Image tile: a picture from the project's photos or the computer
   (e: "insert-image", from: "photos" | "computer"): void;
+  // The Page Border / Watermark already on the template: select it / remove it
+  (e: "edit-existing", type: string): void;
+  (e: "remove-existing", type: string): void;
 }
 
 // Use default values
@@ -291,6 +328,11 @@ const props = withDefaults(defineProps<Props>(), {
 const reportStore = useReportStore();
 const helpStore = useHelpStore();
 const { reportFields, reportParameters, reportVariables, bands } = storeToRefs(reportStore);
+const { leftPanelTab } = storeToRefs(useEditorStore());
+const libraryTabs = computed(() => [
+  { id: "elements", label: t("elementLibrary.tabElements"), icon: Shapes },
+  { id: "fields", label: t("reportData.title"), icon: Database },
+]);
 
 const emit = defineEmits<Emits>();
 
@@ -327,6 +369,10 @@ function presetHasPicture(type: string): boolean {
   if (isReportPartType(type)) return containsPicture([buildReportPart(type, ctx)]);
   return false;
 }
+
+// The tile's own short name when it has one ("Contents"), else the element's name
+const tileNameOf = (element: { type: string; name: string }): string =>
+  ElementRegistry.getInstance().getElementConfig(element.type)?.tileName ?? element.name;
 
 const groupedElements = computed(() => {
   const registry = ElementRegistry.getInstance();
@@ -399,10 +445,9 @@ function getFieldTypeName(className: string): string {
   return fieldType ? fieldType.label : className;
 }
 
-// Handle drag start
-// Only one page border and one watermark per template: the tile is turned off
-// once there is one, but stays clickable so the designer can explain why and
-// select the existing one
+// Only one page border and one watermark per template: once there is one, its
+// tile can't be dragged and shows "Added"; a click offers Edit (select it) and
+// Remove
 const hasPageBorder = computed(() => findPageBorder(bands.value) !== null);
 const hasWatermark = computed(() => findWatermark(bands.value) !== null);
 const isUnavailable = (type: string) =>
@@ -411,7 +456,7 @@ const isUnavailable = (type: string) =>
 // Hover text: why a tile is disabled, or what the tile adds (its own line in
 // elementLibrary.tileHints, else the preset's description)
 const tileHint = (type: string): string | undefined => {
-  if (isUnavailable(type)) return t(type === WATERMARK_TYPE ? "watermark.tileExists" : "framePresets.pageBorderExists");
+  if (isUnavailable(type)) return t("elementLibrary.added.hint");
   if (te(`elementLibrary.tileHints.${type}`)) return t(`elementLibrary.tileHints.${type}`);
   if (isFrameTemplateType(type)) return t(`framePresets.templateDescription.${type}`);
   if (isCoverDesignType(type) || isContentsDesignType(type)) return t(`pageDesigns.designs.${type}.tileHint`);
@@ -437,11 +482,11 @@ function showTileCard(event: MouseEvent, element: any): void {
   tileCardTimer = setTimeout(() => {
     if (tileMenu.value) return;
     const rect = tile.getBoundingClientRect();
-    const unavailable = isUnavailable(element.type);
+    const added = isUnavailable(element.type);
     tileCard.value = {
       name: t(element.name),
       text: tileHint(element.type),
-      how: unavailable
+      how: added
         ? undefined
         : t(hasTileMenu(element.type) ? "elementLibrary.tileHowChoose" : "elementLibrary.tileHowAdd"),
       x: rect.right + MENU_GAP,
@@ -473,7 +518,6 @@ function handleDragStart(event: DragEvent, element: any): void {
   closeTileMenu();
   if (isUnavailable(element.type)) {
     event.preventDefault();
-    emit("add-element", element);
     return;
   }
   emit("drag-start", event, element);
@@ -481,8 +525,12 @@ function handleDragStart(event: DragEvent, element: any): void {
 
 // The Page Number, Chart, Barcode, Table and Image tiles ask a question first
 // (where / which type / typed or project data / which picture) when clicked;
-// dragging them drops a default one
-type TileMenuType = typeof PAGE_NUMBER_TYPE | "chart" | "barcode" | "table" | "image";
+// dragging them drops a default one. The Page Border / Watermark tile, once
+// there is one, offers Edit / Remove instead
+type AddedTileType = typeof PAGE_BORDER_TYPE | typeof WATERMARK_TYPE;
+type TileMenuType = typeof PAGE_NUMBER_TYPE | "chart" | "barcode" | "table" | "image" | AddedTileType;
+const isAddedMenu = (type: string): type is AddedTileType => type === PAGE_BORDER_TYPE || type === WATERMARK_TYPE;
+const addedKey = (type: AddedTileType) => (type === WATERMARK_TYPE ? "watermark" : "pageBorder");
 const hasTileMenu = (type: string): type is TileMenuType =>
   type === PAGE_NUMBER_TYPE || type === "chart" || type === "barcode" || type === "table" || type === "image";
 
@@ -510,6 +558,10 @@ function handleTileClick(event: MouseEvent, element: any): void {
     openTileMenu(element.type, event.currentTarget as HTMLElement);
     return;
   }
+  if (isUnavailable(element.type) && isAddedMenu(element.type)) {
+    openTileMenu(element.type, event.currentTarget as HTMLElement);
+    return;
+  }
   const now = Date.now();
   if (lastAdded && lastAdded.type === element.type && now - lastAdded.at < DOUBLE_CLICK_MS) return;
   lastAdded = { type: element.type, at: now };
@@ -523,6 +575,7 @@ const tileMenuLabel = computed(() => {
   if (tileMenu.value?.type === "barcode") return t("barcode.chooseType");
   if (tileMenu.value?.type === "table") return t("customTable.chooseKind");
   if (tileMenu.value?.type === "image") return t("pictureChooser.tile.chooseKind");
+  if (tileMenu.value && isAddedMenu(tileMenu.value.type)) return t(`elementLibrary.added.${addedKey(tileMenu.value.type)}.title`);
   return t("pagination.choosePosition");
 });
 const tileMenuRef = ref<HTMLElement | null>(null);
@@ -601,6 +654,14 @@ function chooseImageKind(from: "photos" | "computer"): void {
   emit("insert-image", from);
 }
 
+function chooseAddedAction(action: "edit" | "remove"): void {
+  const type = tileMenu.value?.type;
+  closeTileMenu();
+  if (!type || !isAddedMenu(type)) return;
+  if (action === "edit") emit("edit-existing", type);
+  else emit("remove-existing", type);
+}
+
 function chooseBarcodeType(barcodeType: BarcodeType): void {
   closeTileMenu();
   emit("insert-barcode", barcodeType);
@@ -626,38 +687,48 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
+  background: #fcfcfe;
+}
+
+/* The open tab scrolls under the tabs */
+.library-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   padding: 12px;
   gap: 12px;
-  background: #fcfcfe;
   scrollbar-width: thin;
   scrollbar-color: #cfd5e1 transparent;
 }
 
-.element-library::-webkit-scrollbar {
+.library-body::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
-.element-library::-webkit-scrollbar-track {
+.library-body::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.element-library::-webkit-scrollbar-thumb {
+.library-body::-webkit-scrollbar-thumb {
   background: #cfd5e1;
   border-radius: 4px;
 }
 
-.element-library::-webkit-scrollbar-thumb:hover {
+.library-body::-webkit-scrollbar-thumb:hover {
   background: #b0b8c9;
 }
 
 .library-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 2px 4px 8px;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(28, 27, 38, 0.07);
+  background: #ffffff;
 }
 
 .library-header h3 {
@@ -732,13 +803,13 @@ onBeforeUnmount(() => {
 /* As many columns as fit: the panel can be narrow or wide */
 .element-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
 }
 
 /* Preset tiles carry a picture: wider, fewer per row */
 .element-list.has-previews {
-  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .element-item.has-preview {
@@ -752,19 +823,34 @@ onBeforeUnmount(() => {
   height: 62px;
   box-sizing: border-box;
   border-radius: 7px;
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px rgba(28, 27, 38, 0.06);
-  transition: box-shadow 0.18s ease;
+  /* No line of its own (the tile is the frame): a light grey page instead */
+  background: #f7f7f9;
+  transition: background-color 0.18s ease;
 }
 
 .element-item:hover .element-preview-thumb {
-  box-shadow: inset 0 0 0 1px rgba(124, 92, 247, 0.28);
+  background: #f3f0fd;
 }
 
-.element-item.is-disabled,
-.element-item.is-disabled:hover {
-  opacity: 0.45;
-  cursor: not-allowed;
+/* Page Border / Watermark already there: not dragged, a click opens Edit / Remove */
+.element-item.is-added {
+  position: relative;
+  cursor: pointer;
+}
+.added-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px 1px 4px;
+  border-radius: 999px;
+  background: #e7f6ef;
+  color: #15803d;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
 }
 
 .element-item {
@@ -774,26 +860,25 @@ onBeforeUnmount(() => {
   justify-content: flex-start;
   gap: 6px;
   min-width: 0;
-  min-height: 76px;
-  padding: 10px 6px 8px;
+  min-height: 68px;
+  padding: 9px 4px 6px;
+  /* White tiles with a thin grey line: the only frames in the panel */
   background: #ffffff;
-  border: 1px solid rgba(28, 27, 38, 0.08);
+  border: 1px solid #e7e7eb;
   border-radius: 10px;
-  color: #1c1b26;
+  color: #27272a;
   cursor: grab;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
   box-shadow: 0 1px 2px rgba(23, 20, 44, 0.03);
 }
 
 .element-item:hover {
-  border-color: rgba(124, 92, 247, 0.38);
-  box-shadow: 0 8px 20px rgba(124, 92, 247, 0.12);
-  transform: translateY(-2px);
+  border-color: rgba(100, 64, 244, 0.35);
+  box-shadow: 0 6px 16px rgba(100, 64, 244, 0.1);
 }
 
 .element-item:active {
   cursor: grabbing;
-  transform: translateY(0);
   box-shadow: 0 1px 3px rgba(23, 20, 44, 0.06);
 }
 
@@ -1109,6 +1194,17 @@ onBeforeUnmount(() => {
   color: #1f2937;
 }
 
+/* Remove is red all the time (the app's Delete rule) */
+.table-kind-option.is-remove,
+.table-kind-option.is-remove .table-kind-name {
+  color: #dc2626;
+}
+.table-kind-option.is-remove:hover,
+.table-kind-option.is-remove:focus-visible {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
 .table-kind-text {
   display: flex;
   flex-direction: column;
@@ -1135,18 +1231,14 @@ onBeforeUnmount(() => {
 }
 
 /* Each category is a card */
+/* Flat sections: no card around them, a thin line between them */
 .element-category {
-  margin-bottom: 10px;
-  padding: 6px 8px 10px;
-  background: #ffffff;
-  border: 1px solid rgba(28, 27, 38, 0.08);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(23, 20, 44, 0.04);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  padding: 4px 0 14px;
 }
 
-.element-category:hover {
-  border-color: rgba(124, 92, 247, 0.22);
+.element-category + .element-category {
+  padding-top: 14px;
+  border-top: 1px solid #eeedf3;
 }
 
 .category-header {
@@ -1154,12 +1246,13 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 0 -2px 6px;
-  padding: 6px 8px;
-  font-size: 12.5px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: #1c1b26;
+  margin: 0 -6px 8px;
+  padding: 4px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6f6a7e;
   cursor: pointer;
   border-radius: 8px;
   background-color: transparent;
@@ -1168,8 +1261,8 @@ onBeforeUnmount(() => {
 }
 
 .category-header:hover {
-  background-color: rgba(99, 102, 241, 0.07);
-  color: #5b3ee0;
+  background-color: transparent;
+  color: #6f6a7e;
 }
 
 .category-title {
@@ -1187,7 +1280,7 @@ onBeforeUnmount(() => {
 }
 
 .category-header:hover .category-arrow {
-  color: #6366f1;
+  color: #3b3850;
 }
 
 /* Icon in a soft badge */
@@ -1196,25 +1289,24 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: rgba(99, 102, 241, 0.09);
-  color: #6366f1;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #f1edfe;
+  color: #6440f4;
   font-size: 18px;
   transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .element-icon :deep(svg) {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   color: currentColor;
 }
 
 .element-item:hover .element-icon {
-  background: rgba(99, 102, 241, 0.17);
+  background: #e7e0fd;
   color: #5b3ee0;
-  transform: scale(1.05);
 }
 
 /* Two lines at most, words never split in the middle */
@@ -1225,22 +1317,18 @@ onBeforeUnmount(() => {
   -webkit-box-orient: vertical;
   overflow: hidden;
   max-width: 100%;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.25;
   text-align: center;
   word-break: normal;
   overflow-wrap: normal;
   hyphens: auto;
 }
 
+/* The Project Fields tab: no card, it fills its tab */
 .data-fields-section {
-  padding: 10px;
-  margin-bottom: 10px;
-  background: #ffffff;
-  border: 1px solid rgba(28, 27, 38, 0.08);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(23, 20, 44, 0.04);
+  padding: 2px 0 10px;
 }
 
 .fields-mini-view {

@@ -1,25 +1,19 @@
 <template>
-  <!-- The report server's default templates (Report Definitions): read only,
-       never renamed or deleted here. Drawn by the same cards / table as the
-       user's own templates (kind "default"), following the page's one Grid
-       / List switch (top of the Templates page): Open (or a click) shows one in the designer; Duplicate (asked
-       first) has the server copy it into Templates (POST /v2/reports/copy) -->
+  <!-- The report server's templates (default or the tenant's own) in the
+       page's one Grid / List view: 100 at a time, the next 100 asked for
+       when the end is reached (the Grid: the page scrolled to it; the List:
+       its own box). The List draws only the rows in view -->
   <section class="default-templates" :data-help="isDefault ? 'default-templates' : undefined">
+    <!-- The title, then at the right the page's own tools (the Grid / List
+         switch, slot "tools") -->
     <div class="section-head">
-      <div>
-        <h2>
-          {{ t(`${textsKey}.title`) }}
-          <span v-if="total" class="count">{{ total }}</span>
-        </h2>
-        <p class="hint">{{ t(`${textsKey}.hint`) }}</p>
+      <h2>
+        {{ t(`${textsKey}.title`) }}
+        <span v-if="total" class="count">{{ total }}</span>
+      </h2>
+      <div class="head-tools">
+        <slot name="tools" />
       </div>
-      <PageSizeChoice
-        v-if="view === 'list' && !isError"
-        class="page-size"
-        :model-value="listSize"
-        :sizes="REPORT_DEFINITION_PAGE_SIZES"
-        @update:model-value="chooseListSize"
-      />
     </div>
 
     <div v-if="isError" class="load-failed" role="alert">
@@ -37,75 +31,53 @@
       <span>{{ t(`${textsKey}.empty`) }}</span>
     </div>
 
-    <template v-else-if="view === 'grid'">
-      <TemplateGrid
-        :kind="isDefault ? 'default' : 'server'"
-        :templates="gridItems"
-        :owner="t('reportCatalog.defaultTemplates.owner')"
-        :skeletons="gridSkeletons"
-      />
-      <div v-if="grid.hasNextPage.value && !grid.isFetching.value" class="show-more">
-        <button type="button" @click="grid.fetchNextPage()">
-          <ChevronDown :size="15" :stroke-width="2.25" aria-hidden="true" />
-          {{ t("reportCatalog.defaultTemplates.showMore", { shown: gridItems.length, total }) }}
-        </button>
-      </div>
-    </template>
+    <TemplateGrid
+      v-else-if="view === 'grid'"
+      :kind="isDefault ? 'default' : 'server'"
+      :templates="sorting ? [] : items"
+      :skeletons="skeletons"
+    />
 
-    <template v-else>
-      <TemplateList
-        :kind="isDefault ? 'default' : 'server'"
-        :templates="listChanging ? [] : listItems"
-        :owner="t('reportCatalog.defaultTemplates.owner')"
-        :sort="listSort"
-        :dir="listDir"
-        :skeletons="listSkeletons"
-        :aria-busy="listChanging || list.isPending.value"
-        @sort="sortList"
-      />
-      <PageNavigation
-        v-if="total > listSize"
-        class="pagination"
-        :page="listPage"
-        :page-size="listSize"
-        :total="total"
-        @update:page="listPage = $event"
-      />
-    </template>
+    <TemplateList
+      v-else
+      :kind="isDefault ? 'default' : 'server'"
+      :templates="sorting ? [] : items"
+      :owner="t('reportCatalog.defaultTemplates.owner')"
+      :sort="sort"
+      :dir="dir"
+      :skeletons="skeletons"
+      :aria-busy="pages.isFetching.value"
+      @sort="sortBy"
+      @end="showMore"
+    />
 
+    <!-- Grid (the page scrolls): invisible; near the screen, the next 100
+         are loaded. The List scrolls in its own box and says when its end
+         is reached ("end") -->
+    <div v-if="view === 'grid'" ref="markerRef" class="load-marker" aria-hidden="true" />
   </section>
 </template>
 
 <script setup lang="ts">
 // The report server's templates on the Templates page (rptadn_TenantReport):
-// the default ones (isDefault, the first section) or the tenant's own
-// (isDefault false, "Templates"); only isDefault is sent as a filter. Grid: A to Z, a page at a time ("Show more"). List: pages
-// of 25 / 50 / 100 (Per page, remembered per browser for each section; the
-// request asks for exactly that many), the Name / Last edited / Created
-// headings sort (the server sorts). Hidden when there are none (and no
-// failure to show).
-import { computed, ref } from "vue";
+// the default ones (isDefault) or the tenant's own (isDefault false, "My
+// templates"). One list for both views, TEMPLATE_SCROLL_PAGE_SIZE at a time,
+// the next page loaded at the end (Grid: useLoadMoreOnScroll; List: "end"); the List's Name / Last edited /
+// Created headings sort it (the server sorts), the Grid shows the same order.
+import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/vue-query";
-import { ChevronDown, FileX2 } from "@lucide/vue";
-import { defaultTemplateGridQuery, defaultTemplatePageQuery } from "@/queries/reportCatalogQueries";
-import {
-  DEFAULT_TEMPLATE_PAGE_SIZE,
-  REPORT_DEFINITION_PAGE_SIZE,
-  REPORT_DEFINITION_PAGE_SIZES,
-} from "@/constants/reportCatalogConstants";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/vue-query";
+import { FileX2 } from "@lucide/vue";
+import { defaultTemplateGridQuery } from "@/queries/reportCatalogQueries";
+import { TEMPLATE_SCROLL_PAGE_SIZE } from "@/constants/reportCatalogConstants";
 import { chosenTemplateView } from "@/composables/useTemplates";
 import { useReportServerError } from "@/composables/useReportServerError";
+import { useLoadMoreOnScroll } from "@/composables/useLoadMoreOnScroll";
 import type { ReportDefinitionSort, ReportDefinitionSummary } from "@/types/reportCatalog";
 import type { TemplateCard, TemplateSort, TemplateSortDirection } from "@/types/template";
 import TemplateGrid from "./TemplateGrid.vue";
 import TemplateList from "./TemplateList.vue";
-import PageNavigation from "@/components/common/PageNavigation.vue";
-import PageSizeChoice from "@/components/common/PageSizeChoice.vue";
-
-// The list's rows a page, remembered per browser (one key per section)
-const PAGE_SIZE_KEY_PREFIX = "templates.pageSize.";
 
 // The list's columns as the server's sort fields
 const SERVER_SORT: Record<TemplateSort, ReportDefinitionSort> = {
@@ -113,11 +85,13 @@ const SERVER_SORT: Record<TemplateSort, ReportDefinitionSort> = {
   lastModified: "lastModifiedDate",
   createdAt: "createdDate",
 };
+// Skeleton rows / cards while the first page or the next one loads
+const SKELETONS = 4;
 
 const props = withDefaults(defineProps<{ isDefault?: boolean }>(), { isDefault: true });
 const { t } = useI18n();
 const route = useRoute();
-// The section's title, hint and failure texts
+// The section's title and failure texts
 const textsKey = computed(() => (props.isDefault ? "reportCatalog.defaultTemplates" : "reportCatalog.serverTemplates"));
 
 // Grid / List: the page's one switch (the address's ?view=)
@@ -126,105 +100,70 @@ const view = computed(() => chosenTemplateView(route.query.view));
 // A definition as the cards and the list show it: its creator on the server as the owner
 const toCard = (item: ReportDefinitionSummary): TemplateCard => ({ ...item, owner: item.createdBy || undefined });
 
-// Grid: A to Z, pages added with "Show more"
-const grid = useInfiniteQuery(
+// The user's own templates: the last edited first; the default ones A to Z
+const sort = ref<TemplateSort>(props.isDefault ? "name" : "lastModified");
+const dir = ref<TemplateSortDirection>(props.isDefault ? "asc" : "desc");
+
+const pages = useInfiniteQuery(
   computed(() => ({
     ...defaultTemplateGridQuery(
-      props.isDefault
-        ? { isDefault: true, sort: "name", dir: "asc" }
-        : { isDefault: false, sort: SERVER_SORT.lastModified, dir: "desc" },
-      DEFAULT_TEMPLATE_PAGE_SIZE,
+      { isDefault: props.isDefault, sort: SERVER_SORT[sort.value], dir: dir.value },
+      TEMPLATE_SCROLL_PAGE_SIZE,
     ),
-    enabled: view.value === "grid",
-  })),
-);
-const gridItems = computed(() => grid.data.value?.pages.flatMap((page) => page.items).map(toCard) ?? []);
-const gridTotal = computed(() => {
-  const pages = grid.data.value?.pages ?? [];
-  return pages[pages.length - 1]?.total ?? 0;
-});
-const gridSkeletons = computed(() =>
-  grid.isPending.value
-    ? 4
-    : grid.isFetching.value && grid.hasNextPage.value
-      ? Math.min(DEFAULT_TEMPLATE_PAGE_SIZE, gridTotal.value - gridItems.value.length)
-      : 0,
-);
-
-// List: one page, sorted by a heading click
-// The user's own templates: the last edited first (the one worked on most
-// recently is usually the next one opened); the default templates, a small
-// fixed set, A to Z
-const listSort = ref<TemplateSort>(props.isDefault ? "name" : "lastModified");
-const listDir = ref<TemplateSortDirection>(props.isDefault ? "asc" : "desc");
-const listPage = ref(1);
-const pageSizeKey = PAGE_SIZE_KEY_PREFIX + (props.isDefault ? "default" : "server");
-const listSize = ref<number>(storedListSize());
-
-function storedListSize(): number {
-  try {
-    const size = Number(localStorage.getItem(pageSizeKey));
-    return (REPORT_DEFINITION_PAGE_SIZES as readonly number[]).includes(size) ? size : REPORT_DEFINITION_PAGE_SIZE;
-  } catch {
-    return REPORT_DEFINITION_PAGE_SIZE;
-  }
-}
-
-// Another Per page: back to page 1
-function chooseListSize(size: number) {
-  if (size === listSize.value) return;
-  listSize.value = size;
-  listPage.value = 1;
-  try {
-    localStorage.setItem(pageSizeKey, String(size));
-  } catch {
-    // Remembering is only a convenience
-  }
-}
-
-const list = useQuery(
-  computed(() => ({
-    ...defaultTemplatePageQuery({
-      isDefault: props.isDefault,
-      sort: SERVER_SORT[listSort.value],
-      dir: listDir.value,
-      page: listPage.value,
-      size: listSize.value,
-    }),
-    enabled: view.value === "list",
     placeholderData: keepPreviousData,
   })),
 );
-const listItems = computed(() => list.data.value?.items.map(toCard) ?? []);
-// Another sort, page or Per page on its way: the last page's rows give way to
-// skeleton rows (as many as were shown, at least 4) until it arrives, so it's
-// clear the list is being fetched; the headings and page bar stay
-const listChanging = computed(() => list.isPlaceholderData.value && list.isFetching.value);
-const listSkeletons = computed(() =>
-  list.isPending.value ? 4 : listChanging.value ? Math.max(4, Math.min(listItems.value.length, listSize.value)) : 0,
+const items = computed(() => pages.data.value?.pages.flatMap((page) => page.items).map(toCard) ?? []);
+const total = computed(() => {
+  const all = pages.data.value?.pages ?? [];
+  return all[all.length - 1]?.total ?? 0;
+});
+// Another sort on its way: the old rows give way to skeletons until it arrives
+const sorting = computed(() => pages.isPlaceholderData.value && pages.isFetching.value);
+const skeletons = computed(() =>
+  pages.isPending.value || sorting.value || pages.isFetchingNextPage.value ? SKELETONS : 0,
 );
 
-function sortList(column: TemplateSort) {
-  if (listSort.value === column) listDir.value = listDir.value === "asc" ? "desc" : "asc";
+function sortBy(column: TemplateSort) {
+  if (sort.value === column) dir.value = dir.value === "asc" ? "desc" : "asc";
   else {
-    listSort.value = column;
-    listDir.value = column === "name" ? "asc" : "desc";
+    sort.value = column;
+    dir.value = column === "name" ? "asc" : "desc";
   }
-  listPage.value = 1;
 }
 
-const active = computed(() => (view.value === "grid" ? grid : list));
-const total = computed(() => (view.value === "grid" ? gridTotal.value : (list.data.value?.total ?? 0)));
-const isError = computed(() => active.value.isError.value);
-const reason = useReportServerError(computed(() => active.value.error.value));
-const refetch = () => void active.value.refetch();
-// Loaded, and there are none: "No records found" (the section is always shown)
-const isEmpty = computed(
-  () =>
-    !active.value.isPending.value &&
-    !active.value.isFetching.value &&
-    (view.value === "grid" ? gridItems.value : listItems.value).length === 0,
+// The end of the list reached: the next 100
+const markerRef = ref<HTMLElement | null>(null);
+const hasMore = () => pages.hasNextPage.value && !pages.isError.value;
+const loadMore = () => void pages.fetchNextPage();
+// The List's box scrolled to its end (or not filled): the next 100; while a
+// request is on its way, as soon as it is done
+let moreAsked = false;
+function showMore(): void {
+  if (!hasMore()) return;
+  if (pages.isFetching.value) moreAsked = true;
+  else loadMore();
+}
+watch(
+  () => pages.isFetching.value,
+  (fetching) => {
+    if (fetching || !moreAsked) return;
+    moreAsked = false;
+    showMore();
+  },
 );
+useLoadMoreOnScroll({
+  marker: markerRef,
+  hasMore,
+  loading: () => pages.isFetching.value,
+  loadMore,
+});
+
+const isError = computed(() => pages.isError.value && !items.value.length);
+const reason = useReportServerError(computed(() => pages.error.value));
+const refetch = () => void pages.refetch();
+// Loaded, and there are none: "No records found" (the section is always shown)
+const isEmpty = computed(() => !pages.isPending.value && !pages.isFetching.value && items.value.length === 0);
 </script>
 
 <style scoped>
@@ -233,9 +172,17 @@ const isEmpty = computed(
 }
 .section-head {
   display: flex;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 32px;
+  margin-bottom: 18px;
+}
+.head-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 h2 {
   display: flex;
@@ -243,7 +190,7 @@ h2 {
   gap: 8px;
   margin: 0;
   color: #1c1b26;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -254,18 +201,6 @@ h2 {
   color: #6440f4;
   font-size: 11px;
   font-weight: 700;
-}
-.hint {
-  margin: 4px 0 14px;
-  color: #6e6a80;
-  font-size: 12px;
-}
-.page-size {
-  flex: none;
-  margin-bottom: 14px;
-}
-.pagination {
-  margin-top: 12px;
 }
 .load-failed {
   display: flex;
@@ -308,8 +243,7 @@ h2 {
   color: #8a84a3;
   font-size: 11px;
 }
-.load-failed button,
-.show-more button {
+.load-failed button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -322,14 +256,11 @@ h2 {
   font-weight: 600;
   cursor: pointer;
 }
-.load-failed button:hover,
-.show-more button:hover {
+.load-failed button:hover {
   border-color: rgba(124, 92, 247, 0.45);
   color: #6440f4;
 }
-.show-more {
-  display: flex;
-  justify-content: center;
-  margin-top: 12px;
+.load-marker {
+  height: 1px;
 }
 </style>

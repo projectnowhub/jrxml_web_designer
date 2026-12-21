@@ -20,7 +20,21 @@
     >
       <FolderKanban class="hpp-label-icon" :size="15" aria-hidden="true" />
       <span class="hpp-label-name">{{ project ? shownName : t("projectPicker.choose") }}</span>
-      <ChevronDown class="hpp-caret" :class="{ 'is-open': open }" :size="15" aria-hidden="true" />
+      <!-- Let go of the chosen project (a span: a button can't hold a button) -->
+      <span
+        v-if="clearLabel && project"
+        class="hpp-clear"
+        role="button"
+        tabindex="0"
+        :title="clearLabel"
+        :aria-label="clearLabel"
+        @click.stop="emit('clear')"
+        @keydown.enter.stop.prevent="emit('clear')"
+        @keydown.space.stop.prevent="emit('clear')"
+      >
+        <X :size="14" aria-hidden="true" />
+      </span>
+      <ChevronDown class="hpp-caret" :class="{ 'is-open': open, 'has-clear': clearLabel && project }" :size="15" aria-hidden="true" />
     </button>
 
     <Transition name="menu-pop">
@@ -98,7 +112,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useQueries } from "@tanstack/vue-query";
-import { ChevronDown, FolderKanban, LoaderCircle, Search } from "@lucide/vue";
+import { ChevronDown, FolderKanban, LoaderCircle, Search, X } from "@lucide/vue";
 import { matchesSearch, projectQuery, useProjectList } from "@/queries/projectQueries";
 import { useVirtualList } from "@/composables/useVirtualList";
 import type { ProjectSummary, ReportProject } from "@/types/dataSource";
@@ -112,11 +126,15 @@ const props = defineProps<{
   project: ReportProject | null;
   // The list opens in place under the field (nothing floating)
   inline?: boolean;
+  // Shows an ✕ inside the field that lets go of the chosen project (its tooltip)
+  clearLabel?: string;
 }>();
 
 const emit = defineEmits<{
   // The project picked (clicking the chosen one keeps it)
   choose: [project: ReportProject];
+  // The ✕ clicked
+  clear: [];
 }>();
 
 const { t } = useI18n();
@@ -514,6 +532,28 @@ function choose(project: ProjectSummary | undefined) {
 .hpp-spinner {
   flex-shrink: 0;
   color: #6440f4;
+}
+
+.hpp-clear {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border-radius: 6px;
+  color: #8a84a3;
+  cursor: pointer;
+}
+.hpp-clear:hover,
+.hpp-clear:focus-visible {
+  outline: none;
+  background: #fef2f2;
+  color: #dc2626;
+}
+.hpp-caret.has-clear {
+  margin-left: 2px;
 }
 
 .hpp-caret {

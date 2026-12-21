@@ -10,6 +10,8 @@
     <HintLayer />
     <!-- Every title as a tooltip in the app's light look -->
     <TooltipLayer />
+    <!-- The app's own right-click menu (Shift + right-click: the browser's) -->
+    <AppContextMenu />
   </NConfigProvider>
 </template>
 
@@ -27,6 +29,7 @@ import GuidedTour from "./components/help/GuidedTour.vue";
 import HelpModal from "./components/modals/HelpModal.vue";
 import HintLayer from "./components/help/HintLayer.vue";
 import TooltipLayer from "./components/common/TooltipLayer.vue";
+import AppContextMenu from "./components/common/AppContextMenu.vue";
 import { missingHelpTexts } from "./utils/helpCoverage";
 
 const router = useRouter();
@@ -53,7 +56,7 @@ const themeOverrides: GlobalThemeOverrides = {
     borderColor: "#E6E5EE",
     textColorBase: "#1C1B26",
     fontFamily:
-      "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif",
+      '"Geist Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', // = --app-font in style.css
   },
   // Tooltips in the light look, like the title tooltips (TooltipLayer)
   Tooltip: {

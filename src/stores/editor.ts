@@ -7,6 +7,9 @@ import { useSnapAlignment } from "@/composables/useSnapAlignment";
 import { PANEL_CONSTANTS, ZOOM_CONSTANTS } from "@/constants/constants";
 import { useReportStore } from "./report";
 
+// The left side panel's two tabs
+export type LeftPanelTab = "elements" | "fields";
+
 export const useEditorStore = defineStore("editor", () => {
   const report = useReportStore();
   const paperWidth = computed(() => report.paperWidth);
@@ -35,6 +38,23 @@ export const useEditorStore = defineStore("editor", () => {
   const aiChatPanelHeight = ref(300);
   // 'properties' or 'ai'
   const rightPanelTab = ref("properties");
+  // The left panel's tab: the Element Library or the Project Fields, remembered per browser
+  const LEFT_TAB_KEY = "designer.leftPanelTab";
+  const savedLeftTab = (): LeftPanelTab => {
+    try {
+      return localStorage.getItem(LEFT_TAB_KEY) === "fields" ? "fields" : "elements";
+    } catch {
+      return "elements";
+    }
+  };
+  const leftPanelTab = ref<LeftPanelTab>(savedLeftTab());
+  watch(leftPanelTab, (tab) => {
+    try {
+      localStorage.setItem(LEFT_TAB_KEY, tab);
+    } catch {
+      // Storage blocked: the tab is just not remembered
+    }
+  });
   // Panel sizes are remembered per browser
   const savedSize = (key: string, fallback: number, min: number, max = Infinity) => {
     try {
@@ -126,6 +146,7 @@ export const useEditorStore = defineStore("editor", () => {
     showAIChat,
     aiChatPanelHeight,
     rightPanelTab,
+    leftPanelTab,
     propertyPanelWidth,
     rightPanelCollapsed,
     leftPanelWidth,

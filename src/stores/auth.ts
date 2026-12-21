@@ -1,5 +1,5 @@
 // The signed-in user (GET /v1/user/me), kept in the browser as
-// jrxml_auth_user: read once here, so the home greeting, the account menu and
+// jrxml_auth_user: read once here, so the account menu and
 // "Created by" all show the same name. Sign-in stores it (CallbackView, the
 // desktop deep link); every start while signed in reads it again (App.vue),
 // so a changed name or a user stored empty is put right.
@@ -22,6 +22,7 @@ const readStoredUser = (): Partial<AuthUser> => {
 
 export const useAuthStore = defineStore("auth", () => {
   const user = ref<Partial<AuthUser>>(readStoredUser());
+  const isLoading = ref(false);
 
   // First name, as the CDP app's greeting; else the user name or email
   const firstName = computed(
@@ -48,13 +49,9 @@ export const useAuthStore = defineStore("auth", () => {
   );
   // The user's picture (a fileRef; resolved by useFileUrl in queries/fileQueries.ts)
   const avatar = computed(() => user.value.avatar ?? null);
-  // What the account menu shows under the name: job title · company
-  const roleLine = computed(() =>
-    [user.value.designation?.desigination, user.value.organization?.name]
-      .map((part) => part?.trim())
-      .filter(Boolean)
-      .join(" · "),
-  );
+  // What the account menu shows under the name: the job title only (the
+  // organisation is the tenant, never shown in the UI: the user's rule 2026-12-04)
+  const roleLine = computed(() => user.value.designation?.desigination?.trim() ?? "");
 
   function setUser(next: AuthUser | null) {
     user.value = next ?? {};
@@ -67,10 +64,13 @@ export const useAuthStore = defineStore("auth", () => {
 
   // Reads the user again (start-up while signed in); a failure keeps the stored one
   async function refresh() {
+    isLoading.value = true;
     try {
       setUser(await fetchUser());
     } catch {
       // Not signed in any more, or offline: the 401 handling takes over
+    } finally {
+      isLoading.value = false;
     }
   }
 
@@ -78,5 +78,5 @@ export const useAuthStore = defineStore("auth", () => {
     user.value = {};
   }
 
-  return { user, firstName, fullName, email, initials, avatar, roleLine, setUser, refresh, forget };
+  return { user, isLoading, firstName, fullName, email, initials, avatar, roleLine, setUser, refresh, forget };
 });

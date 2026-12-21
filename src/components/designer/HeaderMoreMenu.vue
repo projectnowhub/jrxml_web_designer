@@ -15,34 +15,38 @@
     </button>
 
     <Transition name="menu-pop"><div v-if="isOpen" class="more-popover" :style="popoverStyle" role="menu">
-      <!-- Edit -->
-      <div v-if="sections.undoRedo || sections.edit" class="more-heading">{{ t("appMenu.edit") }}</div>
+      <!-- Edit (copy, paste and delete are on the right-click menu and the keys) -->
+      <div v-if="sections.undoRedo" class="more-heading">{{ t("appMenu.edit") }}</div>
       <div v-if="sections.undoRedo" class="more-row">
-        <button type="button" class="more-tool" role="menuitem" @click="run(() => emit('undo'), true)">
+        <button
+          type="button"
+          class="more-tool"
+          :class="{ 'is-unavailable': !canUndo }"
+          role="menuitem"
+          :aria-disabled="!canUndo"
+          :title="canUndo ? undefined : t('actions.nothingToUndo')"
+          @click="canUndo && run(() => emit('undo'), true)"
+        >
           <Undo2 :size="16" :stroke-width="2" aria-hidden="true" />
           <span>{{ t("actions.undo") }}</span>
         </button>
-        <button type="button" class="more-tool" role="menuitem" @click="run(() => emit('redo'), true)">
+        <button
+          type="button"
+          class="more-tool"
+          :class="{ 'is-unavailable': !canRedo }"
+          role="menuitem"
+          :aria-disabled="!canRedo"
+          :title="canRedo ? undefined : t('actions.nothingToRedo')"
+          @click="canRedo && run(() => emit('redo'), true)"
+        >
           <Redo2 :size="16" :stroke-width="2" aria-hidden="true" />
           <span>{{ t("actions.redo") }}</span>
         </button>
       </div>
       <template v-if="sections.edit">
-      <button type="button" class="more-item" role="menuitem" @click="run(() => emit('copy'))">
-        <Copy :size="16" :stroke-width="2" aria-hidden="true" />
-        <span>{{ t("actions.copy") }}</span>
-      </button>
-      <button type="button" class="more-item" role="menuitem" @click="run(() => emit('paste'))">
-        <ClipboardPaste :size="16" :stroke-width="2" aria-hidden="true" />
-        <span>{{ t("actions.paste") }}</span>
-      </button>
-      <button type="button" class="more-item is-danger" role="menuitem" @click="run(() => emit('delete'))">
-        <Trash2 :size="16" :stroke-width="2" aria-hidden="true" />
-        <span>{{ t("actions.delete") }}</span>
-      </button>
 
       <!-- Pages -->
-      <div class="more-divider" />
+      <div v-if="sections.undoRedo" class="more-divider" />
       <div class="more-heading">{{ t("appMenu.pages") }}</div>
       <button type="button" class="more-item" role="menuitem" @click="run(() => emit('add-page'))">
         <FilePlus :size="16" :stroke-width="2" aria-hidden="true" />
@@ -55,6 +59,10 @@
       <button type="button" class="more-item" role="menuitem" @click="run(() => emit('add-contents'))">
         <TableOfContents :size="16" :stroke-width="2" aria-hidden="true" />
         <span>{{ t("specialPages.addContents") }}</span>
+      </button>
+      <button v-if="!hasLast" type="button" class="more-item" role="menuitem" @click="run(() => emit('add-last'))">
+        <BookCheck :size="16" :stroke-width="2" aria-hidden="true" />
+        <span>{{ t("specialPages.addLast") }}</span>
       </button>
       </template>
 
@@ -96,9 +104,8 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
 import { useI18n } from "vue-i18n";
 import {
+  BookCheck,
   BookImage,
-  ClipboardPaste,
-  Copy,
   Download,
   FilePlus,
   Menu,
@@ -106,7 +113,6 @@ import {
   PanelBottom,
   PanelBottomClose,
   Redo2,
-  Trash2,
   Undo2,
 } from "@lucide/vue";
 import ZoomControls from "./controls/ZoomControls.vue";
@@ -124,6 +130,11 @@ const props = defineProps<{
   zoomLevel: number;
   // The report already has a cover page (its "Add" item is hidden)
   hasCover?: boolean;
+  // The report already has a last page (its "Add" item is hidden)
+  hasLast?: boolean;
+  // Undo / redo would change something (greyed out otherwise)
+  canUndo?: boolean;
+  canRedo?: boolean;
   paperWidth: number;
   paperHeight?: number;
   showBottomPanel: boolean;
@@ -135,10 +146,8 @@ const emit = defineEmits<{
   "add-page": [];
   "add-cover": [];
   "add-contents": [];
+  "add-last": [];
   preview: [];
-  delete: [];
-  copy: [];
-  paste: [];
   "toggle-bottom-panel": [];
   download: [];
   "update:zoomLevel": [zoom: number];
@@ -292,6 +301,15 @@ onBeforeUnmount(() => {
   background: #f9fafb;
   border: 1px solid #e5e7eb;
 }
+
+/* Nothing to undo / redo */
+.more-tool.is-unavailable {
+  opacity: 0.4;
+  cursor: default;
+}
+.more-tool.is-unavailable:hover {
+  background: transparent;
+}
 .more-item {
   width: 100%;
   padding: 8px;
@@ -330,9 +348,25 @@ onBeforeUnmount(() => {
   font-size: 12px;
   font-weight: 600;
 }
+/* Zoom: one light lavender oval, so the row reads as one control. A tint,
+   not a border: the menu card is already the frame (one frame only) */
 .more-zoom {
   display: flex;
   justify-content: center;
-  padding: 0 4px 4px;
+  margin: 0 4px 6px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: #f4f1fd;
+}
+.more-zoom :deep(.n-button) {
+  --n-border-radius: 999px !important;
+  --n-color-hover: rgba(124, 92, 247, 0.12) !important;
+  --n-text-color-hover: #5b3ee0 !important;
+}
+.more-zoom :deep(.zoom-display-wrapper) {
+  border-radius: 999px;
+}
+.more-zoom :deep(.zoom-display-wrapper:hover) {
+  background: rgba(124, 92, 247, 0.12);
 }
 </style>

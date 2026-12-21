@@ -141,8 +141,9 @@ export async function fillPage(request: FlowRequest, refs: Refs, notes: string[]
       );
     }
     pageIndex++;
-    if (pageIndex >= report.totalPages) {
-      report.pageCount = report.totalPages + 1;
+    // Carrying on past the last normal page: a new one before the last page
+    if (pageIndex >= report.normalEnd()) {
+      report.insertPages(pageIndex);
       pagesAdded++;
     } else if (pageKind(report.reportProperties, pageIndex) !== "normal") {
       throw new SpecError(`${why}, and page ${pageIndex + 1} is not a normal page`);

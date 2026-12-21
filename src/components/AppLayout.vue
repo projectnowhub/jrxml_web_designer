@@ -2,7 +2,9 @@
   <div class="app-layout">
     <header class="topbar">
       <div class="brand-wrap">
+        <!-- Folds the sidebar: hidden with it (SHOW_HOME_SIDEBAR) -->
         <button
+          v-if="SHOW_HOME_SIDEBAR"
           class="menu-button"
           type="button"
           :aria-label="
@@ -15,18 +17,21 @@
         >
           <Menu :size="20" :stroke-width="2.25" aria-hidden="true" />
         </button>
-        <div class="brand-img">
-          <img src="/assets/cdp-logo.png" alt="ProjectNow CDP" />
-        </div>
-        <div class="brand-name">
-          <span class="brand-text">ProjectNow CDP</span>
-          <span class="brand-badge">REPORT STUDIO</span>
-        </div>
+        <!-- The logo and the app's name (the designer shows the logo only) -->
+        <RouterLink :to="{ name: 'home' }" class="brand-link" :title="t('header.reportsHome')">
+          <span class="brand-img">
+            <img src="/assets/cdp-logo.png" alt="ProjectNow CDP" />
+          </span>
+          <span class="brand-name">
+            <span class="brand-text">ProjectNow CDP</span>
+            <span class="brand-badge">REPORT STUDIO</span>
+          </span>
+        </RouterLink>
       </div>
       <!-- The template search: a box with a list of results -->
       <TemplateSearch />
       <div class="topbar-actions">
-        <HelpMenu context="home" class="help-icon" />
+        <HelpMenu context="home" class="help-icon" show-label />
         <!-- Hidden until there are notifications to show -->
         <button v-if="SHOW_NOTIFICATIONS" class="icon-button notification-icon" type="button" :aria-label="t('layout.notifications')">
           <Bell :size="20" :stroke-width="2.25" aria-hidden="true" />
@@ -37,9 +42,10 @@
 
     <div
       class="workspace-layout"
-      :class="{ 'sidebar-collapsed': isSidebarCollapsed }"
+      :class="{ 'sidebar-collapsed': isSidebarCollapsed, 'no-sidebar': !SHOW_HOME_SIDEBAR }"
     >
-      <aside class="sidebar">
+      <!-- Hidden for now (SHOW_HOME_SIDEBAR in config/appEnvironment.ts) -->
+      <aside v-if="SHOW_HOME_SIDEBAR" class="sidebar">
         <nav data-help="nav">
           <button
             v-for="menu in sidebarMenus"
@@ -62,7 +68,7 @@
         <div class="sidebar-footer"><i /> {{ t("layout.allSystemsOperational") }}</div>
       </aside>
       <button
-        v-if="!isSidebarCollapsed"
+        v-if="SHOW_HOME_SIDEBAR && !isSidebarCollapsed"
         class="sidebar-backdrop"
         type="button"
         :aria-label="t('layout.closeNavigation')"
@@ -77,7 +83,8 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { RouterView, useRoute, useRouter } from "vue-router";
+import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
+import { SHOW_HOME_SIDEBAR } from "@/config/appEnvironment";
 import { useI18n } from "vue-i18n";
 import TemplateSearch from "./templates/TemplateSearch.vue";
 import {
@@ -178,17 +185,14 @@ button:active {
   top: 0;
   z-index: 20;
   width: 100%;
-  height: 74px;
-  padding: 0 10px;
+  /* Height and spacing: styles/app-header.css (the same as the designer's) */
+  height: var(--app-header-height);
+  padding: 0 var(--app-header-side);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(28, 27, 38, 0.08);
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(18px);
-  box-shadow:
-    0 1px 0 rgba(28, 27, 38, 0.05),
-    0 16px 34px -22px rgba(23, 20, 44, 0.14);
+  border-bottom: 1px solid var(--app-header-border);
+  background: var(--app-header-bg);
   box-sizing: border-box;
 }
 .brand-wrap,
@@ -196,17 +200,30 @@ button:active {
   display: flex;
   align-items: center;
 }
-.help-icon {
-  margin-right: 4px;
+/* Equal space between every icon / button */
+.topbar-actions {
+  gap: var(--app-header-gap);
 }
-.notification-icon {
-  margin-right: 12px;
+.brand-link {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px 4px 4px;
+  border-radius: 9px;
+  color: inherit;
+  text-decoration: none;
+}
+.brand-link:hover {
+  background: rgba(124, 92, 247, 0.06);
+}
+.brand-img {
+  display: grid;
+  place-items: center;
+  margin-right: 10px;
 }
 .brand-img img {
   width: 34px;
   height: 34px;
   filter: drop-shadow(0 2px 8px rgba(124, 92, 247, 0.2));
-  margin-right: 10px;
 }
 .brand-name {
   display: flex;
@@ -241,15 +258,15 @@ button:active {
 
 .workspace-layout {
   display: flex;
-  min-height: calc(100vh - 74px);
+  min-height: calc(100vh - var(--app-header-height));
   width: 100%;
   align-items: stretch;
 }
 .sidebar {
   position: sticky;
-  top: 74px;
+  top: var(--app-header-height);
   width: 224px;
-  height: calc(100vh - 74px);
+  height: calc(100vh - var(--app-header-height));
   flex: 0 0 224px;
   padding: 32px 16px 22px;
   display: flex;
@@ -345,7 +362,13 @@ button:active {
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
-  padding: 54px 52px 80px;
+  padding: 28px 40px 80px;
+}
+/* Without the sidebar the page is centred, at a width easy to read */
+.no-sidebar .main-content {
+  max-width: var(--tp-page-max-width);
+  margin: 0 auto;
+  padding: 36px var(--tp-page-side) 80px;
 }
 .menu-button {
   display: grid;
@@ -402,22 +425,20 @@ button:active {
   .sidebar {
     width: 190px;
   }
-  .main-content {
-    padding: 42px 28px;
+  .main-content,
+  .no-sidebar .main-content {
+    padding: 24px 24px 60px;
   }
 }
 @media (max-width: 700px) {
   .brand-name {
     display: none;
   }
-  .topbar-actions {
-    gap: 5px;
-  }
+
 }
 @media (max-width: 620px) {
   .topbar {
-    height: 64px;
-    padding: 0 18px;
+    padding: 0 16px;
   }
   .workspace-layout {
     min-height: calc(100vh - 64px);
@@ -431,8 +452,9 @@ button:active {
     padding: 11px;
     font-size: 0;
   }
-  .main-content {
-    padding: 32px 16px 60px;
+  .main-content,
+  .no-sidebar .main-content {
+    padding: 24px 12px 60px;
   }
   .workspace-layout:not(.sidebar-collapsed) .sidebar {
     position: fixed;
@@ -458,9 +480,6 @@ button:active {
   }
 }
 @media (max-width: 480px) {
-  .topbar {
-    height: 62px;
-  }
   .topbar-actions .help-icon {
     display: none;
   }
@@ -475,8 +494,9 @@ button:active {
   .workspace-layout:not(.sidebar-collapsed) .sidebar-backdrop {
     inset: 62px 0 0;
   }
-  .main-content {
-    padding-top: 28px;
+  .main-content,
+  .no-sidebar .main-content {
+    padding-top: 20px;
   }
 }
 </style>

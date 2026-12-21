@@ -1,7 +1,7 @@
 <template>
   <BaseModal
     :visible="visible"
-    :title="t(kind === 'cover' ? 'pageDesigns.chooseCover' : 'pageDesigns.chooseContents')"
+    :title="t(TITLES[kind])"
     :show-footer="false"
     content-class="design-chooser"
     @update:visible="emit('update:visible', $event)"
@@ -9,14 +9,23 @@
     <p class="chooser-hint">{{ t("pageDesigns.chooseHint") }}</p>
     <!-- Contents pages share one design -->
     <p v-if="allPagesNote" class="all-pages-note">{{ t("pageDesigns.allContentsNote") }}</p>
-    <!-- Cover: edge to edge, or inside the report's margins -->
-    <label v-if="kind === 'cover'" class="sheet-option">
+    <!-- Cover / last page: edge to edge, or inside the report's margins -->
+    <label v-if="kind !== 'contents'" class="sheet-option">
       <input type="checkbox" :checked="sheet" @change="emit('update:sheet', ($event.target as HTMLInputElement).checked)" />
       <span>
         <strong>{{ t("pageDesigns.wholeSheet") }}</strong>
         <small>{{ t("pageDesigns.wholeSheetHint") }}</small>
       </span>
     </label>
+    <!-- The other special pages: changed to match, or added with the matching design -->
+    <fieldset v-if="matchPages.length" class="match-options">
+      <legend>{{ t("pageDesigns.matchTitle") }}</legend>
+      <label v-for="page in matchPages" :key="page.kind" class="match-option">
+        <input type="checkbox" :checked="match.includes(page.kind)" @change="toggleMatch(page.kind, ($event.target as HTMLInputElement).checked)" />
+        <span>{{ t(page.exists ? `pageDesigns.matchChange.${page.kind}` : `pageDesigns.matchAdd.${page.kind}`) }}</span>
+      </label>
+      <small>{{ t("pageDesigns.matchHint") }}</small>
+    </fieldset>
     <div class="design-grid" role="list">
       <button type="button" class="design-card" role="listitem" @click="emit('choose', 'blank')">
         <span class="design-preview is-blank" :style="{ width: `${THUMB}px`, height: `${thumbHeight}px` }">
@@ -33,6 +42,10 @@
         role="listitem"
         @click="emit('choose', design.id)"
       >
+        <span v-if="design.matches?.length" class="design-match">
+          <Link2 :size="12" aria-hidden="true" />
+          {{ t("pageDesigns.matchesYour", { pages: design.matches.map((k) => t(`pageDesigns.pageNames.${k}`)).join(", ") }) }}
+        </span>
         <span class="design-preview">
           <DesignThumbnail :elements="design.elements" :page-width="pageWidth" :page-height="pageHeight" :width="THUMB" />
         </span>
@@ -46,17 +59,22 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { FilePlus } from "@lucide/vue";
+import { FilePlus, Link2 } from "@lucide/vue";
 import BaseModal from "./BaseModal.vue";
 import DesignThumbnail from "../common/DesignThumbnail.vue";
 import type { DesignElement } from "@/types";
+import type { SpecialPageKind } from "@/utils/specialPages";
 
 const props = defineProps<{
   visible: boolean;
-  kind: "cover" | "contents";
-  designs: { id: string; elements: DesignElement[] }[];
-  // Cover: designs fill the whole sheet
+  kind: SpecialPageKind;
+  // `matches`: the report's other pages whose design this one matches
+  designs: { id: string; elements: DesignElement[]; matches?: SpecialPageKind[] }[];
+  // Cover / last page: designs fill the whole sheet
   sheet?: boolean;
+  // The other special pages and whether the report has them; the ticked ones get the matching design
+  matchPages: { kind: SpecialPageKind; exists: boolean }[];
+  match: SpecialPageKind[];
   // Contents: the design goes on every contents page
   allPagesNote?: boolean;
   // The printable area the designs are made for
@@ -67,10 +85,19 @@ const props = defineProps<{
 const emit = defineEmits<{
   "update:visible": [value: boolean];
   "update:sheet": [value: boolean];
+  "update:match": [value: SpecialPageKind[]];
   choose: [id: string];
 }>();
 
 const { t } = useI18n();
+const TITLES: Record<SpecialPageKind, string> = {
+  cover: "pageDesigns.chooseCover",
+  contents: "pageDesigns.chooseContents",
+  last: "pageDesigns.chooseLast",
+};
+
+const toggleMatch = (kind: SpecialPageKind, on: boolean) =>
+  emit("update:match", on ? [...props.match.filter((k) => k !== kind), kind] : props.match.filter((k) => k !== kind));
 const THUMB = 176;
 const thumbHeight = computed(() => Math.round((props.pageHeight / props.pageWidth) * THUMB));
 </script>
@@ -120,6 +147,58 @@ const thumbHeight = computed(() => Math.round((props.pageHeight / props.pageWidt
 .sheet-option small {
   font-size: 12px;
   color: #6b7280;
+}
+
+.match-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin: -4px 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #e6e5ee;
+  border-radius: 8px;
+}
+
+.match-options legend {
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1c1b26;
+}
+
+.match-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #1f2937;
+  cursor: pointer;
+}
+
+.match-option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #7c3aed;
+}
+
+.match-options small {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.design-match {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f5f3ff;
+  font-size: 11px;
+  font-weight: 600;
+  color: #5b3bd9;
 }
 
 .design-grid {

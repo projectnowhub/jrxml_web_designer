@@ -224,6 +224,9 @@ export function parseJRXMLContent(jrxmlContent: string): {
     coverElements.push(...parseBandElements(titleBand).filter((el) => el.type !== "break"));
     properties.coverPage = true;
   }
+  // The last page: the summary band (also from other tools), after the Detail pages
+  const summaryBand = findBandElement(xmlDoc, "summary");
+  const lastElements = summaryBand ? parseBandElements(summaryBand).filter((el) => el.type !== "break") : null;
 
   const bandTypes = [
     "background",
@@ -398,30 +401,43 @@ export function parseJRXMLContent(jrxmlContent: string): {
   );
   if (contentsStyles) properties.contentsStyles = contentsStyles;
   if (special.countSpecialPages === false) properties.countSpecialPages = false;
-  // A whole-sheet cover: the real bottom margin is back, the page footer loses
-  // the space that stood in for it, the cover's elements count from the sheet's corner
-  if (special.fullPageCover && properties.coverPage) {
+  if (special.pageDesigns) properties.pageDesigns = special.pageDesigns;
+  // A whole-sheet cover or last page: the real bottom margin is back, the
+  // page footer loses the space that stood in for it, the page's elements
+  // count from the sheet's corner
+  const sheetCover = !!special.fullPageCover && !!properties.coverPage;
+  const sheetLast = !!special.fullPageLast && lastElements !== null;
+  if (sheetCover || sheetLast) {
     const extra = Math.max(0, special.bottomMargin ?? 0);
-    properties.fullPageCover = true;
     properties.bottomMargin = extra;
     for (const band of bands) {
       if (["pageFooter", "lastPageFooter"].includes(band.type)) band.height = Math.max(0, band.height - extra);
     }
     const emptyFooter = bands.findIndex((b) => b.type === "pageFooter" && b.height === 0 && !b.elements.length);
     if (emptyFooter !== -1) bands.splice(emptyFooter, 1);
-    // Their written positions start in the margins (negative), which the
-    // element reader would turn into 0: read them from the band
+  }
+  // Their written positions start in the margins (negative), which the
+  // element reader would turn into 0: read them from the band
+  const fromSheetCorner = (bandElem: Element | null, elements: DesignElement[]) => {
     const written = new Map<string, { x: number; y: number }>();
-    for (const child of Array.from(titleBand?.children ?? [])) {
+    for (const child of Array.from(bandElem?.children ?? [])) {
       const re = findChildElement(child, "reportElement");
       const uuid = re?.getAttribute("uuid");
       if (re && uuid) written.set(uuid, { x: parseInt(re.getAttribute("x") || "0"), y: parseInt(re.getAttribute("y") || "0") });
     }
-    for (const el of coverElements) {
+    for (const el of elements) {
       const pos = (el.uuid && written.get(el.uuid)) || { x: el.x, y: el.y };
       el.x = pos.x + (properties.leftMargin || 0);
       el.y = pos.y + (properties.topMargin || 0);
     }
+  };
+  if (sheetCover) {
+    properties.fullPageCover = true;
+    fromSheetCorner(titleBand, coverElements);
+  }
+  if (sheetLast) {
+    properties.fullPageLast = true;
+    fromSheetCorner(summaryBand, lastElements!);
   }
   if (properties.coverPage || contentsCount) {
     const coverOffset = properties.coverPage ? 1 : 0;
@@ -445,6 +461,23 @@ export function parseJRXMLContent(jrxmlContent: string): {
       coverOffset + contentsCount + 1,
       coverOffset + (properties.pageCount ?? 1),
     );
+  }
+  // The last page after every other page
+  if (lastElements !== null) {
+    let detail = bands.find((b) => b.type === "detail");
+    if (!detail) {
+      detail = { type: "detail" as BandType, height: 100, elements: [] };
+      bands.push(detail);
+    }
+    const lastIndex = Math.max(
+      properties.pageCount ?? 1,
+      ...detail.elements.map((el) => (el.pageIndex ?? 0) + 1),
+      (properties.coverPage ? 1 : 0) + (properties.contentsPages ?? 0) + 1,
+    );
+    for (const el of lastElements) el.pageIndex = lastIndex;
+    detail.elements.push(...lastElements);
+    properties.lastPage = true;
+    properties.pageCount = lastIndex + 1;
   }
 
   // Parse sub-datasets. A data table's own dataset is rebuilt from the

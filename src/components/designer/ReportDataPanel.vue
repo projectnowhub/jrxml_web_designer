@@ -5,8 +5,19 @@
        same fields, so only their names are shown here; the PDF fills them in
        from the project chosen in Preview PDF. -->
   <div class="rdp">
+    <!-- Help that comes by itself (this note and the hint under the search):
+         only in Tutorial mode -->
+    <p v-if="help.tutorialMode" class="rdp-sample-note">
+      <Info :size="12" aria-hidden="true" />
+      <span>{{ t("reportData.sampleNote") }}</span>
+    </p>
+
+    <!-- No title: the panel's tab names it -->
     <div class="rdp-head">
-      <h4>{{ t("reportData.title") }}</h4>
+      <label class="rdp-search">
+        <Search :size="13" aria-hidden="true" />
+        <input v-model="query" type="text" :placeholder="t('reportData.search')" />
+      </label>
       <button
         type="button"
         class="rdp-icon-btn"
@@ -18,19 +29,6 @@
       </button>
     </div>
 
-    <!-- Help that comes by itself (this note and the hint under the search):
-         only in Tutorial mode -->
-    <p v-if="help.tutorialMode" class="rdp-sample-note">
-      <Info :size="12" aria-hidden="true" />
-      <span>{{ t("reportData.sampleNote") }}</span>
-    </p>
-
-    <label class="rdp-search">
-      <Search :size="13" aria-hidden="true" />
-      <input v-model="query" type="text" :placeholder="t('reportData.search')" />
-    </label>
-    <p v-if="help.tutorialMode" class="rdp-hint">{{ t("reportData.hint") }}</p>
-
     <section class="rdp-project">
       <div class="rdp-project-body">
         <div v-if="entities.isError.value" class="rdp-message is-error">
@@ -39,7 +37,7 @@
         </div>
 
         <!-- Details: text items (names only: the report fills them in) -->
-        <div v-if="visibleFields.length" class="rdp-group">{{ t("reportData.details") }}</div>
+        <div v-if="visibleFields.length" class="rdp-group is-first">{{ t("reportData.details") }}</div>
         <ul class="rdp-list">
           <li
             v-for="field in visibleFields"
@@ -450,34 +448,39 @@ function dragColumn(event: DragEvent, source: DataSourceSummary, column: DataCol
 }
 
 .rdp {
-  padding: 10px 0;
+  padding: 2px 0 10px;
 }
 
 .rdp-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 12px;
 }
 
-.rdp-head h4 {
+.rdp-head .rdp-search {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .rdp-group {
   display: block;
-  margin: 10px 0 4px;
-  font-size: 10.5px;
+  margin: 14px 0 6px;
+  padding-top: 14px;
+  border-top: 1px solid #eeedf3;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #9ca3af;
+  color: #6f6a7e;
 }
 
-.rdp-group {
-  margin: 8px 0 2px 2px;
+/* The first heading needs no line above it */
+.rdp-group.is-first {
+  margin-top: 2px;
+  padding-top: 0;
+  border-top: none;
 }
 
 /* The CDP sidebar's headings over the tables ("CONTRACT MANAGEMENT"), and
@@ -520,7 +523,7 @@ function dragColumn(event: DragEvent, source: DataSourceSummary, column: DataCol
   padding: 0 10px;
   height: 32px;
   border: 1px solid var(--prop-border-color, #e5e7eb);
-  border-radius: 6px;
+  border-radius: 8px;
   background: #fff;
   color: #9ca3af;
 }
@@ -536,23 +539,12 @@ function dragColumn(event: DragEvent, source: DataSourceSummary, column: DataCol
   color: #1f2937;
 }
 
-/* Sits right under the search (which keeps its gap when the hint is hidden) */
-.rdp-hint {
-  margin: -6px 0 12px;
-  font-size: 11px;
-  line-height: 1.4;
-  color: #9ca3af;
-}
-
 .rdp-project {
   margin-bottom: 6px;
-  border: 1px solid var(--prop-border-color, #e5e7eb);
-  border-radius: 8px;
-  background: #fff;
 }
 
 .rdp-project-body {
-  padding: 2px 6px 6px;
+  padding: 0;
 }
 
 .rdp-list {
@@ -564,18 +556,30 @@ function dragColumn(event: DragEvent, source: DataSourceSummary, column: DataCol
 .rdp-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
+  gap: 8px;
+  min-height: 30px;
+  box-sizing: border-box;
+  padding: 3px 6px;
   border: 1px solid transparent;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 12.5px;
+  color: #27272a;
   cursor: grab;
   user-select: none;
 }
 
 .rdp-item:hover {
-  border-color: #c4b5fd;
-  background: #f4f1ff;
+  background: #f6f4fc;
+}
+
+/* The field's type in a small purple badge, like the tiles' icons */
+.rdp-item > .rdp-type {
+  flex: none;
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 5px;
+  background: #f1edfe;
+  color: #6440f4;
 }
 
 .rdp-item.is-source {

@@ -74,6 +74,8 @@ export const SHORTCUT_GROUPS: { id: ShortcutGroupId; rows: ShortcutRow[] }[] = [
       { id: "pasteHere", combos: [["mouse:rightClickPage"]] },
       { id: "delete", combos: [["Delete"], ["Backspace"]] },
       { id: "moreOptions", combos: [["mouse:rightClick"]] },
+      // Anywhere: the app's own menu on a plain right-click (AppContextMenu); Shift: the browser's
+      { id: "browserMenu", combos: [["Shift", "mouse:rightClick"]] },
       { id: "editItem", combos: [["mouse:doubleClick"]] },
     ],
   },

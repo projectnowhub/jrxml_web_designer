@@ -1,12 +1,15 @@
 <template>
   <!-- The report server's templates as a table (Templates page, List): a row
-       click opens the template; the Name / Last edited / Created headings
-       sort; Actions = icon buttons run by TemplateMenu. kind "default": a
-       "Default" badge by the name, Open and Duplicate; "server" (the tenant's
-       own): Open, Duplicate and Delete -->
-  <div class="template-table-wrap">
+       click (or its name, a link) opens the template; the Name / Last edited /
+       Created headings sort; Actions = icon buttons run by TemplateMenu. kind
+       "default": a "Default" badge by the name, Duplicate; "server" (the
+       tenant's own): Duplicate and Delete. The table scrolls in its own box
+       (as tall as the screen allows, the heading row stays on top); only the
+       rows in view are drawn (useVirtualList), empty rows above / below keep
+       it its full height; scrolled near its end it emits "end" (more shown) -->
+  <div ref="wrapRef" class="template-table-wrap" :style="boxStyle" @scroll.passive="checkEnd">
     <table class="template-table">
-      <thead>
+      <thead ref="headRef">
         <tr>
           <th v-for="column in COLUMNS" :key="column" :class="['col-' + column]" :aria-sort="ariaSort(column)">
             <button type="button" class="sort-head" :class="{ active: sort === column }" @click="emit('sort', column)">
@@ -23,32 +26,43 @@
           <th class="col-actions">{{ t("myTemplates.columns.actions") }}</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody ref="bodyRef">
+        <tr v-if="padTop" class="spacer-row" aria-hidden="true"><td colspan="5" :style="{ height: padTop + 'px' }" /></tr>
         <tr
-          v-for="template in templates"
-          :key="template.id"
+          v-for="row in shownRows"
+          :key="row.template.id"
+          :ref="(el) => measure(el as Element | null)"
+          :data-index="row.index"
+          :data-row-id="row.template.id"
+          :data-cm-href="templateHref(row.template)"
+          :data-cm-title="row.template.name"
           class="template-row"
           tabindex="0"
-          @click="open(template)"
-          @keydown.enter.self="open(template)"
+          @click="open(row.template)"
+          @keydown.enter.self="open(row.template)"
         >
           <td class="col-name">
             <span class="name-cell">
               <span class="file-icon">
                 <component :is="LayoutTemplate" :size="16" :stroke-width="2.25" aria-hidden="true" />
               </span>
-              <strong>{{ template.name }}</strong>
+              <!-- The name is a link (Ctrl / middle click: a new tab); the
+                   whole row opens it too -->
+              <a
+                class="name-link"
+                :href="templateHref(row.template)"
+                tabindex="-1"
+                @click="openFromLink($event, row.template)"
+              >{{ row.template.name }}</a>
               <span v-if="isDefault" class="default-badge">
                 <Lock :size="11" :stroke-width="2.5" aria-hidden="true" />
                 {{ t("reportCatalog.defaultTemplates.badge") }}
               </span>
             </span>
           </td>
-          <td class="col-lastModified">{{ dateText(template.lastModified) }}</td>
-          <td class="col-createdAt">{{ dateText(template.createdAt) }}</td>
-          <td class="col-owner">
-            <span class="owner-cell"><i>{{ ownerOf(template).charAt(0) }}</i>{{ ownerOf(template) }}</span>
-          </td>
+          <td class="col-lastModified">{{ dateText(row.template.lastModified) }}</td>
+          <td class="col-createdAt">{{ dateText(row.template.createdAt) }}</td>
+          <td class="col-owner">{{ ownerOf(row.template) }}</td>
           <td class="col-actions">
             <div class="row-actions">
               <button
@@ -58,8 +72,8 @@
                 class="action-button"
                 :class="'is-' + action.key"
                 :title="actionLabel(action.key)"
-                :aria-label="`${actionLabel(action.key)}: ${template.name}`"
-                @click.stop="menuRef?.run(action.key, template)"
+                :aria-label="`${actionLabel(action.key)}: ${row.template.name}`"
+                @click.stop="menuRef?.run(action.key, row.template)"
                 @keydown.enter.stop
               >
                 <component :is="action.icon" :size="16" :stroke-width="2.25" aria-hidden="true" />
@@ -67,6 +81,7 @@
             </div>
           </td>
         </tr>
+        <tr v-if="padBottom" class="spacer-row" aria-hidden="true"><td colspan="5" :style="{ height: padBottom + 'px' }" /></tr>
         <tr v-for="n in skeletons" :key="'skeleton-' + n" class="skeleton-row" aria-hidden="true">
           <td class="col-name"><i class="skeleton-line wide" /></td>
           <td class="col-lastModified"><i class="skeleton-line" /></td>
@@ -81,10 +96,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { ArrowDown, ArrowUp, ArrowUpDown, Copy, ExternalLink, LayoutTemplate, Lock, Trash2 } from "@lucide/vue";
+import { useRouter } from "vue-router";
+import { ArrowDown, ArrowUp, ArrowUpDown, Copy, LayoutTemplate, Lock, Trash2 } from "@lucide/vue";
 import { useTemplates } from "@/composables/useTemplates";
+import { useVirtualList } from "@/composables/useVirtualList";
+import { useTemplateContextMenu } from "@/composables/useTemplateContextMenu";
 import type { TemplateCard, TemplateSortDirection, TemplateSort } from "@/types/template";
 import TemplateMenu from "./TemplateMenu.vue";
 
@@ -100,25 +118,122 @@ const props = withDefaults(
   }>(),
   { skeletons: 0, kind: "server" },
 );
-const emit = defineEmits<{ (e: "sort", column: TemplateSort): void }>();
+const emit = defineEmits<{ (e: "sort", column: TemplateSort): void; (e: "end"): void }>();
 
 const { t } = useI18n();
+const router = useRouter();
 const { dateText, openDefaultTemplate } = useTemplates();
 
 const isDefault = computed(() => props.kind === "default");
 const ownerOf = (template: TemplateCard) => template.owner || props.owner;
 const actionLabel = (key: string) => t(`home.menu.${key}`);
 const open = (template: TemplateCard) => openDefaultTemplate(template);
+const templateHref = (template: TemplateCard) => router.resolve({ name: "designer", params: { id: template.id } }).href;
+// A plain click opens it here (the row's own click); Ctrl / ⌘ / Shift / middle
+// click leave it to the browser (a new tab or window)
+function openFromLink(event: MouseEvent, template: TemplateCard): void {
+  event.stopPropagation();
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+  event.preventDefault();
+  open(template);
+}
 
 const COLUMNS: TemplateSort[] = ["name", "lastModified", "createdAt"];
-// Default templates: Open and Duplicate; the tenant's own server templates
-// also Delete (all run by TemplateMenu)
-const DEFAULT_ACTIONS = [
-  { key: "open", icon: ExternalLink },
-  { key: "duplicate", icon: Copy },
-] as const;
+// No Open button: the name (a link) and the row open the template. Default
+// templates: Duplicate; the tenant's own also Delete (run by TemplateMenu)
+const DEFAULT_ACTIONS = [{ key: "duplicate", icon: Copy }] as const;
 const SERVER_ACTIONS = [...DEFAULT_ACTIONS, { key: "delete", icon: Trash2 }] as const;
 const menuRef = ref<InstanceType<typeof TemplateMenu> | null>(null);
+// Right-click on a row: Open / Open in new tab / Copy link, Duplicate, Delete
+const wrapRef = ref<HTMLElement | null>(null);
+useTemplateContextMenu(wrapRef, () => props.templates, () => menuRef.value, () => props.kind);
+
+// Only the rows in view in the table's box (and a few around them) are drawn
+const ROW_HEIGHT = 53;
+// How near its end the box must be scrolled for more rows to be shown
+const END_MARGIN = 80;
+const bodyRef = ref<HTMLElement | null>(null);
+const headRef = ref<HTMLElement | null>(null);
+const { items, totalSize, measure, scrollMargin } = useVirtualList({
+  scrollElement: wrapRef,
+  count: () => props.templates.length,
+  rowHeight: ROW_HEIGHT,
+  scrollMargin: () => headRef.value?.offsetHeight ?? 0,
+});
+
+// Scrolled to (near) the end of the box, or the rows don't fill it yet: "end"
+function checkEnd(): void {
+  const box = wrapRef.value;
+  if (box && box.scrollTop + box.clientHeight >= box.scrollHeight - END_MARGIN) emit("end");
+}
+// The box ends on a whole row (never half a row cut at its bottom): as many
+// whole rows as fit in the screen less LIST_SPACE (at least LIST_MIN_HEIGHT),
+// under the heading row; --tp-list-max-height is only the fallback
+const LIST_SPACE = 240;
+const LIST_MIN_HEIGHT = 320;
+const boxHeight = ref(0);
+const boxStyle = computed(() => (boxHeight.value ? { maxHeight: `${boxHeight.value}px` } : undefined));
+function fitBox(): void {
+  const box = wrapRef.value;
+  if (!box) return;
+  // Measured from row to row (a row's own box leaves out the line shared
+  // with the next one, so its height is a pixel short and the error added
+  // up to a cut row), and the heading as where row 0 starts in the box
+  const rows = box.querySelectorAll<HTMLElement>(".template-row");
+  const first = rows[0];
+  const second = rows[1];
+  const row = first && second ? second.getBoundingClientRect().top - first.getBoundingClientRect().top : ROW_HEIGHT;
+  const index = Number(first?.dataset.index ?? 0);
+  const head = first
+    ? first.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientTop + box.scrollTop - index * row
+    : (headRef.value?.getBoundingClientRect().height ?? 0);
+  if (row <= 0) return;
+  const room = Math.max(LIST_MIN_HEIGHT, window.innerHeight - LIST_SPACE) - head;
+  const borders = box.offsetHeight - box.clientHeight;
+  boxHeight.value = Math.floor(head + Math.max(1, Math.floor(room / row)) * row + borders);
+}
+
+// Another sort: back to the top of the box
+watch(
+  () => [props.sort, props.dir],
+  () => wrapRef.value?.scrollTo({ top: 0 }),
+);
+// New rows drawn, or the box / its rows changed size (the window resized or
+// zoomed out): when the rows don't fill the box there is no scrollbar to
+// reach the end with, so it asks for more until they do (or there are none)
+const checkSoon = () => requestAnimationFrame(checkEnd);
+watch(
+  () => [props.templates.length, props.skeletons],
+  () => {
+    fitBox();
+    checkSoon();
+  },
+  { flush: "post" },
+);
+let sizeWatcher: ResizeObserver | undefined;
+onMounted(() => {
+  fitBox();
+  checkSoon();
+  window.addEventListener("resize", fitBox);
+  if (typeof ResizeObserver === "undefined" || !wrapRef.value) return;
+  sizeWatcher = new ResizeObserver(checkSoon);
+  sizeWatcher.observe(wrapRef.value);
+  if (wrapRef.value.firstElementChild) sizeWatcher.observe(wrapRef.value.firstElementChild);
+});
+onBeforeUnmount(() => {
+  sizeWatcher?.disconnect();
+  window.removeEventListener("resize", fitBox);
+});
+const shownRows = computed(() =>
+  items.value
+    .filter((item) => props.templates[item.index])
+    .map((item) => ({ index: item.index, template: props.templates[item.index] as TemplateCard })),
+);
+const padTop = computed(() => Math.max(0, (items.value[0]?.start ?? scrollMargin()) - scrollMargin()));
+const padBottom = computed(() => {
+  const last = items.value[items.value.length - 1];
+  return last ? Math.max(0, totalSize.value - (last.end - scrollMargin())) : 0;
+});
 
 const ariaSort = (column: TemplateSort) =>
   props.sort !== column ? "none" : props.dir === "asc" ? "ascending" : "descending";
@@ -126,7 +241,10 @@ const ariaSort = (column: TemplateSort) =>
 
 <style scoped>
 .template-table-wrap {
-  overflow-x: auto;
+  /* Its own scroll box: as tall as the screen allows, then the rows scroll */
+  max-height: var(--tp-list-max-height);
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid rgba(28, 27, 38, 0.09);
   border-radius: 10px;
   background: #ffffff;
@@ -145,6 +263,9 @@ td {
   white-space: nowrap;
 }
 th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   height: 42px;
   border-bottom: 1px solid #e6e5ee;
   background: #fafafc;
@@ -187,6 +308,10 @@ tbody tr:last-child td {
 .sort-head.active {
   color: #1c1b26;
 }
+.spacer-row td {
+  padding: 0;
+  border: 0;
+}
 .template-row {
   cursor: pointer;
   transition: background 0.14s ease;
@@ -202,11 +327,14 @@ tbody tr:last-child td {
   gap: 10px;
   min-width: 0;
 }
-.name-cell strong {
+/* The name: plain text (a link underneath, for a new tab), no underline */
+.name-link {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   color: #1c1b26;
   font-weight: 600;
+  text-decoration: none;
 }
 .file-icon {
   display: grid;
@@ -230,23 +358,6 @@ tbody tr:last-child td {
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
-}
-.owner-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.owner-cell i {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: rgba(124, 92, 247, 0.12);
-  color: #6440f4;
-  font-size: 9.5px;
-  font-style: normal;
-  font-weight: 600;
 }
 .row-actions {
   display: inline-flex;

@@ -170,22 +170,26 @@
       @mousedown.stop
       @contextmenu.prevent
     >
-      <button
-        v-for="item in menuItems"
-        :key="item.id"
-        type="button"
-        role="menuitem"
-        class="ct-menu-item"
-        :class="{ 'has-divider': item.divider }"
-        :disabled="item.disabled"
-        @click="runMenu(item.id)"
-      >
-        <component :is="item.icon" :size="15" aria-hidden="true" />
-        <span class="ct-menu-text">
-          <span>{{ item.label }}</span>
-          <small v-if="item.disabled && item.hint" class="ct-menu-hint">{{ item.hint }}</small>
-        </span>
-      </button>
+      <!-- Items in titled groups (what each group is for) -->
+      <template v-for="item in menuItems" :key="item.id">
+        <div v-if="item.heading" class="ct-menu-heading" :class="{ 'has-divider': item.divider }">
+          {{ item.heading }}
+        </div>
+        <button
+          type="button"
+          role="menuitem"
+          class="ct-menu-item"
+          :class="{ 'is-danger': item.id === 'deleteRows' || item.id === 'deleteCols' }"
+          :disabled="item.disabled"
+          @click="runMenu(item.id)"
+        >
+          <component :is="item.icon" :size="15" aria-hidden="true" />
+          <span class="ct-menu-text">
+            <span>{{ item.label }}</span>
+            <small v-if="item.disabled && item.hint" class="ct-menu-hint">{{ item.hint }}</small>
+          </span>
+        </button>
+      </template>
     </div>
   </Teleport>
 </template>
@@ -962,7 +966,7 @@ function onCellContextMenu(event: MouseEvent, v: VisibleCell) {
 function openMenuAt(event: MouseEvent) {
   menu.value = {
     x: Math.min(event.clientX, window.innerWidth - 220),
-    y: Math.max(8, Math.min(event.clientY, window.innerHeight - 430)),
+    y: Math.max(8, Math.min(event.clientY, window.innerHeight - 540)),
   };
   document.addEventListener('mousedown', onMenuOutside, true);
 }
@@ -971,8 +975,8 @@ const menuItems = computed(() => {
   const rect = selectedRect.value;
   const rows = rect ? rect.bottom - rect.top + 1 : 1;
   const cols = rect ? rect.right - rect.left + 1 : 1;
-  const items: { id: MenuId; label: string; icon: Component; disabled?: boolean; divider?: boolean; hint?: string }[] = [
-    { id: 'rowAbove', label: t('customTable.menu.rowAbove'), icon: ArrowUpToLine },
+  const items: { id: MenuId; label: string; icon: Component; disabled?: boolean; divider?: boolean; hint?: string; heading?: string }[] = [
+    { id: 'rowAbove', label: t('customTable.menu.rowAbove'), icon: ArrowUpToLine, heading: t('customTable.menu.groups.add') },
     { id: 'rowBelow', label: t('customTable.menu.rowBelow'), icon: ArrowDownToLine },
     { id: 'colLeft', label: t('customTable.menu.colLeft'), icon: ArrowLeftToLine },
     { id: 'colRight', label: t('customTable.menu.colRight'), icon: ArrowRightToLine },
@@ -981,6 +985,7 @@ const menuItems = computed(() => {
       label: t('customTable.menu.deleteRows', rows),
       icon: Trash2,
       divider: true,
+      heading: t('customTable.menu.groups.remove'),
       disabled: rows >= table.value.rows.length,
     },
     {
@@ -994,6 +999,7 @@ const menuItems = computed(() => {
       label: t('customTable.menu.merge'),
       icon: TableCellsMerge,
       divider: true,
+      heading: t('customTable.menu.groups.merge'),
       disabled: !rect || !canMergeRect(table.value, rect),
     },
     {
@@ -1002,12 +1008,13 @@ const menuItems = computed(() => {
       icon: TableCellsSplit,
       disabled: !rect || !hasMergedCells(table.value, rect),
     },
-    { id: 'clear', label: t('customTable.menu.clear'), icon: Eraser, divider: true },
+    { id: 'clear', label: t('customTable.menu.clear'), icon: Eraser, divider: true, heading: t('customTable.menu.groups.cells') },
     {
       id: 'splitTable',
       label: t('customTable.menu.splitTable'),
       icon: Scissors,
       divider: true,
+      heading: t('customTable.menu.groups.table'),
       disabled: !rect || !canSplitTypedTable(props.element, rect.top),
       // Why it can't split here
       hint: t('customTable.splitCant', { row: table.value.headerRows + 2 }),
@@ -1326,12 +1333,22 @@ function runMenu(id: MenuId) {
   cursor: pointer;
 }
 
-.ct-menu-item.has-divider {
+/* What a group of items is for; a line above every group but the first */
+.ct-menu-heading {
+  padding: 6px 10px 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8a8797;
+}
+
+.ct-menu-heading.has-divider {
   margin-top: 5px;
   position: relative;
 }
 
-.ct-menu-item.has-divider::before {
+.ct-menu-heading.has-divider::before {
   content: "";
   position: absolute;
   top: -3px;
@@ -1342,6 +1359,16 @@ function runMenu(id: MenuId) {
 
 .ct-menu-item:hover:not(:disabled) {
   background: #f4f1ff;
+}
+
+/* Delete rows / columns: always red */
+.ct-menu-item.is-danger {
+  color: #dc2626;
+}
+
+.ct-menu-item.is-danger:hover:not(:disabled) {
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 .ct-menu-item:disabled {

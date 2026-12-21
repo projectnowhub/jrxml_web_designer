@@ -18,7 +18,7 @@ import { ensureUniqueUuids } from "@/utils/elementUtils";
 import { resetBoxPhotos } from "@/utils/framePresets";
 import { cleanLegacyAutoDate } from "@/utils/autoDate";
 import { ensureUniqueTableDatasets } from "@/utils/table/tableDocument";
-import { shiftPages, specialPageArea, specialPages } from "@/utils/specialPages";
+import { normalPagesEnd, shiftPages, specialPageArea, specialPages } from "@/utils/specialPages";
 import { announceSectionFit, keepElementsInSections } from "@/utils/sectionFit";
 import { fitContentsPages, fitListDecorations, NEW_REPORT_HEADING_NUMBERING, syncHeadings } from "@/utils/headingSync";
 import { unwrapLegacyCoverFrames } from "@/utils/pageDesigns";
@@ -177,9 +177,18 @@ export const useReportStore = defineStore("report", () => {
   const totalPages = computed(() => {
     const detail = bands.value.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
     const lastPage = Math.max(0, ...(detail?.elements ?? []).map((e: any) => e.pageIndex || 0));
-    // Always one normal page after the special ones
-    return Math.max(pageCount.value, lastPage + 1, special.value.count + 1);
+    // Always one normal page after the special ones (and before the last page)
+    return Math.max(pageCount.value, lastPage + 1, special.value.count + 1 + (special.value.last ? 1 : 0));
   });
+  // The last page is the final page: the report's properties carry the page
+  // count, so pageKind (utils/specialPages.ts) knows which page it is
+  watch(
+    () => [totalPages.value, reportProperties.value] as const,
+    ([total, props]) => {
+      if (props && props.pageCount !== total) props.pageCount = total;
+    },
+    { flush: "sync", immediate: true },
+  );
   // Height of the printable area (the whole page inside the margins)
   const printableHeight = computed(
     () => paperHeight.value - (reportProperties.value?.topMargin || 0) - (reportProperties.value?.bottomMargin || 0),
@@ -227,6 +236,16 @@ export const useReportStore = defineStore("report", () => {
   // library loaded, the project's name read), saved without "Saving…"
   const userSteps = ref(0);
 
+  // Whether Undo / Redo would change something: the header greys its buttons
+  // out and the keys say "nothing to undo" otherwise. Worked out after every
+  // JRXML write, undo, redo and opening (not on every edit: it compares steps)
+  const canUndo = ref(false);
+  const canRedo = ref(false);
+  function refreshUndoRedo(): void {
+    canUndo.value = !readOnly.value && history.canUndo();
+    canRedo.value = !readOnly.value && history.canRedo();
+  }
+
   function saveStateToHistory(): void {
     if (readOnly.value) {
       if (lockedSnapshot === null) lockedSnapshot = JSON.stringify(history.snapshot());
@@ -234,6 +253,8 @@ export const useReportStore = defineStore("report", () => {
     }
     history.saveStateToHistory();
     userSteps.value++;
+    // A new step drops what could be redone
+    canRedo.value = false;
   }
 
   // The model and its undo / redo steps, for the browser's working copy
@@ -328,6 +349,17 @@ export const useReportStore = defineStore("report", () => {
     return box?.elements?.[editing.elementIndex] ?? null;
   }
 
+  // `count` empty pages at `at` (later pages, the last page among them, move
+  // down); no undo step of its own
+  function insertPages(at: number, count = 1): void {
+    const detail = bands.value.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
+    const total = totalPages.value;
+    if (detail) shiftPages(detail.elements, at, count);
+    pageCount.value = total + count;
+  }
+  // Where a new normal page goes at the end: before the last page, if any
+  const normalEnd = () => normalPagesEnd(reportProperties.value, totalPages.value);
+
   // Every element kept inside its page section (utils/sectionFit.ts)
   function keepInSections() {
     const editing = editedElement();
@@ -337,10 +369,7 @@ export const useReportStore = defineStore("report", () => {
       area: sectionArea,
       totalPages: () => totalPages.value,
       addPageAfter: (pageIndex) => {
-        const detail = bands.value.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
-        const total = totalPages.value;
-        if (detail) shiftPages(detail.elements, pageIndex + 1, 1);
-        pageCount.value = total + 1;
+        insertPages(pageIndex + 1);
         return pageIndex + 1;
       },
       fitBandsToPage,
@@ -448,6 +477,7 @@ export const useReportStore = defineStore("report", () => {
       console.error("Failed to update JRXML:", error);
     } finally {
       writing = false;
+      refreshUndoRedo();
     }
   }
 
@@ -528,6 +558,7 @@ export const useReportStore = defineStore("report", () => {
     reportGroups.value = data.reportGroups ?? [];
     jrxmlContent.value = data.jrxmlContent ?? "";
     if (!options.keepHistory) history.clear();
+    refreshUndoRedo();
     useSelectionStore().reset();
   }
 
@@ -554,6 +585,8 @@ export const useReportStore = defineStore("report", () => {
     reportProperties,
     bands,
     pageCount,
+    insertPages,
+    normalEnd,
     reportFields,
     reportParameters,
     subDatasets,
@@ -577,6 +610,8 @@ export const useReportStore = defineStore("report", () => {
     blockedChanges,
     undo,
     redo,
+    canUndo,
+    canRedo,
     userSteps,
     jrxmlVersion,
     bandTypes,

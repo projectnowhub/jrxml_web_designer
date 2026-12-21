@@ -7,12 +7,13 @@
 //   it (only the newest), and nothing is sent when it is what was sent last
 // - never cancelled (no "(canceled)" request): a newer save simply follows
 // - quiet for what the designer does by itself (a new template taking the
-//   Default Settings, the syncs after opening, a library loaded): only a
-//   change the user made shows "Saving…"
-// The header's save badge follows it (files store saveStatus); a failure
-// shows the server's reason once and is tried again with the next change, the
-// badge or Ctrl+S, never by itself (a failing request used to be sent again
-// and again until the tab crashed). Until the server has them, the changes
+//   Default Settings, the syncs after opening, a library loaded)
+// No save status is shown (the user's rule 2026-12-04: no badge, like Google
+// Docs-style apps); files store saveStatus is only kept for the code. A
+// failure is written to the console with the server's reason (Ctrl+S and
+// Preview PDF still tell the user) and is tried again with the next change
+// or Ctrl+S, never by itself (a failing request used to be sent again and
+// again until the tab crashed). Until the server has them, the changes
 // are also in the browser's working copy of the open template
 // (utils/workingCopy.ts, written by PDFDesigner.vue), so a refresh or a
 // closed tab brings them back.
@@ -24,7 +25,6 @@ import { reportServerErrorText } from "@/services/helpers/reportCatalogMappers";
 import { toEditTemplateRegions, toTemplateContentBase64 } from "@/services/helpers/templateContentHelpers";
 import { SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
 import { TEMPLATE_REPORT_SETUP, TEMPLATE_SAVE_DELAY_MS } from "@/constants/reportCatalogConstants";
-import notification from "@/utils/notification";
 
 // What is saved: the template's row id, its name and its JRXML
 export interface TemplateSaveSnapshot {
@@ -137,7 +137,7 @@ export function useServerTemplateSave(options: {
         if (!failureShown) {
           failureShown = true;
           const reason = await reportServerErrorText(error, t("reportCatalog.errors.server"));
-          notification.error(t("reportCatalog.save.failed", { reason }));
+          console.error(`[Template save] ${snapshot.name} was not saved: ${reason}`, error);
         }
         return false;
       } finally {
