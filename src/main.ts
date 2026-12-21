@@ -1,9 +1,17 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import { VueQueryPlugin } from "@tanstack/vue-query";
+import "@fontsource-variable/geist";
+// The report font (the only one the report server has): the page on the canvas
+// is drawn in it, so it looks like the PDF (split by letters: only the parts
+// a page uses are downloaded)
+import "@fontsource/noto-sans-sc/400.css";
+import "@fontsource/noto-sans-sc/700.css";
 import "./style.css";
 import "./styles/fonts.css";
 import "./styles/properties-panel.css";
+import "./styles/templates-page.css";
+import "./styles/app-header.css";
 import App from "./App.vue";
 import i18n, { LOCALE_TAGS, type AppLocale } from "./i18n";
 import { setChartTextSource } from "./utils/chart/chartText";

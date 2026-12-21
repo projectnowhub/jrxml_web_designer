@@ -27,7 +27,9 @@
     "help": "Help",
     "delete": "Delete",
     "copy": "Copy",
-    "paste": "Paste"
+    "paste": "Paste",
+    "nothingToUndo": "Nothing to undo",
+    "nothingToRedo": "Nothing to redo"
   },
   "fileManager": {
     "title": "File",
@@ -40,10 +42,32 @@
     "onlyJrxml": "Only .jrxml files\nChoose a template file ending in .jrxml.",
     "invalidFileFormat": "This file can't be opened\nIt isn't a valid template file.",
     "untitledReport": "Untitled Template",
-    "templateNotFound": "Template not found\nThat address doesn't name a template on the report server, so a new one was made."
+    "templateNotFound": "Template not found\nThat address doesn't name a template on the report server, so a new one was made.",
+    "makeCopy": "Make a copy"
   },
   "elementLibrary": {
     "title": "Element Library",
+    "tabElements": "Elements",
+    "added": {
+      "badge": "Added",
+      "hint": "Already on this template. Click to edit or remove it.",
+      "pageBorder": {
+        "title": "This template has a page border",
+        "edit": "Edit page border",
+        "editDesc": "Select it to change its lines and colours",
+        "remove": "Remove page border",
+        "removeDesc": "Take it off every page. Ctrl+Z brings it back.",
+        "removed": "Page border removed"
+      },
+      "watermark": {
+        "title": "This template has a watermark",
+        "edit": "Edit watermark",
+        "editDesc": "Select it to change its words, picture and look",
+        "remove": "Remove watermark",
+        "removeDesc": "Take it off every page. Ctrl+Z brings it back.",
+        "removed": "Watermark removed"
+      }
+    },
     "basicElements": "Basic Elements",
     "frameElements": "Element Presets",
     "presetGroups": {
@@ -125,6 +149,9 @@
       "dateTime": "A date that fills itself in: the day the report is printed, this month or last month.",
       "location": "A map of a place with a pin, and its address. Type the place, or drag Location from Project Fields.",
       "watermark": "Faint text or a faded picture behind every page. Choose what it shows and how strong it prints. To come back to it later, open the ⋯ menu above any page and choose Change watermark."
+    },
+    "tileNames": {
+      "partContentsList": "Contents"
     }
   },
   "bandNames": {
@@ -496,7 +523,8 @@
     "insertFieldLabel": "Insert a data field",
     "outline": "Outline",
     "lineSettings": "Line",
-    "choosePictureButton": "Choose picture"
+    "choosePictureButton": "Choose picture",
+    "section": "Section"
   },
   "bottomPanel": {
     "pageSettings": "Default Settings",
@@ -562,6 +590,7 @@
     "customPaperSize": "Custom",
     "maximize": "Full height (up to the header). Tip: double-click the panel's top edge.",
     "restore": "Back to the height before",
+    "jrxmlBase64": "JRXML Base64",
     "reportBands": "Regions",
     "userDefaultsJson": "User Defaults JSON",
     "developerDefaultsJson": "Developer Defaults JSON",
@@ -575,7 +604,10 @@
     "fitWindow": "Fit Content",
     "fitContent": "Fit Content",
     "zoomLevel": "Zoom Level",
-    "zoomOptions": "Zoom Options"
+    "zoomOptions": "Zoom Options",
+    "fit": "Fit",
+    "fitHint": "Fit the page to the space on your screen",
+    "actual": "Actual"
   },
   "modal": {
     "confirm": "Confirm",
@@ -657,6 +689,9 @@
     },
     "saving": "Saving your changes…",
     "savingHint": "The PDF is made from the template saved on the server, so your latest changes go first.",
+    "stepSaving": "Saving your changes…",
+    "stepSaved": "Changes saved",
+    "stepBuilding": "Making the PDF…",
     "stepSave": "Save your changes",
     "stepBuild": "Make the PDF",
     "building": "Making your PDF…",
@@ -687,7 +722,8 @@
       "byDimension": "by {name}",
       "total": "Total",
       "printsNothing": "prints nothing until this is fixed."
-    }
+    },
+    "removeProject": "Remove this project"
   },
   "displayRules": {
     "ruleType": "Display Rule",
@@ -865,19 +901,11 @@
     }
   },
   "home": {
-    "eyebrow": "Template workspace",
-    "greetingMorning": "Good morning, {name}",
-    "greetingAfternoon": "Good afternoon, {name}",
-    "greetingEvening": "Good evening, {name}",
-    "greetingMorningPlain": "Good morning",
-    "greetingAfternoonPlain": "Good afternoon",
-    "greetingEveningPlain": "Good evening",
     "defaultUserName": "Designer",
     "subtitle": "Create, organize, and manage your report templates.",
     "recentTemplates": "Recent templates",
     "viewAll": "View all",
     "moreOptions": "More options",
-    "createdBy": "Created by {name}",
     "sharedWithYou": "Shared with you",
     "recentlyAccessed": "Recently accessed",
     "noSharedTemplates": "No shared templates yet",
@@ -893,7 +921,14 @@
       "delete": "Delete"
     },
     "deleteTitle": "Delete template",
-    "deleteMessage": "Delete \"{name}\"? This can't be undone."
+    "deleteMessage": "Delete \"{name}\"? This can't be undone.",
+    "start": {
+      "title": "Start a new template",
+      "blank": "Blank template",
+      "seeAll": "See all default templates ({total})",
+      "showLess": "Show less",
+      "blankMeta": "Start from an empty page"
+    }
   },
   "pages": {
     "workspace": "Workspace",
@@ -903,12 +938,6 @@
   "editorHeader": {
     "untitledReport": "Untitled Template",
     "renameReport": "Click to rename the template",
-    "saving": "Saving...",
-    "saveFailed": "Save failed",
-    "saved": "Saved",
-    "savingTitle": "Saving to the report server a moment after you stop editing...",
-    "saveFailedTitle": "Couldn't save to the report server. Click to try again.",
-    "savedTitle": "All changes are saved on the report server",
     "addNewPage": "Add New Page",
     "bandHeight": "{bandName} Height: {height}px",
     "pageButton": "Page",
@@ -950,8 +979,8 @@
       "home": {
         "welcomeTitle": "Welcome to Report Studio",
         "welcomeText": "This is where you make templates for your project reports. Would you like a one-minute look around?",
-        "createTitle": "Create a template",
-        "createText": "Click Create template: a new template opens in the designer with a name of its own (Untitled Template, 2, 3…). Click its name at the top to rename it.",
+        "createTitle": "Start a new template",
+        "createText": "Click Blank template for an empty page, or click a default template to look at it and duplicate it. Your own templates are listed under My templates.",
         "navTitle": "Find your way",
         "navText": "Templates shows the report server's templates: the default ones and your organisation's own.",
         "searchTitle": "Find a template",
@@ -965,13 +994,13 @@
         "welcomeTitle": "Welcome to the template designer",
         "welcomeText": "Everything you need to build your template is on this screen. This short tour shows you where things are.",
         "libraryTitle": "Things you can add",
-        "libraryText": "Text, pictures, tables, charts and more. Click one to add it, or drag it onto the page. The project's details and tables are under Project Fields.",
+        "libraryText": "Text, pictures, tables, charts and more. Click one to add it, or drag it onto the page. The project's details and tables are in the Project Fields tab next to it.",
         "pageTitle": "Your page",
         "pageText": "This is what will print. Click something to select it, drag it to move it, and double-click text to type in it.",
         "panelTitle": "Change how it looks",
         "panelText": "When something is selected, its size, colours and text are here; with nothing selected, the settings of the whole template.",
         "pagesTitle": "Add pages",
-        "pagesText": "Click Page to add another page, a cover page or a table of contents.",
+        "pagesText": "Click Page to add another page, or its arrow for a cover page, a table of contents or a last page.",
         "previewTitle": "See the result",
         "previewText": "Click Preview PDF and pick a project to see exactly what will print for it. Your work is saved by itself as you go.",
         "helpTitle": "Need help again?",
@@ -990,13 +1019,13 @@
       "stepsTitle": "Making a template, step by step",
       "steps": {
         "startTitle": "Start a template",
-        "startText": "On the home page, click Create a new template. The designer opens with an empty page.",
+        "startText": "On the Templates page, click Blank template under Start a new template. The designer opens with an empty page.",
         "addTitle": "Add things to the page",
-        "addText": "In the Element Library on the left, click an item to add it, or drag it to the spot you want. Drag a project detail or table from Project Fields onto the page the same way.",
+        "addText": "In the Element Library on the left, click an item to add it, or drag it to the spot you want. Open the Project Fields tab at the top to drag a project detail or table onto the page the same way.",
         "changeTitle": "Change how it looks",
         "changeText": "Click something on the page. Its settings, such as size, colours and text, show on the right under Settings.",
         "pagesTitle": "Add pages",
-        "pagesText": "Use Page at the top to add another page, a cover page or a table of contents.",
+        "pagesText": "Use Page at the top to add another page; its arrow adds a cover page, a table of contents or a last page.",
         "aiTitle": "Let the AI help",
         "aiText": "Open the AI Assistant tab on the right and write what you need, for example “Make a cover page for the March report”.",
         "previewTitle": "Check the PDF",
@@ -1040,10 +1069,11 @@
       "rotate": "Rotate 90° (text, pictures and barcodes)",
       "partHeight": "Make a part of the page (Page Header…) taller or shorter",
       "copy": "Copy the selected item",
-      "paste": "Paste the copied item",
+      "paste": "Paste the copied item where the mouse is (off the pages: next to the original)",
       "pasteHere": "Paste where you clicked",
       "delete": "Delete the selected item",
       "moreOptions": "More options for an item (Delete, Bring to Front, Send to Back…); with several selected, for all of them",
+      "browserMenu": "The browser's own menu (Inspect, Save as…). A plain right-click shows the app's menu: Back, Reload, Copy link, and Copy / Paste in a text field",
       "editItem": "Type in a text, set up a chart, change a picture (a data table: its Edit data button; a date, a project detail or a project list says where to change it instead)",
       "finishTyping": "Finish typing and keep it",
       "cancelTyping": "Stop typing and throw away what you just typed",
@@ -1503,6 +1533,21 @@
           "previewTitle": "Check it",
           "previewText": "Click Preview PDF at the top to see exactly what will print."
         }
+      },
+      "lastPage": {
+        "title": "Add a last page",
+        "intro": "A closing page after the others: thank-you words, contact details, signatures.",
+        "aiPrompt": "Add a last page that matches my cover, with closing words, our contact details and three signatures.",
+        "steps": {
+          "lastTitle": "Add a last page",
+          "lastText": "Click the arrow next to Page at the top and choose Last page.",
+          "lastDesignTitle": "Choose a design for it",
+          "lastDesignText": "Pick one in the window that opens. Designs that match your cover come first; tick Change my cover page to match to change both.",
+          "lastEditTitle": "Make it yours",
+          "lastEditText": "Click something on the last page to change it. Double-click a text to type your own words.",
+          "previewTitle": "Check it",
+          "previewText": "Click Preview PDF at the top: the last page prints after every other page, without the page header or footer."
+        }
       }
     },
     "shortcutOr": "or",
@@ -1658,7 +1703,8 @@
       "check_report": "Check the report",
       "plan_report": "Plan the report",
       "fill_page": "Fill a page",
-      "check_pdf": "Check the PDF"
+      "check_pdf": "Check the PDF",
+      "add_last_page": "Add last page"
     },
     "tool": {
       "noParameters": "No parameters",
@@ -1701,7 +1747,26 @@
     },
     "contextMenu": {
       "bringToFront": "Bring to Front",
-      "sendToBack": "Send to Back"
+      "sendToBack": "Send to Back",
+      "groups": {
+        "edit": "Edit",
+        "order": "Order (which is on top)",
+        "look": "Look",
+        "box": "Box"
+      },
+      "deleteKey": "Del",
+      "hints": {
+        "copy": "Copy this item, to paste it on any page",
+        "paste": "Paste the item you copied, where you right-clicked",
+        "pasteHere": "Paste the item you copied here",
+        "pasteEmpty": "Nothing copied yet: copy an item first",
+        "delete": "Remove this item from the page",
+        "deleteSeveral": "Remove the selected items from the page",
+        "bringToFront": "Draw it over the items it overlaps",
+        "sendToBack": "Draw it behind the items it overlaps",
+        "addToBox": "Make it part of the box, so it moves with it",
+        "moveOutOfBox": "Take it out of the box, so it moves on its own"
+      }
     },
     "pageAdded": "Page {page} added",
     "pageDeleted": "Page {page} deleted",
@@ -1724,6 +1789,16 @@
       "variable": "That name is taken\nA variable already has it. Please choose another name.",
       "parameter": "That name is taken\nA parameter already has it. Please choose another name.",
       "field": "That name is taken\nA field already has it. Please choose another name."
+    },
+    "noMoreUndo": "Nothing more to undo\nThere are no earlier changes to go back to.",
+    "noMoreRedo": "Nothing to redo\nRedo brings back a change you have undone.",
+    "clearAll": {
+      "button": "Clear all elements",
+      "nothing": "Nothing to clear\nThe pages have no elements yet.",
+      "title": "Clear all elements?",
+      "message": "Every element on every page will be removed, including the page header and footer, the page border and the watermark. Your pages and page settings stay. You can bring it all back with Undo (Ctrl+Z).",
+      "confirm": "Clear all",
+      "done": "All elements cleared\nPress Ctrl+Z to bring them back."
     }
   },
   "canvas": {
@@ -1793,10 +1868,11 @@
     "placeholder": {
       "kpiLabel": "LABEL",
       "kpiValue": "0.00%",
-      "kpiCaption": "Caption",
+      "kpiCaption": "vs plan: 49.24%",
       "alertTitle": "⚠ ATTENTION",
       "alertBody": "Describe the issue and the action required.",
       "sectionTitle": "SECTION TITLE",
+      "sectionBody": "Type the section’s text here.",
       "photoCaption": "Photo 1: Caption",
       "photoMeta": "Date: – · Location: –"
     },
@@ -1810,7 +1886,14 @@
       "framePageBorder": "A border around every page of the report."
     },
     "addToBox": "Add to box",
-    "moveOutOfBox": "Move out of box"
+    "moveOutOfBox": "Move out of box",
+    "borderPages": {
+      "title": "Pages",
+      "cover": "Show on the cover page",
+      "otherPages": "It always shows on the contents pages, the normal pages and the last page.",
+      "noCover": "Your template has no cover page. The border shows on every page.",
+      "wholeSheet": "Your cover fills the whole sheet, so it never has a border. Choose \"Keep the page margins\" in the cover's ⋯ menu to give it one."
+    }
   },
   "reportParts": {
     "noBand": "This template has no {band}\nTurn it on in Template Settings → Page Sections, then add it again.",
@@ -1992,7 +2075,14 @@
       "merge": "Merge cells",
       "split": "Split cells",
       "clear": "Clear text",
-      "splitTable": "Split table here"
+      "splitTable": "Split table here",
+      "groups": {
+        "add": "Add rows and columns",
+        "remove": "Remove",
+        "merge": "Join cells",
+        "cells": "Cell text",
+        "table": "Whole table"
+      }
     },
     "content": "Table content",
     "fromData": "Use project data",
@@ -2754,7 +2844,6 @@
       "cancelled": "Cancelled"
     },
     "search": "Search details, tables and columns",
-    "hint": "Drag a detail (name, status, date…) onto the page, or onto a text. Drag a list onto the Detail section for a table of its rows, and Map and address for a map. Drag a table onto the Detail section or onto a table; drag a column to add just that column.",
     "tables": "Tables",
     "details": "Details",
     "dragDetail": "Drag onto the page: shows this detail of the project the report is made for",
@@ -3066,7 +3155,7 @@
     "notAllowed": {
       "pageNumber": "No page numbers here\nPut them in the page header or footer: they show on the other pages.",
       "dataTable": "Project data tables can't go here\nThey can grow onto more pages. Use a table you type (Type my own).",
-      "contentsList": "No table of contents on the cover\nPut it on a contents page or a normal page.",
+      "contentsList": "No table of contents here\nIt can't go on the cover or the last page. Put it on a contents page or a normal page.",
       "secondContents": "There's already a Table of Contents\nIt is now selected. Change it, or add another on a normal page.",
       "contentsListInBox": "Not in a box on this page\nOn a contents page the Table of Contents stands alone. Use Move out of box."
     },
@@ -3086,7 +3175,18 @@
     "addToc": "Add Table of Contents",
     "chooseDesign": "Choose a design",
     "emptyCoverHint": "Use Change design above the page for a ready-made cover, or add items from the left.",
-    "emptyContentsHint": "Use Change design above the page, or add the Table of Contents from Basic Elements on the left."
+    "emptyContentsHint": "Use Change design above the page, or add the Table of Contents from Basic Elements on the left.",
+    "last": "Last page",
+    "addLast": "Add last page",
+    "makeLast": "Make this the last page",
+    "deleteLast": "Delete last page",
+    "lastAdded": "Last page added at the end.",
+    "lastMade": "This page is now the last page.",
+    "lastDeleted": "Last page deleted.",
+    "emptyLast": "Design the last page",
+    "emptyLastHint": "Use Change design above the page for a ready-made last page, or add items from the left.",
+    "lastWholeSheetOn": "The last page now uses the whole sheet, edge to edge.",
+    "lastWholeSheetOff": "The last page now keeps the page margins."
   },
   "contentsList": {
     "emptyHint": "Table of contents: fill it from your Headings in its properties",
@@ -3350,6 +3450,70 @@
         "name": "Burgundy",
         "desc": "A burgundy heading band inside a double frame, burgundy number boxes.",
         "tileHint": "Sets the contents pages' design: a burgundy heading band inside a double frame, burgundy number boxes."
+      },
+      "contentsNavyPage": {
+        "name": "Navy page",
+        "desc": "Matches the Navy page cover: white heading, gold rule and numbers on navy."
+      },
+      "contentsSplit": {
+        "name": "Split page",
+        "desc": "Matches the Split page cover: a navy panel on the left with the heading, the list beside it."
+      },
+      "contentsBottomPanel": {
+        "name": "Bottom panel",
+        "desc": "Matches the Bottom panel cover: a large navy heading, a navy strip across the foot."
+      },
+      "contentsBigNumber": {
+        "name": "Big number",
+        "desc": "Matches the Big number cover: large gold numbers, a navy bar above the heading."
+      },
+      "contentsSteps": {
+        "name": "Steps",
+        "desc": "Matches the Steps cover: navy, gold and grey bars at the top left and bottom right."
+      },
+      "lastClassic": {
+        "name": "Classic",
+        "desc": "Black words only: End of report, a thin rule, closing words and contact details."
+      },
+      "lastNavyPage": {
+        "name": "Navy page",
+        "desc": "A navy page: Thank you in white over a gold rule, contact details centred."
+      },
+      "lastSplit": {
+        "name": "Split page",
+        "desc": "Contact details in the navy side panel, closing words and three signatures beside it."
+      },
+      "lastTopBar": {
+        "name": "Top bar",
+        "desc": "The navy bar with the ministry, End of report, closing words and three signatures."
+      },
+      "lastBottomPanel": {
+        "name": "Bottom panel",
+        "desc": "Thank you large on white, contact details in a navy panel across the lower part."
+      },
+      "lastGoldLines": {
+        "name": "Gold lines",
+        "desc": "A cream page, burgundy Thank you between gold rules, three signatures at the foot."
+      },
+      "lastBurgundyBand": {
+        "name": "Burgundy band",
+        "desc": "Closing words on white, contact details in a burgundy band with a gold edge."
+      },
+      "lastBigNumber": {
+        "name": "Big number",
+        "desc": "END large in gold beside a navy bar, closing words and contact details."
+      },
+      "lastDetailsBox": {
+        "name": "Details box",
+        "desc": "Document control: who prepared, reviewed and approved it, revision and date, a note under it."
+      },
+      "lastSteps": {
+        "name": "Steps",
+        "desc": "The stepping bars of the Steps cover, closing words, contact details on the right."
+      },
+      "lastCentrePanel": {
+        "name": "Centre panel",
+        "desc": "A white panel on a soft grey page holding Thank you, closing words and contact details."
       }
     },
     "placeholder": {
@@ -3380,7 +3544,28 @@
       "sample5": "APPENDICES",
       "sampleSub1": "Scope of work",
       "sampleSub2": "Key dates",
-      "sampleSub3": "Progress this month"
+      "sampleSub3": "Progress this month",
+      "endOfReport": "END OF REPORT",
+      "endWord": "END",
+      "thankYou": "Thank you",
+      "closingText": "This report was prepared for the project team. For questions about its contents, please contact the project office.",
+      "contactTitle": "CONTACT",
+      "contactName": "Name: Project Manager",
+      "contactPhone": "Phone: +60 0-000 0000",
+      "contactEmail": "Email: name{'@'}company.com",
+      "contactAddress": "Address: Company address",
+      "companyName": "Company name",
+      "signPrepared": "Prepared by",
+      "signReviewed": "Reviewed by",
+      "signApproved": "Approved by",
+      "signName": "Name and date",
+      "docControlTitle": "Document Control",
+      "docPreparedBy": "Prepared by: Name, Position",
+      "docReviewedBy": "Reviewed by: Name, Position",
+      "docApprovedBy": "Approved by: Name, Position",
+      "docRevision": "Revision: 0",
+      "docIssued": "Issued: Day Month Year",
+      "disclaimer": "This document is for the project team only. Do not copy or share it without permission."
     },
     "wholeSheet": "Fill the whole sheet, edge to edge",
     "wholeSheetHint": "Photos and colours reach the paper's edges. The other pages keep their margins.",
@@ -3388,7 +3573,29 @@
     "replaceContentsMessage": "The new design replaces the heading and layout on all your contents pages. Your Table of Contents rows are kept.",
     "appliedAllContents": "Design applied to all your contents pages.",
     "replaceContentsTitle": "Change the design of all contents pages?",
-    "numbersNow": "Headings now numbered like this design\n{sample}… Ctrl+Z undoes it."
+    "numbersNow": "Headings now numbered like this design\n{sample}… Ctrl+Z undoes it.",
+    "chooseLast": "Choose a last page design",
+    "matchTitle": "Matching pages",
+    "matchHint": "The cover, contents page and last page of one design go together. Ticked pages get the matching design too.",
+    "matchChange": {
+      "cover": "Change my cover page to match",
+      "contents": "Change my contents pages to match",
+      "last": "Change my last page to match"
+    },
+    "matchAdd": {
+      "cover": "Add a matching cover page",
+      "contents": "Add a matching contents page",
+      "last": "Add a matching last page"
+    },
+    "matchesYour": "Matches your {pages}",
+    "pageNames": {
+      "cover": "cover page",
+      "contents": "contents pages",
+      "last": "last page"
+    },
+    "appliedMatching": "Matching design applied\nNow matching: {pages}.",
+    "replaceMatchingTitle": "Replace these pages?",
+    "replaceMatchingMessage": "The chosen page and the pages ticked to match get the new designs, and what is on them now is removed. The Table of Contents keeps its rows. You can undo this."
   },
   "appMenu": {
     "title": "Menu",
@@ -3415,7 +3622,10 @@
     "coverExists": "This template already has a cover page.",
     "contents": "Table of Contents",
     "contentsHint": "After the cover, without the page header or footer. You choose a design next.",
-    "contentsMoreHint": "Another contents page with the same design as the last one."
+    "contentsMoreHint": "Another contents page with the same design as the last one.",
+    "last": "Last page",
+    "lastHint": "After every other page, without the page header or footer: closing words, contact, signatures. You choose a design next.",
+    "lastExists": "This template already has a last page."
   },
   "sectionNumbers": {
     "style": "Sections",
@@ -3471,7 +3681,7 @@
       },
       "file": {
         "title": "File",
-        "text": "New makes a new template on the report server. Open opens a template from the report server, or a .jrxml file from your computer."
+        "text": "Make a copy puts a copy of this template in Templates. Developers also get New (a new template on the report server) and Open (a template from the report server, or a .jrxml file from your computer)."
       },
       "undo": {
         "title": "Undo",
@@ -3481,25 +3691,17 @@
         "title": "Redo",
         "text": "Brings back a change you undid."
       },
+      "clearAll": {
+        "title": "Clear all elements",
+        "text": "Removes every element, including the page border and the watermark, after asking. The pages and page settings stay. Undo brings it all back."
+      },
       "addPage": {
         "title": "Page",
-        "text": "Adds a new page to your template.\nClick \"Page\" to add a blank page at the end.\nClick the small arrow next to it to add a cover page or a table of contents instead."
-      },
-      "delete": {
-        "title": "Delete",
-        "text": "Removes the selected item from the page. Undo brings it back."
-      },
-      "copy": {
-        "title": "Copy",
-        "text": "Copies the selected item, ready to paste."
-      },
-      "paste": {
-        "title": "Paste",
-        "text": "Puts a copy of what you copied a little below and to the right of the original. Right-click the page and choose Paste to put it where you clicked."
+        "text": "Adds a new page to your template.\nClick \"Page\" to add a blank page (before the last page, if there is one).\nClick the small arrow next to it to add a cover page, a table of contents or a last page instead."
       },
       "zoom": {
         "title": "Zoom",
-        "text": "Makes the page bigger or smaller on your screen; the printed size never changes. Use − and +, type a size, or pick one from the list."
+        "text": "Makes the page bigger or smaller on your screen; the printed size never changes. Use − and +, type a size, pick one from the list, or click Fit to make the page fill the space between the panels."
       },
       "bottomPanel": {
         "title": "Developer panel",
@@ -3588,7 +3790,7 @@
           "Type your own number over it and that heading keeps it."
         ],
         "good": [
-          "Headings on the cover or contents pages are not counted.",
+          "Headings on the cover, contents or last page are not counted.",
           "In the PDF each heading becomes a bookmark, and the table of contents links to it."
         ]
       },
@@ -3686,6 +3888,7 @@
         ],
         "good": [
           "A project data table only goes in the Detail part of the page, and never in a box.",
+          "A project data table gets a title with its name above it, so the Table of Contents lists it. The title moves with the table and goes when the table is deleted.",
           "A long table continues on the next page.",
           "A typed table that gets too long for its page: choose a row and use Split table here, so the next page starts with the heading rows again.",
           "The page shows up to 5 sample rows; the PDF prints every row."
@@ -3713,7 +3916,7 @@
       "tableOfContents": {
         "title": "Table of Contents",
         "what": "The list of your sections and sub-sections with their page numbers.",
-        "when": "On a contents page at the front of the report, or on any normal page. Not on the cover.",
+        "when": "On a contents page at the front of the report, or on any normal page. Not on the cover or the last page.",
         "add": "Click Table of Contents in the Element Library. On an empty contents page you can also click Add Table of Contents.",
         "work": [
           "Automatic lists every Heading and Sub-heading by itself and keeps up as you add, move or rename them. The eye next to a row leaves that heading out.",
@@ -3724,6 +3927,7 @@
         "good": [
           "When the list needs more room, more contents pages are added by themselves.",
           "In the PDF every row is a link to its heading.",
+          "Project data tables are listed by their title (a Sub-heading with the table's name). Click a row's eye to leave a table out of the contents but keep its title on the page.",
           "If a growing table pushes a heading to a later page, check the page numbers in Preview PDF."
         ]
       },
@@ -3761,7 +3965,7 @@
           "Drop your logo onto the logo spot."
         ],
         "good": [
-          "They don't print on the cover or the contents pages."
+          "They don't print on the cover, the contents pages or the last page."
         ]
       },
       "presetStatus": {
@@ -3795,20 +3999,22 @@
       "pageBorder": {
         "title": "Page Border",
         "what": "A border around every page of the report.",
-        "add": "Click Page Border under Composite Elements. A template has one border; the tile is turned off once there is one.",
+        "add": "Click Page Border under Composite Elements. A template has one border: once there is one, the tile shows Added and a click offers Edit page border or Remove page border.",
         "work": [
           "Click the border's line to select it.",
-          "Box Style changes its line."
+          "Box Style changes its line.",
+          "Pages: untick Show on the cover page to leave the cover without it."
         ],
         "good": [
-          "It prints on every page, cover and contents pages included, except a cover that fills the whole sheet."
+          "It prints on every page: the cover (unless you untick Show on the cover page), the contents pages, the normal pages and the last page.",
+          "A cover that fills the whole sheet never has a border."
         ]
       },
       "watermark": {
         "title": "Watermark",
         "what": "Faint words such as DRAFT or CONFIDENTIAL, or a faded picture such as a logo, printed behind the content of every page.",
         "when": "To mark a report as a draft or confidential, or to put your organisation's logo faintly behind every page.",
-        "add": "Click Watermark under Composite Elements, drag it onto a page, or choose Add watermark in the ⋯ menu above any page. A template has one watermark; the tile is turned off once there is one.",
+        "add": "Click Watermark under Composite Elements, drag it onto a page, or choose Add watermark in the ⋯ menu above any page. A template has one watermark: once there is one, the tile shows Added and a click offers Edit watermark or Remove watermark.",
         "work": [
           "What it shows: type its words (or pick DRAFT, CONFIDENTIAL…), or choose a picture.",
           "How it looks: colour, bold and size for words; size and grey for a picture; and how strong it prints.",
@@ -3834,7 +4040,7 @@
           "Your pages shows what every page will print."
         ],
         "good": [
-          "The cover and contents pages never show a number; Count the cover and contents pages decides whether they are counted."
+          "The cover, contents and last pages never show a number; Count the cover and contents pages decides whether the front pages are counted."
         ]
       },
       "date": {
@@ -4027,7 +4233,7 @@
       },
       "tableData": {
         "title": "Data",
-        "text": "The table's name, where its rows come from and its filters. Edit data opens the window to change the data, columns, filters, sort and totals. The PDF prints the rows of the project you pick in Preview PDF."
+        "text": "The table's name, where its rows come from and its filters. Show a title above the table puts a Sub-heading with the table's name above it, so the Table of Contents lists it; untick it to remove the title. Edit data opens the window to change the data, columns, filters, sort and totals. The PDF prints the rows of the project you pick in Preview PDF."
       },
       "tableLook": {
         "title": "Look",
@@ -4162,6 +4368,11 @@
         "title": "My table styles",
         "text": "The table looks you saved with Save as table style, for every template. Click a style to see it. With Edit you can rename it, change its colours or delete it, then Save. A table using a deleted style keeps its colours as its own changes.",
         "example": "Save a \"Finance blue\" style once and use it in every monthly report."
+      },
+      "pageBorderPages": {
+        "title": "Pages",
+        "text": "Choose whether the border also goes around the cover page. It always goes around the contents pages, the normal pages and the last page. A cover that fills the whole sheet never has a border.",
+        "example": "Untick it for a cover with a coloured design that should have no frame."
       }
     }
   },
@@ -4229,19 +4440,14 @@
   },
   "reportCatalog": {
     "save": {
-      "failed": "Couldn't save the template\n{reason} It is saved again with your next change, or press Ctrl+S to try now."
+      "failedShort": "Couldn't save the template\nIt is saved again with your next change. Press Ctrl+S to try now."
     },
     "errors": {
       "server": "The report server didn't say why.",
       "status": "HTTP {status} · {reason}"
     },
-    "templates": {
-      "subtitle": "Start from a default template, open one of yours, or create a new one.",
-      "create": "Create template"
-    },
     "defaultTemplates": {
       "title": "Default templates",
-      "hint": "Ready-made templates from the report server. Open one to look at it and preview it, or duplicate it to get a copy you can change.",
       "badge": "Default",
       "loadFailed": "The default templates couldn't be loaded from the report server.",
       "showMore": "Show more ({shown} of {total})",
@@ -4259,16 +4465,15 @@
       "openAction": "Open",
       "openHint": "Look at this template in the designer",
       "barTitle": "Default template: {name}.",
-      "barText": "You can look at it and preview it. To change it, duplicate it to get your own copy.",
+      "barText": "You can look at it and preview it. To change it, click Duplicate (or File → Make a copy) to get your own copy.",
       "owner": "Report server",
       "readOnly": "This default template can't be changed\nDuplicate it to get your own copy to work on.",
       "empty": "There are no default templates on the report server yet."
     },
     "serverTemplates": {
-      "title": "Templates",
-      "hint": "Your organisation's templates on the report server. Open one to work on it, or duplicate it to get a copy.",
+      "title": "My templates",
       "loadFailed": "The templates couldn't be loaded from the report server.",
-      "empty": "You have no templates yet. Click Create template to make one, or duplicate a default template."
+      "empty": "You have no templates yet. Click Blank template above to make one, or open a default template and duplicate it."
     },
     "create": {
       "failed": "Couldn't create the template on the server\n{reason}",
@@ -4284,11 +4489,11 @@
       "message": "Make a copy of \"{name}\"? The copy is added to Templates.",
       "done": "Template duplicated\nThe copy of \"{name}\" is in Templates.",
       "failed": "Couldn't duplicate the template\n{reason}",
-      "hint": "Make a copy of this template in Templates",
       "openTitle": "Open the copy?",
       "openMessage": "\"{name}\" is in Templates. Open it now to start working on it?",
       "openConfirm": "Open copy",
-      "openCancel": "Not now"
+      "openCancel": "Not now",
+      "notSaved": "Couldn't duplicate the template\nYour latest changes couldn't be saved first. Try again in a moment."
     },
     "noRecords": "No records found"
   },
@@ -4299,11 +4504,19 @@
       "computer": "From my computer"
     },
     "openNow": "Open now",
-    "none": "There are no templates on the report server yet.",
     "dropTitle": "Drop a .jrxml file here, or click to choose one",
     "dropHint": "A template downloaded from here or made in Jaspersoft Studio",
     "addedNote": "It becomes a new template on the report server, named after the file, with this file's layout.",
-    "seeAll": "See all on the Templates page"
+    "seeAll": "See all on the Templates page",
+    "sections": {
+      "default": "Default templates",
+      "mine": "My templates"
+    },
+    "noneIn": {
+      "default": "There are no default templates yet.",
+      "mine": "You have no templates yet. Make one with Blank template on the Templates page."
+    },
+    "more": "Showing {shown} of {total}. Type a name to find the others, or see all on the Templates page."
   },
   "pictureChooser": {
     "title": "Choose a picture",
@@ -4439,7 +4652,6 @@
   },
   "watermark": {
     "exists": "This template already has a watermark\nIt is selected: change it on the right. Later, use Change watermark in the ⋯ menu above any page.",
-    "tileExists": "It can't be clicked on the page: open the ⋯ menu above any page and choose Change watermark.",
     "canvasTag": "Watermark",
     "canvasNoPicture": "Choose a picture for the watermark on the right",
     "canvasPictureFailed": "The watermark picture couldn't be loaded",
@@ -4690,5 +4902,31 @@
   },
   "workingCopy": {
     "restored": "Your latest changes are back\nThey hadn't reached the report server yet, so they were kept in this browser. They are being saved now, and undo works as before."
+  },
+  "jrxmlBase64": {
+    "title": "Edit API templateContent",
+    "hint": "UTF-8 Base64 of the JRXML, matching templateContent sent in PUT /v2/reports/{id}/edit.",
+    "length": "{count} chars",
+    "copied": "Copied Base64"
+  },
+  "appContextMenu": {
+    "editHeading": "Edit",
+    "undo": "Undo",
+    "redo": "Redo",
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select all",
+    "open": "Open",
+    "openNewTab": "Open in new tab",
+    "copyLink": "Copy link",
+    "back": "Back",
+    "forward": "Forward",
+    "reloadPage": "Reload page",
+    "fullscreenApp": "Fullscreen app",
+    "exitFullscreen": "Exit fullscreen",
+    "copyPageLink": "Copy page link",
+    "linkCopied": "Link copied",
+    "copyFailed": "Couldn't copy the link\nYour browser didn't allow it. Try again, or copy it from the address bar."
   }
 }

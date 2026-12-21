@@ -100,10 +100,11 @@
 
 <script setup lang="ts">
 import { SHOW_AI_ASSISTANT } from "@/config/appEnvironment";
-import { computed, onBeforeUnmount, ref, watch, type Component } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch, type Component } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   ArrowLeft,
+  BookCheck,
   BookImage,
   ChevronRight,
   Circle,
@@ -119,6 +120,7 @@ import {
 import { useHelpStore } from "@/stores/help";
 import { useReportStore } from "@/stores/report";
 import { useSelectionStore } from "@/stores/selection";
+import { useEditorStore } from "@/stores/editor";
 import notification from "@/utils/notification";
 import {
   findGuideTarget,
@@ -136,6 +138,7 @@ const emit = defineEmits<{ (e: "ask-ai"): void }>();
 
 const { t } = useI18n();
 const help = useHelpStore();
+const editorStore = useEditorStore();
 const report = useReportStore();
 const selection = useSelectionStore();
 
@@ -143,6 +146,7 @@ const selection = useSelectionStore();
 const JOB_ICONS: Partial<Record<GuideId, Component>> = {
   monthlyReport: FileText,
   coverPage: BookImage,
+  lastPage: BookCheck,
   tableOfContents: TableOfContents,
   dataTable: Sheet,
 };
@@ -247,8 +251,14 @@ const RING_MS = 3200;
 const ring = ref<Record<string, string> | null>(null);
 let ringTimer: ReturnType<typeof setTimeout> | undefined;
 
-function showMe(step: GuideStep) {
-  const target = findGuideTarget(step.target?.(context.value) ?? []);
+async function showMe(step: GuideStep) {
+  const selectors = step.target?.(context.value) ?? [];
+  // A library tile lives in the left panel's Elements tab: open it first
+  if (selectors.some((selector) => selector.includes("data-tile")) && editorStore.leftPanelTab !== "elements") {
+    editorStore.leftPanelTab = "elements";
+    await nextTick();
+  }
+  const target = findGuideTarget(selectors);
   if (!target) {
     notification.info(t("help.guides.notOnScreen"));
     return;

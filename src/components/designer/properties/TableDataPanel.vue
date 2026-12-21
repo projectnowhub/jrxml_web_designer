@@ -30,6 +30,7 @@
         <span v-for="col in binding.columns" :key="col.key" class="tdp-chip">{{ col.label }}</span>
       </div>
 
+
       <div v-if="filters.length" class="tdp-row">
         <Funnel :size="13" class="tdp-row-icon" aria-hidden="true" />
         <div class="tdp-chips">
@@ -836,6 +837,23 @@ function setRowSize(key: "headerHeight" | "rowHeight", event: Event) {
   color: #ffffff;
 }
 
+.tdp-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--prop-text-primary, #1c1b26);
+  cursor: pointer;
+}
+
+.tdp-check input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #6440f4;
+}
+
 .tdp-hint {
   margin: 4px 0 0;
   color: #8a8799;
@@ -1072,17 +1090,21 @@ function setRowSize(key: "headerHeight" | "rowHeight", event: Event) {
   width: 100%;
   height: 32px;
   margin-top: 12px;
-  border: 1px solid var(--prop-primary-color, #6440f4);
-  border-radius: 6px;
-  background: var(--prop-primary-color, #6440f4);
+  /* Soft Lavender, as the Preview PDF button */
+  border: 1px solid #7257c7;
+  border-radius: 8px;
+  background: #7257c7;
   color: #fff;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(114, 87, 199, 0.2);
+  transition: background-color 0.15s ease;
 }
 
 .tdp-btn:hover {
-  filter: brightness(1.05);
+  border-color: #634ab3;
+  background: #634ab3;
 }
 
 .tdp-themes {

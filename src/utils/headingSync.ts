@@ -332,13 +332,16 @@ export function syncFollowingLists(bands: Band[], props: SyncProps): boolean {
       }
     }
     const followed = first.list.follow ? followedEntries(bands, props, first) : [];
+    // Headings on the pages but every one left out (or not shown): no rows,
+    // never the rows the list had before
+    const noHeadings = !headingItems(bands, props).length;
     const rest =
-      first.list.follow && followed.length > 0
+      first.list.follow && (followed.length > 0 || !noHeadings)
         ? followed
         : chain.flatMap((l) => l.list.entries.map((e) => ({ ...e })));
     // No headings yet: the design's sample rows stay, numbered in the current
     // style (sections like the headings would be, sub-sections in the list's)
-    if (first.list.follow && !followed.length && !first.list.ownNumbers) {
+    if (first.list.follow && !followed.length && noHeadings && !first.list.ownNumbers) {
       const numbering = headingNumbering(props);
       let section = 0;
       let sub = 0;
@@ -388,7 +391,8 @@ function syncBoxedLists(bands: Band[], props: SyncProps, elements: DesignElement
         const entries = followedEntries(bands, props, l).map((e) =>
           !l.list.ownNumbers && e.level === 0 && e.number ? { ...e, number: fitNumber(l.list, e.number) } : e,
         );
-        if (entries.length && JSON.stringify(entries) !== JSON.stringify(l.list.entries)) {
+        const keepSamples = !entries.length && !headingItems(bands, props).length;
+        if (!keepSamples && JSON.stringify(entries) !== JSON.stringify(l.list.entries)) {
           l.list.entries = entries;
           changed = true;
         }

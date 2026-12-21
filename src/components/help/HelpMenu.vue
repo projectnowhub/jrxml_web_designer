@@ -137,11 +137,11 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 36px;
-  height: 36px;
+  min-width: var(--app-header-button);
+  height: var(--app-header-button);
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
   color: #45425a;
   font-size: 13px;
@@ -153,8 +153,11 @@ onBeforeUnmount(() => {
     border-color 0.14s ease,
     color 0.14s ease;
 }
+/* With its word: an outlined pill, so it reads as a button */
 .help-button.has-label {
-  padding: 0 12px 0 10px;
+  padding: 0 14px 0 11px;
+  border-color: #e6e5ee;
+  background: #ffffff;
 }
 .help-button:hover,
 .help-button.is-open {

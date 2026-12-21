@@ -27,7 +27,9 @@
     "help": "Bantuan",
     "delete": "Padam",
     "copy": "Salin",
-    "paste": "Tampal"
+    "paste": "Tampal",
+    "nothingToUndo": "Tiada apa untuk dibuat asal",
+    "nothingToRedo": "Tiada apa untuk dibuat semula"
   },
   "fileManager": {
     "title": "Fail",
@@ -40,10 +42,32 @@
     "onlyJrxml": "Hanya fail .jrxml\nPilih fail templat yang berakhir dengan .jrxml.",
     "invalidFileFormat": "Fail ini tidak boleh dibuka\nIa bukan fail templat yang sah.",
     "untitledReport": "Templat Tanpa Nama",
-    "templateNotFound": "Templat tidak ditemui\nAlamat itu tidak menamakan templat di pelayan laporan, jadi templat baharu telah dicipta."
+    "templateNotFound": "Templat tidak ditemui\nAlamat itu tidak menamakan templat di pelayan laporan, jadi templat baharu telah dicipta.",
+    "makeCopy": "Buat salinan"
   },
   "elementLibrary": {
     "title": "Pustaka Elemen",
+    "tabElements": "Elemen",
+    "added": {
+      "badge": "Ditambah",
+      "hint": "Sudah ada pada templat ini. Klik untuk mengubah atau membuangnya.",
+      "pageBorder": {
+        "title": "Templat ini ada sempadan halaman",
+        "edit": "Ubah sempadan halaman",
+        "editDesc": "Pilihnya untuk mengubah garis dan warnanya",
+        "remove": "Buang sempadan halaman",
+        "removeDesc": "Buangnya dari setiap halaman. Ctrl+Z membawanya kembali.",
+        "removed": "Sempadan halaman dibuang"
+      },
+      "watermark": {
+        "title": "Templat ini ada tera air",
+        "edit": "Ubah tera air",
+        "editDesc": "Pilihnya untuk mengubah perkataan, gambar dan rupanya",
+        "remove": "Buang tera air",
+        "removeDesc": "Buangnya dari setiap halaman. Ctrl+Z membawanya kembali.",
+        "removed": "Tera air dibuang"
+      }
+    },
     "basicElements": "Elemen Asas",
     "frameElements": "Preset Elemen",
     "presetGroups": {
@@ -125,6 +149,9 @@
       "dateTime": "Tarikh yang diisi sendiri: hari laporan dicetak, bulan ini atau bulan lepas.",
       "location": "Peta sesuatu tempat dengan pin, dan alamatnya. Taip tempat itu, atau seret Lokasi dari Medan Projek.",
       "watermark": "Teks pudar atau gambar pudar di belakang setiap halaman. Pilih apa yang ditunjukkan dan sekuat mana ia dicetak. Untuk kembali kepadanya kemudian, buka menu ⋯ di atas mana-mana halaman dan pilih Ubah tera air."
+    },
+    "tileNames": {
+      "partContentsList": "Kandungan"
     }
   },
   "bandNames": {
@@ -496,7 +523,8 @@
     "insertFieldLabel": "Masukkan medan data",
     "outline": "Garis luar",
     "lineSettings": "Garisan",
-    "choosePictureButton": "Pilih gambar"
+    "choosePictureButton": "Pilih gambar",
+    "section": "Bahagian"
   },
   "bottomPanel": {
     "pageSettings": "Tetapan Lalai",
@@ -562,6 +590,7 @@
     "customPaperSize": "Tersuai",
     "maximize": "Ketinggian penuh (hingga ke pengepala). Petua: klik dua kali pada tepi atas panel.",
     "restore": "Kembali ke ketinggian sebelumnya",
+    "jrxmlBase64": "JRXML Base64",
     "reportBands": "Kawasan",
     "userDefaultsJson": "JSON Tetapan Lalai Pengguna",
     "developerDefaultsJson": "JSON Tetapan Lalai Pembangun",
@@ -575,7 +604,10 @@
     "fitWindow": "Muat Kandungan",
     "fitContent": "Muat Kandungan",
     "zoomLevel": "Tahap Zum",
-    "zoomOptions": "Pilihan Zum"
+    "zoomOptions": "Pilihan Zum",
+    "fit": "Muat",
+    "fitHint": "Muatkan halaman pada ruang di skrin anda",
+    "actual": "Sebenar"
   },
   "modal": {
     "confirm": "Sahkan",
@@ -657,6 +689,9 @@
     },
     "saving": "Menyimpan perubahan anda…",
     "savingHint": "PDF dibuat daripada templat yang disimpan pada pelayan, jadi perubahan terkini anda dihantar dahulu.",
+    "stepSaving": "Menyimpan perubahan anda…",
+    "stepSaved": "Perubahan disimpan",
+    "stepBuilding": "Membuat PDF…",
     "stepSave": "Simpan perubahan anda",
     "stepBuild": "Buat PDF",
     "building": "Sedang membuat PDF anda…",
@@ -687,7 +722,8 @@
       "byDimension": "mengikut {name}",
       "total": "Jumlah",
       "printsNothing": "tidak dicetak sehingga ini dibetulkan."
-    }
+    },
+    "removeProject": "Buang projek ini"
   },
   "displayRules": {
     "ruleType": "Peraturan Paparan",
@@ -865,19 +901,11 @@
     }
   },
   "home": {
-    "eyebrow": "Ruang kerja templat",
-    "greetingMorning": "Selamat pagi, {name}",
-    "greetingAfternoon": "Selamat tengah hari, {name}",
-    "greetingEvening": "Selamat petang, {name}",
-    "greetingMorningPlain": "Selamat pagi",
-    "greetingAfternoonPlain": "Selamat tengah hari",
-    "greetingEveningPlain": "Selamat petang",
     "defaultUserName": "Pereka",
     "subtitle": "Cipta, susun dan urus templat laporan anda.",
     "recentTemplates": "Templat terkini",
     "viewAll": "Lihat semua",
     "moreOptions": "Lagi pilihan",
-    "createdBy": "Dicipta oleh {name}",
     "sharedWithYou": "Dikongsi dengan anda",
     "recentlyAccessed": "Diakses baru-baru ini",
     "noSharedTemplates": "Belum ada templat dikongsi",
@@ -893,7 +921,14 @@
       "delete": "Padam"
     },
     "deleteTitle": "Padam templat",
-    "deleteMessage": "Padam \"{name}\"? Tindakan ini tidak boleh dibatalkan."
+    "deleteMessage": "Padam \"{name}\"? Tindakan ini tidak boleh dibatalkan.",
+    "start": {
+      "title": "Mulakan templat baharu",
+      "blank": "Templat kosong",
+      "seeAll": "Lihat semua templat lalai ({total})",
+      "showLess": "Tunjuk kurang",
+      "blankMeta": "Mula dengan halaman kosong"
+    }
   },
   "pages": {
     "workspace": "Ruang Kerja",
@@ -903,12 +938,6 @@
   "editorHeader": {
     "untitledReport": "Templat Tanpa Nama",
     "renameReport": "Klik untuk menamakan semula templat",
-    "saving": "Menyimpan...",
-    "saveFailed": "Gagal disimpan",
-    "saved": "Disimpan",
-    "savingTitle": "Menyimpan ke pelayan laporan sejurus selepas anda berhenti menyunting...",
-    "saveFailedTitle": "Tidak dapat menyimpan ke pelayan laporan. Klik untuk cuba lagi.",
-    "savedTitle": "Semua perubahan disimpan di pelayan laporan",
     "addNewPage": "Tambah Halaman Baharu",
     "bandHeight": "Ketinggian {bandName}: {height}px",
     "pageButton": "Halaman",
@@ -950,8 +979,8 @@
       "home": {
         "welcomeTitle": "Selamat datang ke Report Studio",
         "welcomeText": "Di sinilah anda membuat templat untuk laporan projek anda. Mahu lihat sekeliling selama seminit?",
-        "createTitle": "Cipta templat",
-        "createText": "Klik Cipta templat: templat baharu dibuka dalam pereka dengan namanya sendiri (Untitled Template, 2, 3…). Klik namanya di bahagian atas untuk menamakannya semula.",
+        "createTitle": "Mulakan templat baharu",
+        "createText": "Klik Templat kosong untuk halaman kosong, atau klik templat lalai untuk melihatnya dan membuat salinannya. Templat anda sendiri disenaraikan di bawah Templat saya.",
         "navTitle": "Cari jalan anda",
         "navText": "Templat menunjukkan templat pelayan laporan: templat lalai dan templat organisasi anda sendiri.",
         "searchTitle": "Cari templat",
@@ -965,13 +994,13 @@
         "welcomeTitle": "Selamat datang ke pereka templat",
         "welcomeText": "Semua yang anda perlukan untuk membina templat ada pada skrin ini. Lawatan ringkas ini menunjukkan di mana letaknya.",
         "libraryTitle": "Perkara yang boleh anda tambah",
-        "libraryText": "Teks, gambar, jadual, carta dan banyak lagi. Klik satu untuk menambahnya, atau seret ke halaman. Butiran dan jadual projek ada di bawah Medan Projek.",
+        "libraryText": "Teks, gambar, jadual, carta dan banyak lagi. Klik satu untuk menambahnya, atau seret ke halaman. Butiran dan jadual projek ada dalam tab Medan Projek di sebelahnya.",
         "pageTitle": "Halaman anda",
         "pageText": "Inilah yang akan dicetak. Klik sesuatu untuk memilihnya, seret untuk mengalihkannya, dan klik dua kali pada teks untuk menaip.",
         "panelTitle": "Ubah rupanya",
         "panelText": "Apabila sesuatu dipilih, saiz, warna dan teksnya ada di sini; apabila tiada apa-apa dipilih, tetapan seluruh templat.",
         "pagesTitle": "Tambah halaman",
-        "pagesText": "Klik Halaman untuk menambah halaman lain, halaman kulit atau isi kandungan.",
+        "pagesText": "Klik Halaman untuk menambah halaman lain, atau anak panahnya untuk halaman kulit, isi kandungan atau halaman akhir.",
         "previewTitle": "Lihat hasilnya",
         "previewText": "Klik Pratonton PDF dan pilih projek untuk melihat dengan tepat apa yang akan dicetak untuknya. Kerja anda disimpan sendiri semasa anda bekerja.",
         "helpTitle": "Perlukan bantuan lagi?",
@@ -990,13 +1019,13 @@
       "stepsTitle": "Membuat templat, langkah demi langkah",
       "steps": {
         "startTitle": "Mulakan templat",
-        "startText": "Di halaman utama, klik Cipta templat baharu. Pereka dibuka dengan halaman kosong.",
+        "startText": "Di halaman Templat, klik Templat kosong di bawah Mulakan templat baharu. Pereka dibuka dengan halaman kosong.",
         "addTitle": "Tambah perkara pada halaman",
-        "addText": "Dalam Pustaka Elemen di sebelah kiri, klik item untuk menambahnya, atau seret ke tempat yang anda mahu. Seret butiran projek atau jadual dari Medan Projek ke halaman dengan cara yang sama.",
+        "addText": "Dalam Pustaka Elemen di sebelah kiri, klik item untuk menambahnya, atau seret ke tempat yang anda mahu. Buka tab Medan Projek di atas untuk menyeret butiran projek atau jadual ke halaman dengan cara yang sama.",
         "changeTitle": "Ubah rupanya",
         "changeText": "Klik sesuatu pada halaman. Tetapannya, seperti saiz, warna dan teks, dipaparkan di sebelah kanan di bawah Tetapan.",
         "pagesTitle": "Tambah halaman",
-        "pagesText": "Gunakan Halaman di bahagian atas untuk menambah halaman lain, halaman kulit atau isi kandungan.",
+        "pagesText": "Gunakan Halaman di atas untuk menambah halaman lain; anak panahnya menambah halaman kulit, isi kandungan atau halaman akhir.",
         "aiTitle": "Biar AI membantu",
         "aiText": "Buka tab Pembantu AI di sebelah kanan dan tulis apa yang anda perlukan, contohnya “Buat halaman kulit untuk laporan bulan Mac”.",
         "previewTitle": "Semak PDF",
@@ -1040,10 +1069,11 @@
       "rotate": "Putar 90° (teks, gambar dan kod bar)",
       "partHeight": "Tinggikan atau rendahkan bahagian halaman (Pengepala Halaman…)",
       "copy": "Salin item yang dipilih",
-      "paste": "Tampal item yang disalin",
+      "paste": "Tampal item yang disalin di tempat tetikus berada (di luar halaman: di sebelah item asal)",
       "pasteHere": "Tampal di tempat yang anda klik",
       "delete": "Padam item yang dipilih",
       "moreOptions": "Lebih banyak pilihan untuk item (Padam, Bawa ke Hadapan, Hantar ke Belakang…); jika beberapa item dipilih, untuk semuanya",
+      "browserMenu": "Menu pelayar itu sendiri (Inspect, Simpan sebagai…). Klik kanan biasa menunjukkan menu aplikasi: Kembali, Muat semula, Salin pautan, dan Salin / Tampal dalam medan teks",
       "editItem": "Taip dalam teks, sediakan carta, tukar gambar (jadual data: butang Edit datanya; tarikh, butiran projek atau senarai projek memberitahu di mana untuk mengubahnya)",
       "finishTyping": "Selesai menaip dan simpan",
       "cancelTyping": "Berhenti menaip dan buang apa yang baru ditaip",
@@ -1503,6 +1533,21 @@
           "previewTitle": "Semak",
           "previewText": "Klik Pratonton PDF di bahagian atas untuk melihat dengan tepat apa yang akan dicetak."
         }
+      },
+      "lastPage": {
+        "title": "Tambah halaman akhir",
+        "intro": "Halaman penutup selepas yang lain: kata terima kasih, butiran hubungan, tandatangan.",
+        "aiPrompt": "Tambah halaman akhir yang sepadan dengan halaman kulit saya, dengan kata penutup, butiran hubungan kami dan tiga tandatangan.",
+        "steps": {
+          "lastTitle": "Tambah halaman akhir",
+          "lastText": "Klik anak panah di sebelah Halaman di atas dan pilih Halaman akhir.",
+          "lastDesignTitle": "Pilih reka bentuk untuknya",
+          "lastDesignText": "Pilih satu dalam tetingkap yang dibuka. Reka bentuk yang sepadan dengan halaman kulit anda dipaparkan dahulu; tanda Tukar halaman kulit saya supaya sepadan untuk menukar kedua-duanya.",
+          "lastEditTitle": "Jadikan milik anda",
+          "lastEditText": "Klik sesuatu pada halaman akhir untuk mengubahnya. Klik dua kali pada teks untuk menaip perkataan anda sendiri.",
+          "previewTitle": "Semaknya",
+          "previewText": "Klik Pratonton PDF di atas: halaman akhir dicetak selepas semua halaman lain, tanpa pengepala atau pengaki halaman."
+        }
       }
     },
     "shortcutOr": "atau",
@@ -1658,7 +1703,8 @@
       "check_report": "Semak laporan",
       "plan_report": "Rancang laporan",
       "fill_page": "Isi halaman",
-      "check_pdf": "Semak PDF"
+      "check_pdf": "Semak PDF",
+      "add_last_page": "Tambah halaman akhir"
     },
     "tool": {
       "noParameters": "Tiada parameter",
@@ -1701,7 +1747,26 @@
     },
     "contextMenu": {
       "bringToFront": "Bawa ke Hadapan",
-      "sendToBack": "Hantar ke Belakang"
+      "sendToBack": "Hantar ke Belakang",
+      "groups": {
+        "edit": "Sunting",
+        "order": "Susunan (yang di atas)",
+        "look": "Rupa",
+        "box": "Kotak"
+      },
+      "deleteKey": "Del",
+      "hints": {
+        "copy": "Salin item ini untuk ditampal di mana-mana halaman",
+        "paste": "Tampal item yang anda salin, di tempat anda klik kanan",
+        "pasteHere": "Tampal item yang anda salin di sini",
+        "pasteEmpty": "Belum ada yang disalin: salin item dahulu",
+        "delete": "Buang item ini daripada halaman",
+        "deleteSeveral": "Buang item yang dipilih daripada halaman",
+        "bringToFront": "Lukis di atas item yang bertindih dengannya",
+        "sendToBack": "Lukis di belakang item yang bertindih dengannya",
+        "addToBox": "Jadikan sebahagian daripada kotak, supaya ia bergerak bersamanya",
+        "moveOutOfBox": "Keluarkan daripada kotak, supaya ia bergerak sendiri"
+      }
     },
     "pageAdded": "Halaman {page} ditambah",
     "pageDeleted": "Halaman {page} dipadam",
@@ -1724,6 +1789,16 @@
       "variable": "Nama itu sudah digunakan\nSatu pemboleh ubah sudah menggunakannya. Sila pilih nama lain.",
       "parameter": "Nama itu sudah digunakan\nSatu parameter sudah menggunakannya. Sila pilih nama lain.",
       "field": "Nama itu sudah digunakan\nSatu medan sudah menggunakannya. Sila pilih nama lain."
+    },
+    "noMoreUndo": "Tiada lagi untuk dibuat asal\nTiada perubahan lebih awal untuk dikembalikan.",
+    "noMoreRedo": "Tiada apa untuk dibuat semula\nBuat Semula mengembalikan perubahan yang telah anda buat asal.",
+    "clearAll": {
+      "button": "Kosongkan semua elemen",
+      "nothing": "Tiada apa untuk dikosongkan\nHalaman belum ada elemen.",
+      "title": "Kosongkan semua elemen?",
+      "message": "Setiap elemen pada setiap halaman akan dibuang, termasuk pengepala dan pengaki halaman, sempadan halaman dan tera air. Halaman dan tetapan halaman anda kekal. Anda boleh mengembalikannya dengan Buat Asal (Ctrl+Z).",
+      "confirm": "Kosongkan semua",
+      "done": "Semua elemen dikosongkan\nTekan Ctrl+Z untuk mengembalikannya."
     }
   },
   "canvas": {
@@ -1793,10 +1868,11 @@
     "placeholder": {
       "kpiLabel": "LABEL",
       "kpiValue": "0.00%",
-      "kpiCaption": "Keterangan",
+      "kpiCaption": "berbanding rancangan: 49.24%",
       "alertTitle": "⚠ PERHATIAN",
       "alertBody": "Terangkan isu dan tindakan yang diperlukan.",
       "sectionTitle": "TAJUK SEKSYEN",
+      "sectionBody": "Taip teks bahagian ini di sini.",
       "photoCaption": "Foto 1: Keterangan",
       "photoMeta": "Tarikh: – · Lokasi: –"
     },
@@ -1810,7 +1886,14 @@
       "framePageBorder": "Sempadan di sekeliling setiap halaman laporan."
     },
     "addToBox": "Tambah ke kotak",
-    "moveOutOfBox": "Keluarkan dari kotak"
+    "moveOutOfBox": "Keluarkan dari kotak",
+    "borderPages": {
+      "title": "Halaman",
+      "cover": "Tunjukkan pada halaman kulit",
+      "otherPages": "Ia sentiasa ditunjukkan pada halaman kandungan, halaman biasa dan halaman terakhir.",
+      "noCover": "Templat anda tiada halaman kulit. Sempadan ditunjukkan pada setiap halaman.",
+      "wholeSheet": "Kulit anda memenuhi seluruh helaian, jadi ia tidak pernah mempunyai sempadan. Pilih \"Kekalkan jidar halaman\" dalam menu ⋯ kulit untuk memberinya sempadan."
+    }
   },
   "reportParts": {
     "noBand": "Templat ini tiada {band}\nHidupkannya di Tetapan Templat → Bahagian Halaman, kemudian tambah semula.",
@@ -1992,7 +2075,14 @@
       "merge": "Gabung sel",
       "split": "Pisah sel",
       "clear": "Kosongkan teks",
-      "splitTable": "Pisahkan jadual di sini"
+      "splitTable": "Pisahkan jadual di sini",
+      "groups": {
+        "add": "Tambah baris dan lajur",
+        "remove": "Buang",
+        "merge": "Cantum sel",
+        "cells": "Teks sel",
+        "table": "Seluruh jadual"
+      }
     },
     "content": "Kandungan jadual",
     "fromData": "Guna data projek",
@@ -2754,7 +2844,6 @@
       "cancelled": "Dibatalkan"
     },
     "search": "Cari butiran, jadual dan lajur",
-    "hint": "Seret butiran (nama, status, tarikh…) ke halaman atau ke teks. Seret senarai ke bahagian Butiran untuk jadual barisnya, dan Peta dan alamat untuk peta. Seret jadual ke bahagian Butiran atau ke jadual; seret lajur untuk menambah lajur itu sahaja.",
     "tables": "Jadual",
     "details": "Butiran",
     "dragDetail": "Seret ke halaman: menunjukkan butiran ini bagi projek yang laporan dibuat untuknya",
@@ -3066,7 +3155,7 @@
     "notAllowed": {
       "pageNumber": "Tiada nombor halaman di sini\nLetakkannya di kepala atau kaki halaman: ia dipaparkan pada halaman lain.",
       "dataTable": "Jadual data projek tidak boleh di sini\nIa boleh memanjang ke halaman lain. Gunakan jadual yang ditaip (Taip sendiri).",
-      "contentsList": "Tiada isi kandungan pada halaman kulit\nLetakkannya pada halaman kandungan atau halaman biasa.",
+      "contentsList": "Tiada isi kandungan di sini\nIa tidak boleh diletakkan pada halaman kulit atau halaman akhir. Letakkannya pada halaman kandungan atau halaman biasa.",
       "secondContents": "Sudah ada Isi Kandungan\nIa kini dipilih. Ubahnya, atau tambah satu lagi pada halaman biasa.",
       "contentsListInBox": "Tidak dalam kotak di halaman ini\nDi halaman kandungan, Jadual Kandungan berdiri sendiri. Gunakan Keluarkan dari kotak."
     },
@@ -3086,7 +3175,18 @@
     "addToc": "Tambah Jadual Kandungan",
     "chooseDesign": "Pilih reka bentuk",
     "emptyCoverHint": "Gunakan Tukar reka bentuk di atas halaman untuk kulit siap sedia, atau tambah item dari sebelah kiri.",
-    "emptyContentsHint": "Gunakan Tukar reka bentuk di atas halaman, atau tambah Isi Kandungan dari Elemen Asas di sebelah kiri."
+    "emptyContentsHint": "Gunakan Tukar reka bentuk di atas halaman, atau tambah Isi Kandungan dari Elemen Asas di sebelah kiri.",
+    "last": "Halaman akhir",
+    "addLast": "Tambah halaman akhir",
+    "makeLast": "Jadikan halaman akhir",
+    "deleteLast": "Padam halaman akhir",
+    "lastAdded": "Halaman akhir ditambah di hujung.",
+    "lastMade": "Halaman ini kini halaman akhir.",
+    "lastDeleted": "Halaman akhir dipadam.",
+    "emptyLast": "Reka halaman akhir",
+    "emptyLastHint": "Gunakan Tukar reka bentuk di atas halaman untuk halaman akhir siap sedia, atau tambah item dari kiri.",
+    "lastWholeSheetOn": "Halaman akhir kini menggunakan seluruh helaian, tepi ke tepi.",
+    "lastWholeSheetOff": "Halaman akhir kini mengekalkan jidar halaman."
   },
   "contentsList": {
     "emptyHint": "Isi kandungan: isikannya daripada Tajuk anda dalam sifatnya",
@@ -3350,6 +3450,70 @@
         "name": "Marun",
         "desc": "Jalur tajuk marun dalam bingkai berganda, kotak nombor marun.",
         "tileHint": "Menetapkan reka bentuk halaman kandungan: jalur tajuk marun dalam bingkai berganda, kotak nombor marun."
+      },
+      "contentsNavyPage": {
+        "name": "Halaman biru tua",
+        "desc": "Sepadan dengan halaman kulit Halaman biru tua: tajuk putih, garisan dan nombor emas atas biru tua."
+      },
+      "contentsSplit": {
+        "name": "Halaman terbahagi",
+        "desc": "Sepadan dengan halaman kulit Halaman terbahagi: panel biru tua di kiri dengan tajuk, senarai di sebelahnya."
+      },
+      "contentsBottomPanel": {
+        "name": "Panel bawah",
+        "desc": "Sepadan dengan halaman kulit Panel bawah: tajuk biru tua yang besar, jalur biru tua di kaki halaman."
+      },
+      "contentsBigNumber": {
+        "name": "Nombor besar",
+        "desc": "Sepadan dengan halaman kulit Nombor besar: nombor emas besar, palang biru tua di atas tajuk."
+      },
+      "contentsSteps": {
+        "name": "Anak tangga",
+        "desc": "Sepadan dengan halaman kulit Anak tangga: palang biru tua, emas dan kelabu di atas kiri dan bawah kanan."
+      },
+      "lastClassic": {
+        "name": "Klasik",
+        "desc": "Perkataan hitam sahaja: Tamat laporan, garisan nipis, kata penutup dan butiran hubungan."
+      },
+      "lastNavyPage": {
+        "name": "Halaman biru tua",
+        "desc": "Halaman biru tua: Terima kasih berwarna putih di atas garisan emas, butiran hubungan di tengah."
+      },
+      "lastSplit": {
+        "name": "Halaman terbahagi",
+        "desc": "Butiran hubungan dalam panel sisi biru tua, kata penutup dan tiga tandatangan di sebelahnya."
+      },
+      "lastTopBar": {
+        "name": "Palang atas",
+        "desc": "Palang biru tua dengan kementerian, Tamat laporan, kata penutup dan tiga tandatangan."
+      },
+      "lastBottomPanel": {
+        "name": "Panel bawah",
+        "desc": "Terima kasih besar atas putih, butiran hubungan dalam panel biru tua di bahagian bawah."
+      },
+      "lastGoldLines": {
+        "name": "Garisan emas",
+        "desc": "Halaman krim, Terima kasih merah tua di antara garisan emas, tiga tandatangan di kaki halaman."
+      },
+      "lastBurgundyBand": {
+        "name": "Jalur merah tua",
+        "desc": "Kata penutup atas putih, butiran hubungan dalam jalur merah tua bertepi emas."
+      },
+      "lastBigNumber": {
+        "name": "Nombor besar",
+        "desc": "TAMAT besar berwarna emas di sebelah palang biru tua, kata penutup dan butiran hubungan."
+      },
+      "lastDetailsBox": {
+        "name": "Kotak butiran",
+        "desc": "Kawalan dokumen: siapa menyediakan, menyemak dan meluluskannya, semakan dan tarikh, nota di bawahnya."
+      },
+      "lastSteps": {
+        "name": "Anak tangga",
+        "desc": "Palang bertangga halaman kulit Anak tangga, kata penutup, butiran hubungan di kanan."
+      },
+      "lastCentrePanel": {
+        "name": "Panel tengah",
+        "desc": "Panel putih atas halaman kelabu lembut dengan Terima kasih, kata penutup dan butiran hubungan."
       }
     },
     "placeholder": {
@@ -3380,7 +3544,28 @@
       "sample5": "LAMPIRAN",
       "sampleSub1": "Skop kerja",
       "sampleSub2": "Tarikh penting",
-      "sampleSub3": "Kemajuan bulan ini"
+      "sampleSub3": "Kemajuan bulan ini",
+      "endOfReport": "TAMAT LAPORAN",
+      "endWord": "TAMAT",
+      "thankYou": "Terima kasih",
+      "closingText": "Laporan ini disediakan untuk pasukan projek. Untuk sebarang pertanyaan tentang kandungannya, sila hubungi pejabat projek.",
+      "contactTitle": "HUBUNGI",
+      "contactName": "Nama: Pengurus Projek",
+      "contactPhone": "Telefon: +60 0-000 0000",
+      "contactEmail": "E-mel: nama{'@'}syarikat.com",
+      "contactAddress": "Alamat: Alamat syarikat",
+      "companyName": "Nama syarikat",
+      "signPrepared": "Disediakan oleh",
+      "signReviewed": "Disemak oleh",
+      "signApproved": "Diluluskan oleh",
+      "signName": "Nama dan tarikh",
+      "docControlTitle": "Kawalan Dokumen",
+      "docPreparedBy": "Disediakan oleh: Nama, Jawatan",
+      "docReviewedBy": "Disemak oleh: Nama, Jawatan",
+      "docApprovedBy": "Diluluskan oleh: Nama, Jawatan",
+      "docRevision": "Semakan: 0",
+      "docIssued": "Dikeluarkan: Hari Bulan Tahun",
+      "disclaimer": "Dokumen ini untuk pasukan projek sahaja. Jangan salin atau kongsi tanpa kebenaran."
     },
     "wholeSheet": "Isi seluruh helaian, tepi ke tepi",
     "wholeSheetHint": "Foto dan warna sampai ke tepi kertas. Halaman lain mengekalkan jidarnya.",
@@ -3388,7 +3573,29 @@
     "replaceContentsMessage": "Reka bentuk baharu menggantikan tajuk dan susun atur pada semua halaman kandungan anda. Baris Isi Kandungan anda dikekalkan.",
     "appliedAllContents": "Reka bentuk digunakan pada semua halaman kandungan anda.",
     "replaceContentsTitle": "Tukar reka bentuk semua halaman kandungan?",
-    "numbersNow": "Tajuk kini bernombor seperti reka bentuk ini\n{sample}… Ctrl+Z untuk buat asal."
+    "numbersNow": "Tajuk kini bernombor seperti reka bentuk ini\n{sample}… Ctrl+Z untuk buat asal.",
+    "chooseLast": "Pilih reka bentuk halaman akhir",
+    "matchTitle": "Halaman sepadan",
+    "matchHint": "Halaman kulit, halaman kandungan dan halaman akhir satu reka bentuk sepadan. Halaman yang ditanda turut mendapat reka bentuk yang sepadan.",
+    "matchChange": {
+      "cover": "Tukar halaman kulit saya supaya sepadan",
+      "contents": "Tukar halaman kandungan saya supaya sepadan",
+      "last": "Tukar halaman akhir saya supaya sepadan"
+    },
+    "matchAdd": {
+      "cover": "Tambah halaman kulit yang sepadan",
+      "contents": "Tambah halaman kandungan yang sepadan",
+      "last": "Tambah halaman akhir yang sepadan"
+    },
+    "matchesYour": "Sepadan dengan {pages} anda",
+    "pageNames": {
+      "cover": "halaman kulit",
+      "contents": "halaman kandungan",
+      "last": "halaman akhir"
+    },
+    "appliedMatching": "Reka bentuk sepadan digunakan\nKini sepadan: {pages}.",
+    "replaceMatchingTitle": "Gantikan halaman ini?",
+    "replaceMatchingMessage": "Halaman yang dipilih dan halaman yang ditanda untuk sepadan mendapat reka bentuk baharu, dan apa yang ada padanya kini dibuang. Isi Kandungan mengekalkan barisnya. Anda boleh membuat asal."
   },
   "appMenu": {
     "title": "Menu",
@@ -3415,7 +3622,10 @@
     "coverExists": "Templat ini sudah mempunyai halaman kulit.",
     "contents": "Isi Kandungan",
     "contentsHint": "Selepas halaman kulit, tanpa pengepala atau pengaki halaman. Anda pilih reka bentuk seterusnya.",
-    "contentsMoreHint": "Satu lagi halaman kandungan dengan reka bentuk yang sama seperti yang terakhir."
+    "contentsMoreHint": "Satu lagi halaman kandungan dengan reka bentuk yang sama seperti yang terakhir.",
+    "last": "Halaman akhir",
+    "lastHint": "Selepas semua halaman lain, tanpa pengepala atau pengaki halaman: kata penutup, hubungan, tandatangan. Anda pilih reka bentuk seterusnya.",
+    "lastExists": "Templat ini sudah mempunyai halaman akhir."
   },
   "sectionNumbers": {
     "style": "Bahagian",
@@ -3471,7 +3681,7 @@
       },
       "file": {
         "title": "Fail",
-        "text": "Baharu mencipta templat baharu di pelayan laporan. Buka membuka templat dari pelayan laporan, atau fail .jrxml dari komputer anda."
+        "text": "Buat salinan meletakkan salinan templat ini dalam Templat. Pembangun juga mendapat Baharu (templat baharu pada pelayan laporan) dan Buka (templat dari pelayan laporan, atau fail .jrxml dari komputer anda)."
       },
       "undo": {
         "title": "Buat Asal",
@@ -3481,25 +3691,17 @@
         "title": "Buat Semula",
         "text": "Mengembalikan perubahan yang anda batalkan."
       },
+      "clearAll": {
+        "title": "Kosongkan semua elemen",
+        "text": "Membuang setiap elemen, termasuk sempadan halaman dan tera air, selepas bertanya. Halaman dan tetapan halaman kekal. Buat Asal mengembalikan semuanya."
+      },
       "addPage": {
         "title": "Halaman",
-        "text": "Menambah halaman baharu pada templat anda.\nKlik \"Halaman\" untuk menambah halaman kosong di hujung.\nKlik anak panah kecil di sebelahnya untuk menambah halaman muka depan atau jadual kandungan."
-      },
-      "delete": {
-        "title": "Padam",
-        "text": "Membuang item yang dipilih dari halaman. Buat Asal mengembalikannya."
-      },
-      "copy": {
-        "title": "Salin",
-        "text": "Menyalin item yang dipilih, sedia untuk ditampal."
-      },
-      "paste": {
-        "title": "Tampal",
-        "text": "Meletakkan salinan apa yang anda salin sedikit ke bawah dan ke kanan item asal. Klik kanan pada halaman dan pilih Tampal untuk meletakkannya di tempat yang anda klik."
+        "text": "Menambah halaman baharu pada templat anda.\nKlik \"Halaman\" untuk menambah halaman kosong (sebelum halaman akhir, jika ada).\nKlik anak panah kecil di sebelahnya untuk menambah halaman kulit, isi kandungan atau halaman akhir."
       },
       "zoom": {
         "title": "Zum",
-        "text": "Membesarkan atau mengecilkan halaman pada skrin anda; saiz cetakan tidak pernah berubah. Gunakan − dan +, taip saiz, atau pilih satu daripada senarai."
+        "text": "Membesarkan atau mengecilkan halaman pada skrin anda; saiz cetakan tidak pernah berubah. Gunakan − dan +, taip saiz, pilih satu daripada senarai, atau klik Muat supaya halaman memenuhi ruang di antara panel."
       },
       "bottomPanel": {
         "title": "Panel pembangun",
@@ -3588,7 +3790,7 @@
           "Taip nombor anda sendiri di atasnya dan tajuk itu mengekalkannya."
         ],
         "good": [
-          "Tajuk pada halaman kulit atau kandungan tidak dikira.",
+          "Tajuk pada halaman kulit, kandungan atau halaman akhir tidak dikira.",
           "Dalam PDF setiap tajuk menjadi penanda buku, dan isi kandungan memaut kepadanya."
         ]
       },
@@ -3686,6 +3888,7 @@
         ],
         "good": [
           "Jadual data projek hanya boleh berada dalam bahagian Butiran halaman, dan tidak sekali-kali dalam kotak.",
+          "Jadual data projek mendapat tajuk dengan namanya di atasnya, jadi Isi Kandungan menyenaraikannya. Tajuk bergerak bersama jadual dan hilang apabila jadual dipadam.",
           "Jadual yang panjang bersambung pada halaman seterusnya.",
           "Jadual yang ditaip menjadi terlalu panjang untuk halamannya: pilih satu baris dan gunakan Pisahkan jadual di sini, supaya halaman seterusnya bermula dengan baris tajuk semula.",
           "Halaman menunjukkan sehingga 5 baris contoh; PDF mencetak setiap baris."
@@ -3713,7 +3916,7 @@
       "tableOfContents": {
         "title": "Isi Kandungan",
         "what": "Senarai bahagian dan sub-bahagian anda berserta nombor halamannya.",
-        "when": "Pada halaman kandungan di hadapan laporan, atau pada mana-mana halaman biasa. Bukan pada kulit.",
+        "when": "Pada halaman kandungan di hadapan laporan, atau pada mana-mana halaman biasa. Bukan pada halaman kulit atau halaman akhir.",
         "add": "Klik Isi Kandungan dalam Pustaka Elemen. Pada halaman kandungan yang kosong anda juga boleh klik Tambah Jadual Kandungan.",
         "work": [
           "Automatik menyenaraikan setiap Tajuk dan Subtajuk dengan sendiri dan mengikuti apabila anda menambah, mengalih atau menamakannya semula. Ikon mata di sebelah baris mengecualikan tajuk itu.",
@@ -3724,6 +3927,7 @@
         "good": [
           "Apabila senarai memerlukan lebih ruang, lebih banyak halaman kandungan ditambah dengan sendiri.",
           "Dalam PDF setiap baris ialah pautan ke tajuknya.",
+          "Jadual data projek disenaraikan mengikut tajuknya (Subtajuk dengan nama jadual). Klik ikon mata baris untuk mengecualikan jadual daripada isi kandungan tetapi mengekalkan tajuknya pada halaman.",
           "Jika jadual yang memanjang menolak tajuk ke halaman kemudian, semak nombor halaman dalam Pratonton PDF."
         ]
       },
@@ -3761,7 +3965,7 @@
           "Lepaskan logo anda ke atas tempat logo."
         ],
         "good": [
-          "Ia tidak dicetak pada halaman kulit atau halaman kandungan."
+          "Ia tidak dicetak pada halaman kulit, halaman kandungan atau halaman akhir."
         ]
       },
       "presetStatus": {
@@ -3795,20 +3999,22 @@
       "pageBorder": {
         "title": "Sempadan Halaman",
         "what": "Sempadan di sekeliling setiap halaman laporan.",
-        "add": "Klik Sempadan Halaman di bawah Elemen Komposit. Templat mempunyai satu sempadan; jubin dimatikan sebaik sahaja ada satu.",
+        "add": "Klik Sempadan Halaman di bawah Elemen Komposit. Templat mempunyai satu sempadan: sebaik sahaja ada satu, jubin menunjukkan Ditambah dan klik menawarkan Ubah sempadan halaman atau Buang sempadan halaman.",
         "work": [
           "Klik garisan sempadan untuk memilihnya.",
-          "Gaya Kotak mengubah garisannya."
+          "Gaya Kotak menukar garisannya.",
+          "Halaman: nyahtanda Tunjukkan pada halaman kulit supaya kulit tiada sempadan."
         ],
         "good": [
-          "Ia dicetak pada setiap halaman, termasuk halaman kulit dan kandungan, kecuali kulit yang memenuhi seluruh helaian."
+          "Ia dicetak pada setiap halaman: halaman kulit (melainkan anda nyahtanda Tunjukkan pada halaman kulit), halaman kandungan, halaman biasa dan halaman terakhir.",
+          "Halaman kulit yang memenuhi seluruh helaian tidak pernah mempunyai sempadan."
         ]
       },
       "watermark": {
         "title": "Tera Air",
         "what": "Perkataan samar seperti DRAF atau SULIT, atau gambar pudar seperti logo, dicetak di belakang kandungan setiap halaman.",
         "when": "Untuk menandakan laporan sebagai draf atau sulit, atau meletakkan logo organisasi anda secara samar di belakang setiap halaman.",
-        "add": "Klik Tera Air di bawah Elemen Komposit, seret ke halaman, atau pilih Tambah tera air dalam menu ⋯ di atas mana-mana halaman. Satu templat mempunyai satu tera air; jubin dimatikan sebaik sahaja ada satu.",
+        "add": "Klik Tera Air di bawah Elemen Komposit, seret ke halaman, atau pilih Tambah tera air dalam menu ⋯ di atas mana-mana halaman. Satu templat mempunyai satu tera air: sebaik sahaja ada satu, jubin menunjukkan Ditambah dan klik menawarkan Ubah tera air atau Buang tera air.",
         "work": [
           "Apa yang dipaparkan: taip perkataannya (atau pilih DRAF, SULIT…), atau pilih gambar.",
           "Rupanya: warna, tebal dan saiz untuk perkataan; saiz dan kelabu untuk gambar; dan sekuat mana ia dicetak.",
@@ -3834,7 +4040,7 @@
           "Halaman anda menunjukkan apa yang akan dicetak oleh setiap halaman."
         ],
         "good": [
-          "Halaman kulit dan kandungan tidak pernah memaparkan nombor; Kira halaman kulit dan kandungan menentukan sama ada ia dikira."
+          "Halaman kulit, kandungan dan halaman akhir tidak pernah memaparkan nombor; Kira halaman kulit dan kandungan menentukan sama ada halaman hadapan dikira."
         ]
       },
       "date": {
@@ -4027,7 +4233,7 @@
       },
       "tableData": {
         "title": "Data",
-        "text": "Nama jadual, dari mana barisnya datang dan penapisnya. Edit data membuka tetingkap untuk menukar data, lajur, penapis, susunan dan jumlah. PDF mencetak baris projek yang anda pilih dalam Pratonton PDF."
+        "text": "Nama jadual, dari mana barisnya datang dan penapisnya. Tunjukkan tajuk di atas jadual meletakkan Subtajuk dengan nama jadual di atasnya, jadi Isi Kandungan menyenaraikannya; nyahtanda untuk membuang tajuk. Edit data membuka tetingkap untuk menukar data, lajur, penapis, susunan dan jumlah. PDF mencetak baris projek yang anda pilih dalam Pratonton PDF."
       },
       "tableLook": {
         "title": "Rupa",
@@ -4162,6 +4368,11 @@
         "title": "Gaya jadual saya",
         "text": "Rupa jadual yang anda simpan dengan Simpan sebagai gaya jadual, untuk setiap templat. Klik gaya untuk melihatnya. Dengan Edit, anda boleh menamakannya semula, menukar warnanya atau memadamnya, kemudian Simpan. Jadual yang menggunakan gaya yang dipadam mengekalkan warnanya sebagai perubahan sendiri.",
         "example": "Simpan gaya \"Biru kewangan\" sekali dan gunakannya dalam setiap laporan bulanan."
+      },
+      "pageBorderPages": {
+        "title": "Halaman",
+        "text": "Pilih sama ada sempadan juga mengelilingi halaman kulit. Ia sentiasa mengelilingi halaman kandungan, halaman biasa dan halaman terakhir. Kulit yang memenuhi seluruh helaian tidak pernah mempunyai sempadan.",
+        "example": "Nyahtanda untuk kulit dengan reka bentuk berwarna yang tidak patut bersempadan."
       }
     }
   },
@@ -4229,19 +4440,14 @@
   },
   "reportCatalog": {
     "save": {
-      "failed": "Tidak dapat menyimpan templat\n{reason} Ia disimpan semula dengan perubahan anda yang seterusnya, atau tekan Ctrl+S untuk mencuba sekarang."
+      "failedShort": "Templat tidak dapat disimpan\nIa disimpan semula dengan perubahan anda yang seterusnya. Tekan Ctrl+S untuk mencuba sekarang."
     },
     "errors": {
       "server": "Pelayan laporan tidak memberi sebab.",
       "status": "HTTP {status} · {reason}"
     },
-    "templates": {
-      "subtitle": "Mulakan daripada templat lalai, buka templat anda, atau cipta yang baharu.",
-      "create": "Cipta templat"
-    },
     "defaultTemplates": {
       "title": "Templat lalai",
-      "hint": "Templat sedia ada dari pelayan laporan. Buka satu untuk melihat dan pratonton, atau pendua untuk mendapatkan salinan yang boleh anda ubah.",
       "badge": "Lalai",
       "loadFailed": "Templat lalai tidak dapat dimuatkan daripada pelayan laporan.",
       "showMore": "Tunjuk lagi ({shown} daripada {total})",
@@ -4259,16 +4465,15 @@
       "openAction": "Buka",
       "openHint": "Lihat templat ini dalam pereka",
       "barTitle": "Templat lalai: {name}.",
-      "barText": "Anda boleh melihat dan pratonton templat ini. Untuk mengubahnya, pendua untuk mendapatkan salinan anda sendiri.",
+      "barText": "Anda boleh melihat dan pratonton templat ini. Untuk mengubahnya, klik Pendua (atau Fail → Buat salinan) untuk mendapatkan salinan anda sendiri.",
       "owner": "Pelayan laporan",
       "readOnly": "Templat lalai ini tidak boleh diubah\nPendua untuk mendapatkan salinan anda sendiri untuk diusahakan.",
       "empty": "Belum ada templat lalai pada pelayan laporan."
     },
     "serverTemplates": {
-      "title": "Templat",
-      "hint": "Templat organisasi anda pada pelayan laporan. Buka satu untuk mengusahakannya, atau pendua untuk mendapatkan salinan.",
+      "title": "Templat saya",
       "loadFailed": "Templat tidak dapat dimuatkan daripada pelayan laporan.",
-      "empty": "Anda belum mempunyai templat. Klik Cipta templat untuk membuatnya, atau gandakan templat lalai."
+      "empty": "Anda belum mempunyai templat. Klik Templat kosong di atas untuk membuat satu, atau buka templat lalai dan buat salinannya."
     },
     "create": {
       "failed": "Templat tidak dapat dicipta pada pelayan\n{reason}",
@@ -4284,11 +4489,11 @@
       "message": "Buat salinan \"{name}\"? Salinan akan ditambah ke Templat.",
       "done": "Templat dipendua\nSalinan \"{name}\" ada dalam Templat.",
       "failed": "Templat tidak dapat dipendua\n{reason}",
-      "hint": "Buat salinan templat ini dalam Templat",
       "openTitle": "Buka salinan?",
       "openMessage": "\"{name}\" ada dalam Templat. Buka sekarang untuk mula mengusahakannya?",
       "openConfirm": "Buka salinan",
-      "openCancel": "Bukan sekarang"
+      "openCancel": "Bukan sekarang",
+      "notSaved": "Templat tidak dapat diduakan\nPerubahan terkini anda tidak dapat disimpan dahulu. Cuba lagi sebentar lagi."
     },
     "noRecords": "Tiada rekod ditemui"
   },
@@ -4299,11 +4504,19 @@
       "computer": "Dari komputer saya"
     },
     "openNow": "Sedang dibuka",
-    "none": "Belum ada templat di pelayan laporan.",
     "dropTitle": "Lepaskan fail .jrxml di sini, atau klik untuk memilih",
     "dropHint": "Templat yang dimuat turun dari sini atau dibuat dalam Jaspersoft Studio",
     "addedNote": "Ia menjadi templat baharu di pelayan laporan, dinamakan mengikut fail, dengan susun atur fail ini.",
-    "seeAll": "Lihat semua di halaman Templat"
+    "seeAll": "Lihat semua di halaman Templat",
+    "sections": {
+      "default": "Templat lalai",
+      "mine": "Templat saya"
+    },
+    "noneIn": {
+      "default": "Belum ada templat lalai.",
+      "mine": "Anda belum mempunyai templat. Buat satu dengan Templat kosong di halaman Templat."
+    },
+    "more": "Menunjukkan {shown} daripada {total}. Taip nama untuk mencari yang lain, atau lihat semua di halaman Templat."
   },
   "pictureChooser": {
     "title": "Pilih gambar",
@@ -4439,7 +4652,6 @@
   },
   "watermark": {
     "exists": "Templat ini sudah mempunyai tera air\nIa dipilih: ubah di sebelah kanan. Kemudian, gunakan Ubah tera air dalam menu ⋯ di atas mana-mana halaman.",
-    "tileExists": "Ia tidak boleh diklik pada halaman: buka menu ⋯ di atas mana-mana halaman dan pilih Ubah tera air.",
     "canvasTag": "Tera air",
     "canvasNoPicture": "Pilih gambar untuk tera air di sebelah kanan",
     "canvasPictureFailed": "Gambar tera air tidak dapat dimuatkan",
@@ -4690,5 +4902,31 @@
   },
   "workingCopy": {
     "restored": "Perubahan terkini anda telah kembali\nIa belum sampai ke pelayan laporan, jadi ia disimpan dalam pelayar ini. Ia sedang disimpan sekarang, dan buat asal berfungsi seperti biasa."
+  },
+  "jrxmlBase64": {
+    "title": "templateContent API Edit",
+    "hint": "Base64 UTF-8 bagi JRXML, sepadan dengan templateContent yang dihantar dalam PUT /v2/reports/{id}/edit.",
+    "length": "{count} aksara",
+    "copied": "Base64 disalin"
+  },
+  "appContextMenu": {
+    "editHeading": "Sunting",
+    "undo": "Buat asal",
+    "redo": "Buat semula",
+    "cut": "Potong",
+    "copy": "Salin",
+    "paste": "Tampal",
+    "selectAll": "Pilih semua",
+    "open": "Buka",
+    "openNewTab": "Buka dalam tab baharu",
+    "copyLink": "Salin pautan",
+    "back": "Kembali",
+    "forward": "Ke hadapan",
+    "reloadPage": "Muat semula halaman",
+    "fullscreenApp": "Skrin penuh aplikasi",
+    "exitFullscreen": "Keluar dari skrin penuh",
+    "copyPageLink": "Salin pautan halaman",
+    "linkCopied": "Pautan disalin",
+    "copyFailed": "Pautan tidak dapat disalin\nPelayar anda tidak membenarkannya. Cuba lagi, atau salin dari bar alamat."
   }
 }

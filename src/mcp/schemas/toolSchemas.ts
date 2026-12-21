@@ -8,7 +8,7 @@
 
 import { ELEMENT_KINDS, KIND_NAMES, createSchema } from '../elements/registry';
 import type { JsonSchema } from '../elements/types';
-import { COVER_DESIGN_TYPES, CONTENTS_DESIGN_TYPES } from '@/utils/pageDesigns';
+import { COVER_DESIGN_TYPES, CONTENTS_DESIGN_TYPES, LAST_DESIGN_TYPES } from '@/utils/pageDesigns';
 import { SECTION_STYLES } from '@/utils/contentsList';
 import en from '@/locales/en.json';
 
@@ -360,13 +360,23 @@ export const ADD_CONTENTS_PAGE_SCHEMA = tool(
   { design: { type: 'string', enum: ['blank', ...CONTENTS_DESIGN_TYPES], description: 'For the first contents page (default contentsPlain)' } }
 );
 
+export const ADD_LAST_PAGE_SCHEMA = tool(
+  'add_last_page',
+  `Add a last page after every other page (the closing page: closing words, contact details, signatures, document control; no header / footer on it; page numbers, data tables and a Table of Contents are not allowed there; never listed in the contents). One per report. design: blank, or ${designList(LAST_DESIGN_TYPES)}. Each last-page design matches the cover of the same name (lastNavyPage goes with coverNavyPage). Design words are placeholders to change afterwards.`,
+  {
+    design: { type: 'string', enum: ['blank', ...LAST_DESIGN_TYPES] },
+    wholeSheet: { type: 'boolean', description: 'Designed edge to edge on the whole sheet (default true); false keeps the margins' }
+  },
+  ['design']
+);
+
 export const CHANGE_PAGE_DESIGN_SCHEMA = tool(
   'change_page_design',
-  'Give the cover or the contents pages another design (from the same lists as add_cover_page / add_contents_page). It replaces what is on the page (on contents pages: on every contents page, keeping the Table of Contents rows). If the page has content, ask the user first and pass replaceContent: true only after they agree.',
+  'Give the cover, the contents pages or the last page another design (from the same lists as add_cover_page / add_contents_page / add_last_page; matching designs share a name: coverNavyPage, contentsNavyPage, lastNavyPage). It replaces what is on the page (on contents pages: on every contents page, keeping the Table of Contents rows). If the page has content, ask the user first and pass replaceContent: true only after they agree.',
   {
     page: PAGE,
-    design: { type: 'string', enum: ['blank', ...COVER_DESIGN_TYPES, ...CONTENTS_DESIGN_TYPES] },
-    wholeSheet: { type: 'boolean', description: 'Cover only: designed on the whole sheet' },
+    design: { type: 'string', enum: ['blank', ...COVER_DESIGN_TYPES, ...CONTENTS_DESIGN_TYPES, ...LAST_DESIGN_TYPES] },
+    wholeSheet: { type: 'boolean', description: 'Cover or last page only: designed on the whole sheet' },
     replaceContent: { type: 'boolean', description: 'The user agreed to replace what is on the page' }
   },
   ['page', 'design']
@@ -374,15 +384,15 @@ export const CHANGE_PAGE_DESIGN_SCHEMA = tool(
 
 export const SET_PAGE_KIND_SCHEMA = tool(
   'set_page_kind',
-  'Make a page the cover (only page 1, when there is no cover or contents page yet), a contents page (only the first normal page), or a normal page again (the cover when there are no contents pages; the last contents page). Its content stays. Not allowed when the page holds something that can\'t be on that kind of page.',
-  { page: PAGE, kind: { type: 'string', enum: ['cover', 'contents', 'normal'] } },
+  'Make a page the cover (only page 1, when there is no cover or contents page yet), a contents page (only the first normal page), the last page (only the final page, when there is no last page), or a normal page again (the cover when there are no contents pages; the last contents page; the last page). Its content stays. Not allowed when the page holds something that can\'t be on that kind of page.',
+  { page: PAGE, kind: { type: 'string', enum: ['cover', 'contents', 'last', 'normal'] } },
   ['page', 'kind']
 );
 
 export const SET_COVER_WHOLE_SHEET_SCHEMA = tool(
   'set_cover_whole_sheet',
-  'The cover uses the whole sheet edge to edge (true) or keeps the margins (false); its content is fitted to the new area.',
-  { wholeSheet: { type: 'boolean' } },
+  'The cover (or, with page: "last", the last page) uses the whole sheet edge to edge (true) or keeps the margins (false); its content is fitted to the new area.',
+  { wholeSheet: { type: 'boolean' }, page: { type: 'string', enum: ['cover', 'last'], description: 'Which page (default cover)' } },
   ['wholeSheet']
 );
 
@@ -435,6 +445,7 @@ export const ALL_MCP_TOOL_SCHEMAS: MCPToolSchema[] = [
   // Cover and contents pages
   ADD_COVER_PAGE_SCHEMA,
   ADD_CONTENTS_PAGE_SCHEMA,
+  ADD_LAST_PAGE_SCHEMA,
   CHANGE_PAGE_DESIGN_SCHEMA,
   SET_PAGE_KIND_SCHEMA,
   SET_COVER_WHOLE_SHEET_SCHEMA,

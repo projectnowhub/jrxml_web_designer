@@ -1,16 +1,18 @@
 // Table presets: typed tables (custom tables) laid out like the tables of a
 // monthly project report, with placeholder text to type over. Each is an
-// ordinary custom table in the Corporate Blue style, so everything in it can be
+// ordinary custom table in a table style that fits its job (PRESET_THEMES), so everything in it can be
 // changed afterwards (rows, columns, merges, style, cell colours).
 
 import type { CustomTableCell, CustomTableElement, CustomTableRow } from "@/types";
+import type { TableTheme } from "@/types/dataSource";
 import { mergeCells, MIN_COLUMN_WIDTH, scaleSizes, syncTableSize } from "./customTable";
 import type { FrameTemplateContext } from "./framePresets";
 
 // The traffic-light dot of a status cell: a coloured "●" (its text colour is the status)
 export const STATUS_DOT = "●";
 const STATUS = { low: "#92D050", moderate: "#FFC000", high: "#FF0000" } as const;
-const SUBTOTAL_FILL = "#DCE6F1";
+// A light green to go with the Financial Summary's Emerald style
+const SUBTOTAL_FILL = "#D1FAE5";
 
 export const TABLE_PRESET_TYPES = [
   "tableKeyValue",
@@ -217,6 +219,20 @@ const BUILDERS: Record<TablePresetType, (ctx: FrameTemplateContext) => CustomTab
   tableRiskRegister: riskRegister,
 };
 
+// Each preset starts in the built-in style that suits it, so the library's tiles
+// (and the tables on the page) are easy to tell apart; Table style changes it
+const PRESET_THEMES: Record<TablePresetType, TableTheme> = {
+  tableKeyValue: "corporateBlue",
+  tableFinancial: "emerald",
+  tableProgress: "teal",
+  tableComparison: "slate",
+  tableActionPlan: "violet",
+  tableRiskRegister: "burgundy",
+  tableRevisionHistory: "gold",
+};
+
 export function buildTablePreset(type: TablePresetType, ctx: FrameTemplateContext): CustomTableElement {
-  return BUILDERS[type](ctx);
+  const element = BUILDERS[type](ctx);
+  element.table.theme = PRESET_THEMES[type];
+  return element;
 }

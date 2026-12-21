@@ -53,6 +53,20 @@ export function useUndoRedo<State>(options: {
     return true;
   }
 
+  // Whether undo / redo would change something (the header greys its button
+  // out otherwise): a step that differs from the report as it is now. Steps
+  // equal to it are the ones undo / redo skip
+  function hasStep(stack: State[]): boolean {
+    if (!stack.length) return false;
+    const current = JSON.stringify(options.getState());
+    for (let i = stack.length - 1; i >= 0; i--) {
+      if (JSON.stringify(stack[i]) !== current) return true;
+    }
+    return false;
+  }
+  const canUndo = () => hasStep(historyStack.value);
+  const canRedo = () => hasStep(redoStack.value);
+
   // The state as a step would record it, and putting one back without a
   // step (the report store's read-only safety net)
   function snapshot(): State {
@@ -85,6 +99,8 @@ export function useUndoRedo<State>(options: {
     saveStateToHistory,
     undo,
     redo,
+    canUndo,
+    canRedo,
     snapshot,
     restore,
     stacks,

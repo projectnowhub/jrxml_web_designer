@@ -49,6 +49,8 @@ import {
   FRAME_TEMPLATE_TYPES,
   getBoxCornerRadii,
   PAGE_BORDER_TYPE,
+  borderOnCover,
+  withBorderOnCover,
   setBoxCornerRadii,
 } from "@/utils/framePresets";
 import { buildReportPart, COMMON_PART_TYPES, isReportPartType, reportPartBand, type ReportPartType } from "@/utils/reportParts";
@@ -411,17 +413,19 @@ function applyPageBorder(box: FrameElement, spec: ElementSpec): void {
   applyBoxLines(box, spec);
   const radii = readCorners(spec);
   if (radii) setBoxCornerRadii(box, radii);
+  if (has(spec, "showOnCover")) box.properties = withBorderOnCover(box, !!spec.showOnCover).properties;
 }
 
 export const pageBorderKind: ElementKind = {
   kind: "pageBorder",
   tool: "create_page_border",
   description:
-    "Add a border around the printable area of every page (it sits in the background layer). Only one is allowed; to change it, use update_element on it. A whole-sheet cover never shows it.",
+    "Add a border around the printable area of every page (it sits in the background layer). Only one is allowed; to change it, use update_element on it. A whole-sheet cover never shows it; the contents pages, normal pages and the last page always do.",
   properties: {
     borderPreset: BORDER_PROPS.borderPreset!,
     border: BORDER_PROPS.border!,
     cornerRadius: { type: "number", minimum: 0, maximum: 100, description: "Rounded corners, radius in px" },
+    showOnCover: { type: "boolean", description: "Also around a cover page that keeps the page margins (default true; a whole-sheet cover never has it)" },
   },
   fixedPlace: true,
   inBox: false,
@@ -432,7 +436,12 @@ export const pageBorderKind: ElementKind = {
     return box;
   },
   update: (e, spec) => applyPageBorder(e as FrameElement, spec),
-  describe: (e) => defined({ ...describeBoxLines(e), ...describeCorners(getBoxCornerRadii(e as FrameElement)) }),
+  describe: (e) =>
+    defined({
+      ...describeBoxLines(e),
+      ...describeCorners(getBoxCornerRadii(e as FrameElement)),
+      ...(borderOnCover(e) ? {} : { showOnCover: false }),
+    }),
 };
 
 // ---------------------------------------------------------------------------

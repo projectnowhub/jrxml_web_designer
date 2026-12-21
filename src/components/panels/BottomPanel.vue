@@ -254,6 +254,11 @@
       </div>
     </div>
 
+    <!-- JRXML Base64 (developers): the templateContent sent by PUT /v2/reports/{id}/edit -->
+    <div v-if="SHOW_JRXML_TAB" class="tab-content jrxml-tab" v-show="activeTab === 'jrxmlBase64'">
+      <JrxmlBase64View :active="activeTab === 'jrxmlBase64'" />
+    </div>
+
     <!-- Regions (developers): the data regions every save sends with the template -->
     <div v-if="SHOW_JRXML_TAB" class="tab-content jrxml-tab" v-show="activeTab === 'regions'">
       <TemplateRegionsView :active="activeTab === 'regions'" />
@@ -278,6 +283,7 @@ import { SHOW_DEVELOPER_TOOLS } from "@/config/appEnvironment";
 import { storeToRefs } from "pinia";
 import { useReportStore } from "@/stores/report";
 import {
+  Binary,
   ChevronDown,
   ChevronUp,
   FileCode2,
@@ -302,6 +308,7 @@ import notification from "@/utils/notification";
 import ResizablePanel from "./ResizablePanel.vue";
 import Collapse from "../common/Collapse.vue";
 import CodeMirrorEditor from "../editor/CodeMirrorEditor.vue";
+import JrxmlBase64View from "./JrxmlBase64View.vue";
 import TemplateRegionsView from "./TemplateRegionsView.vue";
 import DefaultSettingsJsonView from "./DefaultSettingsJsonView.vue";
 
@@ -365,6 +372,7 @@ const tabs = computed(() => [
   ...(SHOW_JRXML_TAB
     ? [
         { id: "jrxml", name: t("bottomPanel.jrxmlContent"), icon: FileCode2 },
+        { id: "jrxmlBase64", name: t("bottomPanel.jrxmlBase64"), icon: Binary },
         { id: "regions", name: t("bottomPanel.reportBands"), icon: Layers },
         { id: "userDefaults", name: t("bottomPanel.userDefaultsJson"), icon: UserCog },
         { id: "developerDefaults", name: t("bottomPanel.developerDefaultsJson"), icon: Code },

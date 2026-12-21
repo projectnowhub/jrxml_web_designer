@@ -1,0 +1,29 @@
+/* The top bar of the home page (AppLayout.vue) and of the designer
+   (PDFDesigner.vue): one height and spacing for both, kept here so they can
+   be changed in one place. */
+:root {
+  --app-header-height: 60px;
+  /* Space at the left and right ends of the bar */
+  --app-header-side: 24px;
+  /* Space between the icons / buttons at the right */
+  --app-header-gap: 8px;
+  /* The round icon buttons (Help, the account picture) */
+  --app-header-button: 36px;
+  /* The designer's toolbar controls (File, undo / redo, Page, zoom, Snap):
+     one height so they line up */
+  --app-header-control: 32px;
+  /* The designer's tool bar: one white oval with the Help pill's thin
+     border, holding those controls, centred in the header */
+  --app-header-toolbar-height: 40px;
+  --app-header-toolbar-pad: 4px;
+  --app-header-toolbar-bg: #ffffff;
+  --app-header-toolbar-border: #e6e5ee;
+  --app-header-toolbar-hover: rgba(124, 92, 247, 0.1);
+  /* The template search: an oval, the same size everywhere */
+  --app-search-width: 560px;
+  --app-search-height: 40px;
+  --app-search-bg: #f3f4f8;
+  /* The bar's look */
+  --app-header-bg: #ffffff;
+  --app-header-border: rgba(28, 27, 38, 0.08);
+}

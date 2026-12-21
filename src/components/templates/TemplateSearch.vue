@@ -19,7 +19,6 @@
         @focus="open = !!text.trim()"
         @keydown="onKey"
       />
-      <kbd>/</kbd>
     </label>
 
     <Transition name="menu-pop">
@@ -181,19 +180,20 @@ onBeforeUnmount(() => {
 .template-search {
   position: absolute;
   left: 50%;
-  width: min(570px, 38vw);
+  width: min(var(--app-search-width), 40vw);
   transform: translateX(-50%);
 }
 .search-box {
-  height: 42px;
+  /* An oval (size and colour: styles/app-header.css) */
+  height: var(--app-search-height);
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 0 12px 0 15px;
-  border: 1px solid rgba(28, 27, 38, 0.12);
-  border-radius: 11px;
+  gap: 10px;
+  padding: 0 10px 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
   color: #8a84a3;
-  background: #f2f3f9;
+  background: var(--app-search-bg);
   box-sizing: border-box;
   transition:
     border-color 0.18s ease,
@@ -220,8 +220,9 @@ onBeforeUnmount(() => {
 }
 .search-box kbd {
   padding: 2px 7px;
-  border: 1px solid rgba(28, 27, 38, 0.16);
-  border-radius: 4px;
+  border: 1px solid rgba(28, 27, 38, 0.12);
+  border-radius: 999px;
+  background: #ffffff;
   color: #6f6a7e;
   font-size: 10px;
   font-weight: 600;

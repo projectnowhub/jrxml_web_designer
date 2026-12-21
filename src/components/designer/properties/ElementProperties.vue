@@ -64,7 +64,14 @@
           </button>
         </div>
         <SettingHelpText id="reportSections" />
-        <div class="band-cards-grid">
+        <div class="band-cards-grid is-table">
+          <!-- One small table: a row per section (Height / Min / Max), no card each -->
+          <div class="band-table-head" aria-hidden="true">
+            <span>{{ t("properties.section") }}</span>
+            <span>{{ t("properties.height") }}</span>
+            <span>{{ t("properties.minHeight") }}</span>
+            <span>{{ t("properties.maxHeight") }}</span>
+          </div>
           <!-- Background is an underlay sized to the page, not a stacked band -->
           <div
             v-for="(band, index) in bands"

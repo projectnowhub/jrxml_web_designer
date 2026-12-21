@@ -1,6 +1,7 @@
 <template>
   <div class="zoom-controls">
     <n-button
+      class="zoom-step-btn"
       @click="zoomOut"
       type="default"
       quaternary
@@ -61,7 +62,7 @@
           >
             <RotateCcw :size="13" class="zoom-item-icon" />
             <span class="zoom-item-label">100%</span>
-            <span class="zoom-item-badge">Actual</span>
+            <span class="zoom-item-badge">{{ t('zoom.actual') }}</span>
           </button>
 
           <div class="zoom-menu-divider"></div>
@@ -90,6 +91,7 @@
     </div>
 
     <n-button
+      class="zoom-step-btn"
       @click="zoomIn"
       type="default"
       quaternary
@@ -110,15 +112,18 @@
       {{ Math.round(DEFAULT_ZOOM * 100) }}%
     </n-button>
 
+    <!-- Fit: the page as wide as the space between the panels (the word
+         says what it does; the icon alone wasn't clear) -->
     <n-button
+      class="zoom-fit-btn"
       @click="calculateOptimalZoom"
       type="default"
       quaternary
-      circle
       size="small"
-      :title="t('zoom.fitContent')"
+      :title="t('zoom.fitHint')"
     >
-      <Maximize :size="14" />
+      <Maximize :size="14" aria-hidden="true" />
+      <span class="zoom-fit-label">{{ t('zoom.fit') }}</span>
     </n-button>
   </div>
 </template>
@@ -360,12 +365,8 @@ watch(
 .zoom-controls {
   display: flex;
   align-items: center;
-  gap: 3px;
-  background-color: #ffffff;
-  padding: 2px 4px;
-  border-radius: 8px;
-  border: 1px solid rgba(28, 27, 38, 0.1);
-  box-shadow: 0 1px 2px rgba(23, 20, 44, 0.03);
+  gap: 2px;
+  height: var(--app-header-control);
 }
 
 .zoom-dropdown-container {
@@ -377,7 +378,7 @@ watch(
 .zoom-display-wrapper {
   display: flex;
   align-items: center;
-  height: 24px;
+  height: 28px;
   padding: 0 4px 0 6px;
   border-radius: 6px;
   border: 1px solid transparent;
@@ -423,6 +424,17 @@ watch(
 
 .zoom-arrow-btn:hover {
   color: #6366f1;
+}
+
+.zoom-fit-btn :deep(.n-button__content) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zoom-fit-label {
+  font-size: 12px;
+  font-weight: 600;
 }
 
 /* Popover menu */

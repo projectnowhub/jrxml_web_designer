@@ -23,6 +23,11 @@ import { Entity } from "@/enums/entityName";
 const isProjectParameter = (parameter: JmixReportParameterInfo) =>
   parameter.type === "ENTITY" && parameter.entityMetaClass === Entity.PROJECT;
 
+// A user name without its tenant: Jmix writes "tenant|user" ("vim-2|ana@x.com"),
+// and the tenant is never shown
+export const withoutTenant = (userName: string | undefined): string =>
+  (userName ?? "").slice((userName ?? "").lastIndexOf("|") + 1).trim();
+
 // A FileRef's own file name: "fs://2026/11/04/x.zip?name=Monthly%20report.zip" → "Monthly report.zip"
 export function reportFileName(fileRef: string | undefined): string {
   if (!fileRef) return "";
@@ -67,7 +72,7 @@ export function toReportDefinitionSummary(definition: ReportDefinition): ReportD
     name: definition.report?.name || definition.name || definition.id,
     isDefault: definition.isDefault !== false,
     fileName: reportFileName(definition.reportFile),
-    createdBy: definition.createdBy ?? "",
+    createdBy: withoutTenant(definition.createdBy),
     createdAt: definition.createdDate ?? definition.lastModifiedDate ?? "",
     lastModified: definition.lastModifiedDate ?? definition.createdDate ?? "",
   };

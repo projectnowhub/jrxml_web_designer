@@ -1,11 +1,15 @@
-// Cover page and contents pages: the pages at the front of a report that have
-// no shared sections (page header, column header, column footer, page footer)
-// and use the whole printable page.
+// Cover page, contents pages and the last page: pages that have no shared
+// sections (page header, column header, column footer, page footer) and use
+// the whole printable page.
 //
 // In the designer they are ordinary pages of the Detail band (elements with a
-// pageIndex): the cover is page 0 when there is one, the contents pages follow.
+// pageIndex): the cover is page 0 when there is one, the contents pages follow;
+// the last page is the final page (pageCount - 1, the report store keeps
+// ReportProperties.pageCount in step with its page count).
 // In the JRXML:
 // - the cover is the <title> band, on a page of its own (isTitleNewPage)
+// - the last page is the <summary> band, on a page of its own (isSummaryNewPage,
+//   no page header / footer); the background (page border) prints on it
 // - each contents page is a frame in the <background> band printed only on its
 //   page ($V{PAGE_NUMBER} == n), with an empty Detail band holding its place
 // - the shared bands and the other background items print only after them
@@ -20,10 +24,15 @@ export const SPECIAL_PAGES_PROPERTY = "com.cdp.specialPages";
 // On the background frame holding a contents page: its number (1, 2…)
 export const CONTENTS_PAGE_PROPERTY = "com.cdp.contentsPage";
 
-export type PageKind = "cover" | "contents" | "normal";
+export type PageKind = "cover" | "contents" | "normal" | "last";
+// The pages with a design of their own (cover, contents, last)
+export type SpecialPageKind = Exclude<PageKind, "normal">;
 
 type SpecialPageProps =
-  | Pick<ReportProperties, "coverPage" | "contentsPages" | "countSpecialPages" | "fullPageCover">
+  | Pick<
+      ReportProperties,
+      "coverPage" | "contentsPages" | "countSpecialPages" | "fullPageCover" | "lastPage" | "fullPageLast" | "pageCount"
+    >
   | undefined;
 
 export interface SpecialPages {
@@ -35,26 +44,52 @@ export interface SpecialPages {
   countPages: boolean;
   // The cover uses the whole sheet, edge to edge (no margins)
   fullPageCover: boolean;
+  // A last page after the normal pages, and its page (-1: none)
+  last: boolean;
+  lastIndex: number;
+  fullPageLast: boolean;
+  // Some page uses the whole sheet (the JRXML is written with a 0 bottom margin)
+  anySheet: boolean;
 }
 
 export function specialPages(p: SpecialPageProps): SpecialPages {
   const cover = !!p?.coverPage;
   const contents = Math.max(0, Math.floor(p?.contentsPages ?? 0));
+  const count = (cover ? 1 : 0) + contents;
+  // The last page needs at least one normal page before it
+  const last = !!p?.lastPage;
+  const total = Math.max(p?.pageCount ?? 0, count + (last ? 2 : 1));
+  const fullPageCover = cover && !!p?.fullPageCover;
+  const fullPageLast = last && !!p?.fullPageLast;
   return {
     cover,
     contents,
-    count: (cover ? 1 : 0) + contents,
+    count,
     countPages: p?.countSpecialPages !== false,
-    fullPageCover: cover && !!p?.fullPageCover,
+    fullPageCover,
+    last,
+    lastIndex: last ? total - 1 : -1,
+    fullPageLast,
+    anySheet: fullPageCover || fullPageLast,
   };
 }
 
 export function pageKind(p: SpecialPageProps, pageIndex: number | undefined): PageKind {
-  const { cover, count } = specialPages(p);
+  const { cover, count, lastIndex } = specialPages(p);
   const page = pageIndex ?? 0;
   if (cover && page === 0) return "cover";
-  return page < count ? "contents" : "normal";
+  if (page < count) return "contents";
+  return page === lastIndex ? "last" : "normal";
 }
+
+// Where normal pages end: a new normal page goes at this index (before the
+// last page when there is one); `total`: the designer's page count
+export const normalPagesEnd = (p: SpecialPageProps, total: number) =>
+  p?.lastPage ? Math.max(specialPages(p).count, total - 1) : total;
+
+// How many normal pages there are
+export const normalPageCount = (p: SpecialPageProps, total: number) =>
+  normalPagesEnd(p, total) - specialPages(p).count;
 
 export const isSpecialPage = (p: SpecialPageProps, pageIndex: number | undefined) =>
   pageKind(p, pageIndex) !== "normal";
@@ -73,7 +108,8 @@ export function specialPageArea(p: PageSizeProps | undefined, pageIndex: number 
   if (!p) return null;
   const kind = pageKind(p, pageIndex);
   if (kind === "normal") return null;
-  if (kind === "cover" && specialPages(p).fullPageCover) {
+  const special = specialPages(p);
+  if ((kind === "cover" && special.fullPageCover) || (kind === "last" && special.fullPageLast)) {
     return { width: p.pageWidth, height: p.pageHeight, sheet: true };
   }
   return {
@@ -83,9 +119,10 @@ export function specialPageArea(p: PageSizeProps | undefined, pageIndex: number 
   };
 }
 
-// What can't go on a cover or contents page: page numbers (the shared sections
-// carry them), project-data tables (they grow over pages); and on the cover, a
-// contents list. `kind`: the page it would go on (normal pages take anything).
+// What can't go on a cover, contents or last page: page numbers (the shared
+// sections carry them), project-data tables (they grow over pages); and on the
+// cover and the last page, a contents list. `kind`: the page it would go on
+// (normal pages take anything).
 export type SpecialPageProblem = "pageNumber" | "dataTable" | "contentsList" | "secondContents" | "contentsListInBox";
 
 export function specialPageProblem(
@@ -95,11 +132,12 @@ export function specialPageProblem(
   if (!element || kind === "normal") return null;
   if (element.type === "table") return "dataTable";
   if (element.type === "textField" && isPagination(element)) return "pageNumber";
-  if (element.type === "contentsList" && kind === "cover") return "contentsList";
+  const noContents = kind === "cover" || kind === "last";
+  if (element.type === "contentsList" && noContents) return "contentsList";
   if (element.type === "frame") {
     for (const child of (element as { elements?: DesignElement[] }).elements ?? []) {
       // A Table of Contents in a box only works on a normal page
-      if (child.type === "contentsList") return kind === "cover" ? "contentsList" : "contentsListInBox";
+      if (child.type === "contentsList") return noContents ? "contentsList" : "contentsListInBox";
       const problem = specialPageProblem(child, kind);
       if (problem) return problem;
     }
@@ -170,18 +208,30 @@ export function shiftPageNumbers<T extends DesignElement>(element: T, n: number)
 // ---------------------------------------------------------------------------
 // The report property
 
-// With a whole-sheet cover the report's bottom margin is written as 0 (an
-// element can't reach below its band), so the real one is kept here
+// With a whole-sheet cover or last page the report's bottom margin is written
+// as 0 (an element can't reach below its band), so the real one is kept here.
+// `designs`: the ready-made design each special page has (the design picker
+// offers the matching ones)
 export function serializeSpecialPages(
-  p: SpecialPageProps & { bottomMargin?: number },
+  p: SpecialPageProps & { bottomMargin?: number; pageDesigns?: ReportProperties["pageDesigns"] },
 ): string | null {
-  const { cover, contents, countPages, fullPageCover } = specialPages(p);
-  if (!cover && !contents && countPages) return null;
+  const { cover, contents, countPages, fullPageCover, last, fullPageLast, anySheet } = specialPages(p);
+  const designs = Object.fromEntries(
+    Object.entries(p?.pageDesigns ?? {}).filter(([kind, id]) => typeof id === "string" && id && hasPage(kind)),
+  );
+  function hasPage(kind: string) {
+    return kind === "cover" ? cover : kind === "contents" ? contents > 0 : kind === "last" ? last : false;
+  }
+  if (!cover && !contents && !last && countPages) return null;
   return JSON.stringify({
     ...(cover ? { cover: true } : {}),
     ...(contents ? { contents } : {}),
+    ...(last ? { last: true } : {}),
     ...(countPages ? {} : { countPages: false }),
-    ...(fullPageCover ? { fullPage: true, bottomMargin: p?.bottomMargin || 0 } : {}),
+    ...(fullPageCover ? { fullPage: true } : {}),
+    ...(fullPageLast ? { lastFullPage: true } : {}),
+    ...(anySheet ? { bottomMargin: p?.bottomMargin || 0 } : {}),
+    ...(Object.keys(designs).length ? { designs } : {}),
   });
 }
 
@@ -193,9 +243,18 @@ export function parseSpecialPages(value: string | null | undefined): Partial<Rep
     if (raw?.cover === true) out.coverPage = true;
     if (Number.isInteger(raw?.contents) && raw.contents > 0) out.contentsPages = Math.min(raw.contents, 50);
     if (raw?.countPages === false) out.countSpecialPages = false;
-    if (raw?.fullPage === true) {
-      out.fullPageCover = true;
-      if (Number.isFinite(raw.bottomMargin) && raw.bottomMargin >= 0) out.bottomMargin = raw.bottomMargin;
+    if (raw?.last === true) out.lastPage = true;
+    if (raw?.fullPage === true) out.fullPageCover = true;
+    if (raw?.lastFullPage === true) out.fullPageLast = true;
+    if ((out.fullPageCover || out.fullPageLast) && Number.isFinite(raw.bottomMargin) && raw.bottomMargin >= 0) {
+      out.bottomMargin = raw.bottomMargin;
+    }
+    if (raw?.designs && typeof raw.designs === "object") {
+      const designs: NonNullable<ReportProperties["pageDesigns"]> = {};
+      for (const kind of ["cover", "contents", "last"] as const) {
+        if (typeof raw.designs[kind] === "string") designs[kind] = raw.designs[kind];
+      }
+      if (Object.keys(designs).length) out.pageDesigns = designs;
     }
     return out;
   } catch {

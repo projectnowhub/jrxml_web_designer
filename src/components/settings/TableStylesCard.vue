@@ -507,11 +507,17 @@ function cellCss(part: Part, rowIndex = 0, column = 0): Record<string, string> {
   cursor: pointer;
 }
 
+/* A bin inside the list: grey, red when pointed at */
 .ts-icon-btn {
   width: 22px;
   height: 22px;
   border-color: transparent;
-  color: #b42318;
+  color: #8a84a3;
+}
+
+.ts-icon-btn:hover {
+  background: #fef2f2;
+  color: #dc2626;
 }
 
 .ts-toggle.active {

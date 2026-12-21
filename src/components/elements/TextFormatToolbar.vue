@@ -830,7 +830,7 @@ defineExpose({
   padding: 4px;
   display: flex;
   align-items: center;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--app-font);
   font-size: 13px;
   user-select: none;
   animation: formatToolbarFadeIn 0.12s cubic-bezier(0.16, 1, 0.3, 1);

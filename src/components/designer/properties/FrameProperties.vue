@@ -27,6 +27,24 @@
       </button>
     </div>
     <p class="form-hint">{{ t("framePresets.customizeHint") }}</p>
+
+    <!-- The page border: which special pages it prints on -->
+    <template v-if="isPageBorder">
+      <div class="frame-card-head border-pages-head">
+        <h5>{{ t("framePresets.borderPages.title") }}<SettingHelpButton id="pageBorderPages" /></h5>
+      </div>
+      <SettingHelpText id="pageBorderPages" />
+      <label class="border-page-option" :class="{ 'is-off': !coverChoice.available }">
+        <input
+          type="checkbox"
+          :checked="coverChoice.checked"
+          :disabled="!coverChoice.available"
+          @change="setOnCover(($event.target as HTMLInputElement).checked)"
+        />
+        <span>{{ t("framePresets.borderPages.cover") }}</span>
+      </label>
+      <p class="form-hint">{{ coverChoice.note }}</p>
+    </template>
   </div>
 </template>
 
@@ -35,8 +53,12 @@ import SettingHelpButton from "../../help/SettingHelpButton.vue";
 import SettingHelpText from "../../help/SettingHelpText.vue";
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useReportStore } from '@/stores/report';
+import { specialPages } from '@/utils/specialPages';
 import {
   applyBorderPreset,
+  borderOnCover,
+  withBorderOnCover,
   OFFERED_BORDER_PRESETS,
   BORDER_SIDES,
   getActiveBorderPreset,
@@ -62,6 +84,30 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const activePreset = computed(() => getActiveBorderPreset(props.element.box));
+
+// "Show on the cover page": only for a cover with margins (a whole-sheet
+// cover never has the border); the other pages always have it
+const report = useReportStore();
+const coverChoice = computed(() => {
+  const { cover, fullPageCover } = specialPages(report.reportProperties);
+  const available = cover && !fullPageCover;
+  return {
+    available,
+    checked: available && borderOnCover(props.element),
+    note: t(
+      !cover
+        ? 'framePresets.borderPages.noCover'
+        : fullPageCover
+          ? 'framePresets.borderPages.wholeSheet'
+          : 'framePresets.borderPages.otherPages',
+    ),
+  };
+});
+
+const setOnCover = (on: boolean) => {
+  if (on === borderOnCover(props.element)) return;
+  emit('update:element', withBorderOnCover(props.element, on));
+};
 
 // Legacy root-level border fields (older imports) are dropped so they can't add
 // lines back on sides the preset leaves off
@@ -208,6 +254,31 @@ const previewStyle = (preset: BorderPreset) => {
 .preset-swatch.active .preset-name {
   color: var(--prop-border-focus, #6440f4);
   font-weight: 600;
+}
+
+.border-pages-head {
+  margin-top: 14px;
+}
+
+.border-page-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--prop-text-primary, #1c1b26);
+  cursor: pointer;
+}
+
+.border-page-option input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #6440f4;
+}
+
+.border-page-option.is-off {
+  color: var(--prop-text-tertiary, #9ca3af);
+  cursor: default;
 }
 
 .form-hint {

@@ -71,7 +71,7 @@
         <template v-if="rect">
           <span class="field-label" style="margin-top: 10px">{{ t("customTable.rowsAndColumns") }}</span>
           <div class="action-grid">
-            <button v-for="a in ROW_ACTIONS" :key="a.id" type="button" class="action-btn" :disabled="a.disabled?.()" @click="runAction(a.id)">
+            <button v-for="a in ROW_ACTIONS" :key="a.id" type="button" class="action-btn" :class="{ 'is-danger': a.icon === Trash2 }" :disabled="a.disabled?.()" @click="runAction(a.id)">
               <component :is="a.icon" :size="13" aria-hidden="true" />
               {{ a.label() }}
             </button>
@@ -638,6 +638,17 @@ function split() {
 .action-btn:hover:not(:disabled) {
   border-color: var(--prop-primary-color, #6440f4);
   color: var(--prop-primary-color, #6440f4);
+}
+
+/* Delete rows / columns: always red */
+.action-btn.is-danger {
+  color: #dc2626;
+}
+
+.action-btn.is-danger:hover:not(:disabled) {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
 }
 
 .action-btn:disabled {

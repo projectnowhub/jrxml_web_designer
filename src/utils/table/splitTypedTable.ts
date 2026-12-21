@@ -7,7 +7,7 @@ import type { CustomTableElement } from "@/types";
 import { useReportStore } from "@/stores/report";
 import { BAND_TYPE_CONSTANTS } from "@/constants/constants";
 import { canSplitAt, splitTableElement } from "@/utils/customTable";
-import { pageKind, shiftPages } from "@/utils/specialPages";
+import { pageKind } from "@/utils/specialPages";
 
 // Where a typed table can be split: on a normal page's Detail section
 export function splitPlace(element: CustomTableElement): { pageIndex: number } | null {
@@ -31,10 +31,8 @@ export function splitTypedTable(element: CustomTableElement, at: number): Custom
   report.saveStateToHistory();
   const moved = splitTableElement(element, at);
   // A new page right after this one: later pages move down one
-  const total = report.totalPages;
   const newPage = place.pageIndex + 1;
-  shiftPages(detail.elements, newPage, 1);
-  report.pageCount = total + 1;
+  report.insertPages(newPage);
   moved.pageIndex = newPage;
   detail.elements.push(moved);
   report.updateJrxml();

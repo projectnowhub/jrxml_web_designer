@@ -46,6 +46,7 @@ export type SettingId =
   | "textSettings"
   | "background"
   | "boxStyle"
+  | "pageBorderPages"
   | "headingNumbers"
   | "pnLook"
   | "pnPages"
@@ -327,7 +328,7 @@ export const DOC_PAGES: DocPage[] = [
     id: "pageBorder",
     group: "composite",
     tile: "framePageBorder",
-    settings: ["boxStyle"],
+    settings: ["boxStyle", "pageBorderPages"],
     guides: ["pageBorder"],
     sample: (ctx) => [buildFrameTemplate("framePageBorder", { ...ctx, availableHeight: 200 })],
   },
@@ -422,10 +423,8 @@ export type ToolId =
   | "file"
   | "undo"
   | "redo"
+  | "clearAll"
   | "addPage"
-  | "delete"
-  | "copy"
-  | "paste"
   | "zoom"
   | "bottomPanel"
   | "snap"
@@ -445,12 +444,10 @@ export const TOOLS: { id: ToolId; keys?: string[][]; parts?: string[] }[] = [
   ...(SHOW_DEVELOPER_TOOLS ? [{ id: "file" as const, keys: [["Alt", "N"], ["Mod", "O"], ["Mod", "S"]] }] : []),
   { id: "undo", keys: [["Mod", "Z"]] },
   { id: "redo", keys: [["Mod", "Y"], ["Mod", "Shift", "Z"]] },
+  { id: "clearAll" },
   // Its keys are shown next to each item of the Page menu (three combos in
   // one hover card read as a jumble)
   { id: "addPage" },
-  { id: "copy", keys: [["Mod", "C"]] },
-  { id: "paste", keys: [["Mod", "V"]] },
-  { id: "delete", keys: [["Delete"], ["Backspace"]] },
   { id: "zoom", keys: [["Mod", "+"], ["Mod", "-"], ["Mod", "0"]] },
   { id: "bottomPanel", keys: [["Mod", "B"]] },
   { id: "snap", parts: ["grid", "alignment", "showGrid"] },
