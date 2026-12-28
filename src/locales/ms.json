@@ -66,6 +66,14 @@
         "remove": "Buang tera air",
         "removeDesc": "Buangnya dari setiap halaman. Ctrl+Z membawanya kembali.",
         "removed": "Tera air dibuang"
+      },
+      "contents": {
+        "title": "Templat ini mempunyai Isi Kandungan",
+        "edit": "Edit Isi Kandungan",
+        "editDesc": "Pilihnya untuk menukar baris dan rupanya",
+        "remove": "Buang Isi Kandungan",
+        "removeDesc": "Keluarkannya dari halamannya. Ctrl+Z mengembalikannya.",
+        "removed": "Isi Kandungan dibuang"
       }
     },
     "basicElements": "Elemen Asas",
@@ -1117,7 +1125,8 @@
       "tableLineMenu": "Sisip atau padam baris dan lajur",
       "tableChooseColumn": "Jadual data projek: pilih lajur untuk menggayakannya (Tetapan Gaya → Sel)",
       "tableResizeLine": "Tukar lebar lajur atau ketinggian baris (jadual yang ditaip: garisan dalam bar di atas dan di sebelahnya, semasa ia dibuka; jadual data projek: garisan padanya, semasa ia dipilih)",
-      "tableSortColumn": "Isih baris jadual data projek mengikut lajur, dalam tetingkap persediaan data (klik lagi: tertib terbalik, kemudian tiada isihan). Laporan dicetak mengikut tertib ini."
+      "tableSortColumn": "Isih baris jadual data projek mengikut lajur, dalam tetingkap persediaan data (klik lagi: tertib terbalik, kemudian tiada isihan). Laporan dicetak mengikut tertib ini.",
+      "tableCaptionHint": "Klik dua kali tajuk jadual: memberitahu tempat untuk menukarnya (Tetapan Asas jadual, Tajuk jadual)"
     },
     "panelTips": {
       "hide": "Sembunyikan petua ini",
@@ -1132,7 +1141,7 @@
       "customTable": "Jadual yang anda taip. Klik dua kali padanya untuk menaip dalam sel. Klik kanan pada sel untuk menambah baris atau lajur, atau untuk menggabungkan sel.",
       "chart": "Carta yang dilukis daripada data projek anda. Klik Sediakan data untuk memilih apa yang ditunjukkannya.",
       "barcode": "Kod bar atau kod QR. Pilih jenis dan nilainya dalam Tetapan Asas, atau klik contoh untuk mengisinya.",
-      "contentsList": "Isi kandungan. Pada Automatik, ia menyenaraikan Tajuk dan Subtajuk anda berserta nombor halamannya dengan sendiri.",
+      "contentsList": "Isi kandungan. Pada Automatik, ia menyenaraikan Tajuk dan Subtajuk anda berserta nombor halamannya dengan sendiri; tandakan jadual dalam kad Jadualnya untuk menyenaraikannya juga.",
       "pageNumber": "Nombor halaman yang diisi sendiri. Pilih rupanya dan halaman mana yang mendapat nombor.",
       "dateTime": "Tarikh yang diisi sendiri, seperti hari laporan dicetak. Pilih tarikh yang mana dan rupanya.",
       "pageBorder": "Sempadan di sekeliling setiap halaman. Ubah garis, warna dan bucunya di sini.",
@@ -1206,7 +1215,7 @@
           "tocTitle": "Pilih reka bentuk",
           "tocText": "Pilih reka bentuk dalam tetingkap yang terbuka, atau klik Tambah Jadual Kandungan pada halaman kandungan.",
           "listedTitle": "Lihat tajuk anda disenaraikan",
-          "listedText": "Pada Automatik, isi kandungan menyenaraikan Tajuk dan Subtajuk anda dengan sendiri. Klik padanya untuk menyemak tetapannya di sebelah kanan.",
+          "listedText": "Pada Automatik, isi kandungan menyenaraikan Tajuk dan Subtajuk anda dengan sendiri. Untuk menyenaraikan jadual juga, tandakannya dalam kad Jadual di sebelah kanan.",
           "previewTitle": "Semak nombor halaman",
           "previewText": "Klik Pratonton PDF di bahagian atas: setiap baris menunjukkan halaman tempat tajuknya dicetak."
         }
@@ -1913,7 +1922,7 @@
       "tableComparison": "Dua baris tajuk (Semasa, Sebelum dan Perbezaan, setiap satu dibahagi kepada Dikeluarkan dan Belum Selesai), baris kategori dan baris Jumlah.",
       "tableActionPlan": "Item, keterangan, tindakan sebagai titik peluru, dan titik status berwarna: tukar warna teks titik itu kepada hijau, kuning atau merah.",
       "tableRiskRegister": "Isu bernombor dengan tindakannya, tindakan seterusnya, tarikh akhir dan sel risiko berwarna (Tinggi, Sederhana).",
-      "partContentsList": "Isi kandungan: nombor, tajuk, garisan titik dan halaman. Gunakannya pada halaman kandungan (atau mana-mana halaman biasa, bukan halaman kulit). Isikannya daripada Tajuk anda dalam sifatnya.",
+      "partContentsList": "Isi kandungan: nombor, tajuk, garisan titik dan halaman. Gunakannya pada halaman kandungan (atau halaman biasa, bukan halaman kulit). Satu bagi setiap templat. Ia menyenaraikan Tajuk anda dengan sendiri, dan jadual yang anda tandakan dalam sifatnya.",
       "coverPhotoPanel": "Halaman kulit penuh: foto di kiri, panel gelap dengan logo dan tajuk.",
       "coverFullPhoto": "Halaman kulit penuh: satu foto besar dan jalur tajuk gelap.",
       "coverMinimal": "Halaman kulit penuh: logo, tajuk besar dan garisan aksen.",
@@ -3156,8 +3165,9 @@
       "pageNumber": "Tiada nombor halaman di sini\nLetakkannya di kepala atau kaki halaman: ia dipaparkan pada halaman lain.",
       "dataTable": "Jadual data projek tidak boleh di sini\nIa boleh memanjang ke halaman lain. Gunakan jadual yang ditaip (Taip sendiri).",
       "contentsList": "Tiada isi kandungan di sini\nIa tidak boleh diletakkan pada halaman kulit atau halaman akhir. Letakkannya pada halaman kandungan atau halaman biasa.",
-      "secondContents": "Sudah ada Isi Kandungan\nIa kini dipilih. Ubahnya, atau tambah satu lagi pada halaman biasa.",
-      "contentsListInBox": "Tidak dalam kotak di halaman ini\nDi halaman kandungan, Jadual Kandungan berdiri sendiri. Gunakan Keluarkan dari kotak."
+      "secondContents": "Sudah ada Isi Kandungan\nSatu templat mempunyai satu sahaja. Ia kini dipilih.",
+      "contentsListInBox": "Tidak dalam kotak di halaman ini\nDi halaman kandungan, Jadual Kandungan berdiri sendiri. Gunakan Keluarkan dari kotak.",
+      "heading": "Tajuk diletakkan pada halaman biasa\nKandungan menyenaraikannya dari situ. Untuk tajuk pada halaman ini, gunakan Teks."
     },
     "countPages": "Kira halaman kulit dan kandungan",
     "countPagesYes": "Halaman ini tiada nombor tetapi dikira: halaman biasa pertama ialah halaman {n}.",
@@ -3186,7 +3196,8 @@
     "emptyLast": "Reka halaman akhir",
     "emptyLastHint": "Gunakan Tukar reka bentuk di atas halaman untuk halaman akhir siap sedia, atau tambah item dari kiri.",
     "lastWholeSheetOn": "Halaman akhir kini menggunakan seluruh helaian, tepi ke tepi.",
-    "lastWholeSheetOff": "Halaman akhir kini mengekalkan jidar halaman."
+    "lastWholeSheetOff": "Halaman akhir kini mengekalkan jidar halaman.",
+    "contentsMovedHere": "Isi Kandungan dialihkan ke sini\nSatu templat mempunyai satu sahaja, jadi ia dibawa dari halamannya."
   },
   "contentsList": {
     "emptyHint": "Isi kandungan: isikannya daripada Tajuk anda dalam sifatnya",
@@ -3289,7 +3300,35 @@
     "showAll": "Bahagian dan sub-bahagian",
     "showSections": "Bahagian sahaja",
     "sectionsOnlyAuto": "Sub-tajuk tidak disenaraikan dalam kandungan. Ia kekal di halamannya.",
-    "sectionsOnlyManual": "Baris berinden disembunyikan, bukan dipadam: pilih \"Bahagian dan sub-bahagian\" untuk menunjukkannya semula."
+    "sectionsOnlyManual": "Baris berinden disembunyikan, bukan dipadam: pilih \"Bahagian dan sub-bahagian\" untuk menunjukkannya semula.",
+    "tables": {
+      "title": "Jadual",
+      "autoHint": "Tandakan jadual untuk menyenaraikan tajuknya dalam kandungan, di tempatnya antara tajuk anda. Ia mendapat nombor bahagian seterusnya, dan Tajuk selepasnya turut mengiranya. Dalam baris di bawah anda boleh mengalihkannya, menjadikannya sub-bahagian atau mengeluarkannya dengan ikon tong sampah.",
+      "manualHint": "Tandakan jadual untuk menambah baris baginya di hujung, bernombor seperti baris lain. Anda boleh menamakan semula baris itu: ia masih melompat ke jadual dalam PDF.",
+      "noTitle": "(belum bertajuk)",
+      "page": "hlm. {n}",
+      "goTo": "Tunjukkan jadual ini pada halaman",
+      "none": "Belum ada jadual pada halaman anda. Tambah jadual pada halaman biasa dan ia akan dipaparkan di sini.",
+      "untitledHint": "Menandakan jadual tanpa tajuk memberinya tajuk di atasnya, supaya pembaca dapat menemuinya.",
+      "titleAdded": "Tajuk jadual ditambah\nIa dicetak di atas jadual. Tukar dalam Tetapan Asas jadual.",
+      "dataTable": "Jadual data projek",
+      "typedTable": "Jadual taip",
+      "moveUp": "Alih ke atas",
+      "moveDown": "Alih ke bawah",
+      "makeSub": "Jadikan sub-bahagian",
+      "makeSection": "Jadikan bahagian",
+      "resetOrder": "Kembalikan jadual mengikut susunan halaman",
+      "onPagesTitle": "Di halaman anda",
+      "moreTitle": "Tiada dalam templat ini",
+      "moreHint": "Menandakan satu hanya menambah namanya pada kandungan, bernombor seperti bahagian. Tiada apa-apa ditambah pada halaman anda, jadi baris itu tiada nombor halaman dan tidak melompat ke mana-mana dalam PDF.",
+      "moreNone": "Setiap jadual sudah ada di halaman anda.",
+      "moreFailed": "Jadual tidak dapat dimuatkan. Cuba butang muat semula dalam Medan Projek.",
+      "noPage": "tiada halaman",
+      "notInTemplateRow": "Jadual ini tiada dalam templat: tiada nombor halaman dan tiada pautan",
+      "remove": "Keluarkan daripada kandungan (jadual kekal di halamannya)",
+      "removeName": "Keluarkan daripada kandungan"
+    },
+    "linkedRow": "Dipautkan kepada tajuk atau jadualnya: masih boleh diklik dalam PDF apabila anda menamakannya semula."
   },
   "pageDesigns": {
     "chooseCover": "Pilih reka bentuk halaman kulit",
@@ -3790,7 +3829,7 @@
           "Taip nombor anda sendiri di atasnya dan tajuk itu mengekalkannya."
         ],
         "good": [
-          "Tajuk pada halaman kulit, kandungan atau halaman akhir tidak dikira.",
+          "Tajuk diletakkan hanya pada halaman biasa, tempat kandungan menyenaraikannya. Untuk tajuk pada halaman kulit, kandungan atau halaman akhir, gunakan Teks.",
           "Dalam PDF setiap tajuk menjadi penanda buku, dan isi kandungan memaut kepadanya."
         ]
       },
@@ -3804,7 +3843,8 @@
           "Ia tiada nombor pada halaman; isi kandungan menyenaraikannya, berinden, di bawah bahagiannya."
         ],
         "good": [
-          "Letakkannya selepas Tajuk: subtajuk sebelum bahagian pertama tiada bahagian untuk dimiliki."
+          "Letakkannya selepas Tajuk: subtajuk sebelum bahagian pertama tiada bahagian untuk dimiliki.",
+          "Seperti Tajuk, subtajuk diletakkan hanya pada halaman biasa."
         ]
       },
       "image": {
@@ -3915,19 +3955,24 @@
       },
       "tableOfContents": {
         "title": "Isi Kandungan",
-        "what": "Senarai bahagian dan sub-bahagian anda berserta nombor halamannya.",
-        "when": "Pada halaman kandungan di hadapan laporan, atau pada mana-mana halaman biasa. Bukan pada halaman kulit atau halaman akhir.",
+        "what": "Senarai bahagian, sub-bahagian dan jadual anda berserta nombor halamannya.",
+        "when": "Pada halaman kandungan di hadapan laporan, atau pada halaman biasa. Bukan pada halaman kulit atau halaman akhir. Satu templat mempunyai satu Isi Kandungan.",
         "add": "Klik Isi Kandungan dalam Pustaka Elemen. Pada halaman kandungan yang kosong anda juga boleh klik Tambah Jadual Kandungan.",
         "work": [
-          "Automatik menyenaraikan setiap Tajuk dan Subtajuk dengan sendiri dan mengikuti apabila anda menambah, mengalih atau menamakannya semula. Ikon mata di sebelah baris mengecualikan tajuk itu.",
+          "Automatik menyenaraikan setiap Tajuk dan Subtajuk dengan sendiri dan mengikuti apabila anda menambah, mengalih atau menamakannya semula. Ikon mata di sebelah baris tajuk mengecualikan tajuk itu.",
           "Manual membolehkan anda menaip dan menyusun baris sendiri; Isi daripada tajuk saya menyalin tajuk anda ke dalamnya.",
+          "Kad Jadual: tandakan jadual di halaman anda untuk menyenaraikannya mengikut tajuknya, berserta halaman dan pautan kepadanya. Tandakan jadual yang tiada dalam templat ini untuk menyenaraikan namanya sahaja, tanpa nombor halaman dan tanpa pautan.",
+          "Baris jadual mendapat nombor bahagian seterusnya, dan Tajuk selepasnya turut mengiranya, jadi halaman dan kandungan sentiasa sepadan.",
+          "Dalam Automatik baris jadual boleh dialihkan ke atas atau ke bawah, dijadikan sub-bahagian, atau dikeluarkan daripada kandungan dengan ikon tong sampahnya (jadual di halaman anda kekal di sana).",
           "Reka bentuk memberi empat rupa siap sedia; Rupa dan Warna memperhalusinya; Penjajaran Kandungan meletakkannya pada halaman.",
           "Klik dua kali pada baris untuk pergi ke tajuknya."
         ],
         "good": [
           "Apabila senarai memerlukan lebih ruang, lebih banyak halaman kandungan ditambah dengan sendiri.",
-          "Dalam PDF setiap baris ialah pautan ke tajuknya.",
-          "Jadual data projek disenaraikan mengikut tajuknya (Subtajuk dengan nama jadual). Klik ikon mata baris untuk mengecualikan jadual daripada isi kandungan tetapi mengekalkan tajuknya pada halaman.",
+          "Satu bagi setiap templat: apabila sudah ada, jubinnya menunjukkan Ditambah dan klik menawarkan Edit atau Buang. Menambah reka bentuk halaman kandungan mengalihkannya ke halaman kandungan.",
+          "Tajuk dan Subtajuk hanya diletakkan pada halaman biasa (bukan halaman kulit, kandungan atau akhir): kandungan menyenaraikannya dari sana.",
+          "Dalam PDF setiap baris ialah pautan ke tajuk atau jadualnya, kecuali nama jadual yang tiada dalam templat.",
+          "Jadual yang disenaraikan mengikut namanya dipautkan dengan sendiri sebaik anda meletakkan jadual itu di halaman anda, dan jadual tersenarai yang anda padam meninggalkan namanya dalam kandungan: anda tidak perlu menyahtanda dan menanda semula.",
           "Jika jadual yang memanjang menolak tajuk ke halaman kemudian, semak nombor halaman dalam Pratonton PDF."
         ]
       },
@@ -4266,7 +4311,7 @@
       },
       "tocRows": {
         "title": "Baris",
-        "text": "Setiap baris senarai. Pada Automatik anda boleh mengecualikan tajuk dengan ikon mata, atau pergi kepadanya; pada Manual anda boleh menambah, menyeret, menginden dan memadam baris."
+        "text": "Setiap baris senarai. Pada Automatik anda boleh mengecualikan tajuk dengan ikon mata, atau pergi kepadanya; baris jadual mempunyai butangnya sendiri: alihkan ke atas atau ke bawah, jadikan sub-bahagian, atau keluarkan daripada kandungan dengan ikon tong sampah. Pada Manual anda boleh menambah, menyeret, menginden dan memadam baris."
       },
       "tocPlace": {
         "title": "Penjajaran Kandungan",
@@ -4373,6 +4418,16 @@
         "title": "Halaman",
         "text": "Pilih sama ada sempadan juga mengelilingi halaman kulit. Ia sentiasa mengelilingi halaman kandungan, halaman biasa dan halaman terakhir. Kulit yang memenuhi seluruh helaian tidak pernah mempunyai sempadan.",
         "example": "Nyahtanda untuk kulit dengan reka bentuk berwarna yang tidak patut bersempadan."
+      },
+      "tableCaption": {
+        "title": "Tajuk jadual",
+        "text": "Tajuk yang dicetak tepat di atas jadual. Ia bergerak bersama jadual, dan Senarai Kandungan boleh menyenaraikannya (kad Jadual). Dalam PDF ia juga penanda buku.",
+        "example": "Daftar Kontrak"
+      },
+      "tocTables": {
+        "title": "Jadual",
+        "text": "Pilih jadual yang disenaraikan dalam kandungan dengan menandakannya. Jadual di halaman anda dipaparkan sebagai baris dengan tajuk dan halamannya, dan baris itu melompat ke jadual dalam PDF; jadual tanpa tajuk mendapat tajuk apabila anda menandakannya. Jadual yang tiada dalam templat ini disenaraikan di bawahnya: menandakan satu hanya menambah namanya, tanpa nombor halaman dan tanpa pautan, dan tiada apa-apa ditambah pada halaman anda. Setiap baris jadual mengambil nombor bahagian seterusnya, dan Tajuk selepasnya turut mengiranya. Dalam Automatik baris jadual boleh dialihkan ke atas atau ke bawah, dijadikan sub-bahagian, atau dikeluarkan dengan ikon tong sampahnya; Kembalikan jadual ke susunan halaman meletakkan semula baris yang dialihkan. Dalam Manual setiap jadual yang ditanda menambah baris yang boleh dinamakan semula. Anda tidak perlu menyahtanda dan menanda semula: baris nama sahaja dipautkan dengan sendiri sebaik jadual itu ada di halaman anda, dan jadual tersenarai yang anda padam meninggalkan namanya dalam kandungan (keluarkannya dengan ikon tong sampah).",
+        "example": "1  BUTIRAN PROJEK ……… 3\n2  Daftar Kontrak ……… 4\n3  RISIKO ……… 5"
       }
     }
   },
@@ -4928,5 +4983,24 @@
     "copyPageLink": "Salin pautan halaman",
     "linkCopied": "Pautan disalin",
     "copyFailed": "Pautan tidak dapat disalin\nPelayar anda tidak membenarkannya. Cuba lagi, atau salin dari bar alamat."
+  },
+  "tableCaption": {
+    "title": "Tajuk jadual",
+    "show": "Tunjukkan tajuk di atas jadual",
+    "showDesc": "Pembaca menemui jadual melaluinya, dan Senarai Kandungan boleh menyenaraikannya.",
+    "text": "Tajuk",
+    "textPlaceholder": "cth. Daftar Kontrak",
+    "emptyCanvas": "Tajuk jadual",
+    "size": "Saiz",
+    "style": "Tebal dan penjajaran",
+    "bold": "Tebal",
+    "alignLeft": "Jajar kiri",
+    "alignCenter": "Tengah",
+    "alignRight": "Jajar kanan",
+    "colour": "Warna",
+    "contentsHint": "Untuk menyenaraikannya dalam Senarai Kandungan, tandakannya dalam kad Jadual pada Senarai Kandungan.",
+    "notNormalHint": "Disenaraikan dalam kandungan hanya pada halaman biasa.",
+    "madeRoom": "Jadual dialihkan ke bawah\nUntuk memberi ruang kepada tajuknya di atas.",
+    "canvasHint": "Tukar tajuk dalam Tetapan Asas jadual (Tajuk jadual)."
   }
 }

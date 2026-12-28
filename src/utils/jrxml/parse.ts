@@ -3,6 +3,7 @@ import type { DesignElement, BandType, Band, ReportGroup, TableElement, CustomTa
 import { CONTENTS_LIST_PROPERTY, CONTENTS_STYLES_PROPERTY, parseContentsList, parseContentsStyles, syncContentsListSize } from "../contentsList";
 import { CUSTOM_TABLE_PART_PROPERTY, CUSTOM_TABLE_PROPERTY, parseCustomTable, syncTableSize } from "../customTable";
 import { TABLE_BINDING_PROPERTY, TABLE_DATASET_PROPERTY, parseBinding } from "../table/dataBinding";
+import { CAPTION_PART_PROPERTY, CAPTION_PROPERTY, parseCaption } from "../table/tableCaption";
 import { TABLE_HEADER_HEIGHT, TABLE_ROW_HEIGHT } from "../table/dataTable";
 import { collectBoundTables } from "./tableXml";
 import {
@@ -826,6 +827,8 @@ function parseBandElements(bandElem: Element): any[] {
       elements.push(parseCustomTableFrame(child));
     } else if (elementType === "frame" && isCustomTablePart(child)) {
       // A row of a custom table: the table is rebuilt from its first frame
+    } else if (elementType === "textField" && isTableCaptionPart(child)) {
+      // A table's title: rebuilt from the table's own setup
     } else if (validElementTypes.includes(elementType)) {
       const parsedElement = parseElement(child, elementType);
       if (parsedElement) {
@@ -958,6 +961,25 @@ function readBounds(reportElement: Element) {
   };
 }
 
+// A table's title setup, on the table's reportElement (absent: no title)
+function readCaption(reportElement: Element | null | undefined) {
+  const property = reportElement
+    ? Array.from(reportElement.children).find(
+        (c) => c.localName === "property" && c.getAttribute("name") === CAPTION_PROPERTY,
+      )
+    : undefined;
+  const caption = property ? parseCaption(property.getAttribute("value")) : undefined;
+  return caption ? { caption } : {};
+}
+
+// The text field a table's title is written as (marked with its table's id)
+function isTableCaptionPart(field: Element): boolean {
+  const reportElement = findChildElement(field, "reportElement");
+  return !!reportElement && Array.from(reportElement.children).some(
+    (c) => c.localName === "property" && c.getAttribute("name") === CAPTION_PART_PROPERTY,
+  );
+}
+
 function readTableBinding(reportElement: Element) {
   const property = Array.from(reportElement.children).find(
     (c) => c.localName === "property" && c.getAttribute("name") === TABLE_BINDING_PROPERTY,
@@ -981,6 +1003,7 @@ function parseDataTable(tableElem: Element, reportElement: Element): TableElemen
     type: "table",
     ...readBounds(reportElement),
     ...(binding ? { binding } : {}),
+    ...readCaption(reportElement),
     headerHeight: cellHeight("columnHeader") ?? TABLE_HEADER_HEIGHT,
     rowHeight: cellHeight("detailCell") ?? TABLE_ROW_HEIGHT,
   } as TableElement;
@@ -1001,6 +1024,7 @@ function parseEmptyTable(frame: Element): TableElement | null {
   return {
     type: "table",
     ...bounds,
+    ...readCaption(reportElement),
     headerHeight: TABLE_HEADER_HEIGHT,
     rowHeight: TABLE_ROW_HEIGHT,
   } as TableElement;
@@ -1059,6 +1083,7 @@ function parseCustomTableFrame(frame: Element): CustomTableElement {
     type: "customTable",
     ...readBounds(reportElement),
     table: readCustomTable(frame)!,
+    ...readCaption(reportElement),
   };
   syncTableSize(element);
   return element;

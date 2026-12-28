@@ -2,7 +2,7 @@
 // TableElement) or "Typed by me" (a custom table, CustomTableElement). These turn
 // one into the other at the same place.
 
-import type { CustomTableCell, CustomTableElement, CustomTableRow, TableElement } from "@/types";
+import type { CustomTableCell, CustomTableElement, CustomTableRow, TableCaption, TableElement } from "@/types";
 import type { DataRow, TableColumnPartLook } from "@/types/dataSource";
 import { cellLook } from "./columnLook";
 import { resolveLook } from "./tableThemes";
@@ -17,14 +17,16 @@ import {
 } from "./dataTable";
 
 // A typed table at the data table's place; the same element id, so it stays selected
+// (its title kept)
 const typedAt = (
-  source: { uuid?: string; x: number; y: number; pageIndex?: number },
+  source: { uuid?: string; x: number; y: number; pageIndex?: number; caption?: TableCaption },
   table: CustomTableElement["table"],
 ) => {
   const element: CustomTableElement = {
     type: "customTable",
     uuid: source.uuid,
     ...(source.pageIndex !== undefined ? { pageIndex: source.pageIndex } : {}),
+    ...(source.caption ? { caption: { ...source.caption } } : {}),
     x: source.x,
     y: source.y,
     width: 0,
@@ -134,6 +136,7 @@ export function emptyDataTable(source: CustomTableElement): TableElement {
     type: "table",
     uuid: source.uuid,
     ...(source.pageIndex !== undefined ? { pageIndex: source.pageIndex } : {}),
+    ...(source.caption ? { caption: { ...source.caption } } : {}),
     x: source.x,
     y: source.y,
     width: Math.round(source.width),

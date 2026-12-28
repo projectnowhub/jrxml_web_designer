@@ -71,6 +71,7 @@ import i18n from "@/i18n";
 import { applyGeometry } from "./basic";
 import { color, defined, has, readColor, textHeightFor } from "./common";
 import { SpecError, type ElementKind, type ElementSpec, type JsonSchema, type KindContext } from "./types";
+import { CAPTION_TEXT_MAX, defaultCaption, type CaptionedTable } from "@/utils/table/tableCaption";
 import { toOfferedProjectLists } from "@/services/helpers/projectMappers";
 
 const uuid = () => crypto.randomUUID();
@@ -249,6 +250,28 @@ function applyTypedTable(element: CustomTableElement, spec: ElementSpec, ctx: Ki
   }
 }
 
+// A table's title above it (both kinds), its words only; a Table of Contents
+// can list it (tableOfContents listTables)
+const CAPTION_PROPS: Record<string, JsonSchema> = {
+  caption: {
+    type: "string",
+    description:
+      'Title printed just above the table (its words only, no number). "" removes it. A Table of Contents lists it when its listTables is on',
+  },
+};
+
+function applyCaption(element: CaptionedTable, spec: ElementSpec): void {
+  if (has(spec, "caption")) {
+    const text = String(spec.caption ?? "").slice(0, CAPTION_TEXT_MAX);
+    if (!text.trim()) delete element.caption;
+    else if (element.caption) element.caption.text = text;
+    else element.caption = defaultCaption(text);
+  }
+}
+
+const describeCaption = (element: CaptionedTable) =>
+  element.caption ? { caption: element.caption.text } : {};
+
 export const typedTableKind: ElementKind = {
   kind: "table",
   tool: "create_table",
@@ -268,6 +291,7 @@ export const typedTableKind: ElementKind = {
     textStyle: TEXT_STYLE_PROP,
     rowHeight: { type: "number", minimum: 12, maximum: 200, description: "Row height in px (default 20)" },
     padding: { type: "number", minimum: 0, maximum: 20, description: "Space inside cells in px (default 3)" },
+    ...CAPTION_PROPS,
     merges: {
       type: "array",
       description: "Merged cells: the top-left cell (row, col counted from 0) spans rowSpan rows and colSpan columns",
@@ -307,10 +331,12 @@ export const typedTableKind: ElementKind = {
     } as CustomTableElement;
     element.table = buildGrid(spec, element.width);
     applyTypedTable(element, spec, ctx);
+    applyCaption(element, spec);
     return element;
   },
   update(e, spec, ctx) {
     applyTypedTable(e as CustomTableElement, spec, ctx);
+    applyCaption(e as CustomTableElement, spec);
   },
   describe(e) {
     const table = (e as CustomTableElement).table;
@@ -325,6 +351,7 @@ export const typedTableKind: ElementKind = {
       theme: table.theme,
       textStyle: describeTextStyle(table),
       merges: shown.filter((v) => v.rowSpan > 1 || v.colSpan > 1).map((v) => ({ row: v.row, col: v.col, rowSpan: v.rowSpan, colSpan: v.colSpan })),
+      ...describeCaption(e as CustomTableElement),
     });
   },
 };
@@ -647,6 +674,7 @@ export const dataTableKind: ElementKind = {
     theme: { type: "string", enum: TABLE_THEMES, description: "Table style: corporateBlue (default), minimal, emerald, slate, burgundy, teal, gold, violet, none" },
     textStyle: TEXT_STYLE_PROP,
     tableName: { type: "string" },
+    ...CAPTION_PROPS,
     highlights: {
       type: "array",
       description:
@@ -684,6 +712,7 @@ export const dataTableKind: ElementKind = {
       rowHeight: TABLE_ROW_HEIGHT,
     } as TableElement;
     await applyDataTable(element, spec, ctx);
+    applyCaption(element, spec);
     return element;
   },
   async update(e, spec, ctx) {
@@ -694,10 +723,11 @@ export const dataTableKind: ElementKind = {
       table.binding.columns = table.binding.columns.map((c, i) => ({ ...c, width: widths[i] ?? c.width }));
     }
     await applyDataTable(table, { ...spec, height: undefined }, ctx);
+    applyCaption(table, spec);
   },
   describe(e) {
     const b = (e as TableElement).binding;
-    if (!b) return { empty: true };
+    if (!b) return { empty: true, ...describeCaption(e as TableElement) };
     return defined({
       sourceId: b.sourceId,
       list: b.list ? true : undefined,
@@ -709,6 +739,7 @@ export const dataTableKind: ElementKind = {
       textStyle: describeTextStyle(b),
       tableName: b.tableName,
       filters: describeFilters(b.filters),
+      ...describeCaption(e as TableElement),
     });
   },
 };

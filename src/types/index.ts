@@ -452,6 +452,19 @@ export interface TableElement extends DesignElementBase {
   binding?: TableDataBinding;
   headerHeight?: number;
   rowHeight?: number;
+  // A title printed above the table ("Contract Register")
+  caption?: TableCaption;
+}
+
+// A table's title, printed just above it (utils/table/tableCaption.ts): its
+// words only, no number; a Table of Contents can list it. Kept with the table (JRXML property
+// com.cdp.table.caption), drawn above its box, so it always moves with it
+export interface TableCaption {
+  text: string;
+  fontSize: number;
+  bold: boolean;
+  color: string;
+  align: "Left" | "Center" | "Right";
 }
 
 // Chart element: one of nine chart types (utils/chart). Written to the JRXML
@@ -546,6 +559,8 @@ export interface CustomTableData {
 export interface CustomTableElement extends DesignElementBase {
   type: "customTable";
   table: CustomTableData;
+  // A title printed above the table (see TableCaption)
+  caption?: TableCaption;
 }
 
 // Contents list (table of contents): one row per entry, written as plain text
@@ -556,17 +571,28 @@ export interface ContentsEntry {
   page: string;
   // 0: a section, 1: a sub-section (indented, not bold)
   level: 0 | 1;
-  // Which heading (its uuid) the row stands for, in a list that follows the
-  // headings
+  // Which heading or table (its uuid) the row stands for: rows made from the
+  // headings or tables keep it, in both modes, so a renamed row still links
   key?: string;
+  // A table's row (its title, or the name of a table not in the template)
+  kind?: "table";
+  // A data table's row: its Project Fields table (entity), so the row can turn
+  // back into a name-only row when the table is deleted, and link again when
+  // that table is put on the pages
+  source?: string;
 }
 
 // Automatic mode: the user's choices for the heading rows (kept on the first
 // part, keyed by the heading's uuid): headings left out, and the numbers typed
-// in when "Number automatically" is off (`ContentsListData.ownNumbers`)
+// in when "Number automatically" is off (`ContentsListData.ownNumbers`); and
+// for the table rows (keyed by the table's uuid): moved ones (`after`: the key
+// of the row each comes after, "" = the first row) and sub-section ones
+// (`levels`, 1; a table row is a section by default)
 export interface ContentsAdjust {
   hidden?: string[];
   numbers?: Record<string, string>;
+  after?: Record<string, string>;
+  levels?: Record<string, 1>;
 }
 
 export interface ContentsListData {
@@ -610,6 +636,13 @@ export interface ContentsListData {
   // deleted (Manual)
   sectionsOnly?: boolean;
   adjust?: ContentsAdjust;
+  // Automatic mode: the tables (their uuids) whose titles are listed, ticked
+  // in the panel's Tables card (Manual mode keeps table rows as typed rows)
+  tables?: string[];
+  // Automatic mode: tables of Project Fields that aren't in the template,
+  // listed by name only (no page, no link; the user's wish, 2026-12-28): the
+  // table (entity) and the name shown. Their rows' key is `source:<id>`
+  sourceTables?: { id: string; title: string }[];
 }
 
 export type ContentsSectionStyle = "1" | "1." | "01" | "I" | "A" | "a" | "i" | "1)" | "(1)" | "word";

@@ -70,6 +70,8 @@ export type SettingId =
   | "barcodeValue"
   | "tableData"
   | "tableLook"
+  | "tableCaption"
+  | "tocTables"
   | "tableRowSizes"
   | "tableCustomize"
   | "defaultTableStyles"
@@ -225,6 +227,7 @@ export const DOC_PAGES: DocPage[] = [
       "tableContent",
       "positionSize",
       "tableData",
+      "tableCaption",
       "tableLook",
       "tableCells",
       "tableHighlights",
@@ -258,7 +261,7 @@ export const DOC_PAGES: DocPage[] = [
     id: "tableOfContents",
     group: "basic",
     tile: "partContentsList",
-    settings: ["tocDesign", "tocRowsFrom", "tocRows", "tocPlace", "tocLook", "tocColours"],
+    settings: ["tocDesign", "tocRowsFrom", "tocTables", "tocRows", "tocPlace", "tocLook", "tocColours"],
     guides: ["tableOfContents", "monthlyReport"],
     // Typed sample rows: an automatic list would wait for headings
     sample: (ctx) => [
@@ -320,7 +323,7 @@ export const DOC_PAGES: DocPage[] = [
     id: "presetTables",
     group: "presets",
     tile: "tableKeyValue",
-    settings: ["typedGrid", "typedCells", "tableLook", "tableCustomize"],
+    settings: ["typedGrid", "tableCaption", "typedCells", "tableLook", "tableCustomize"],
     guides: ["presetTables"],
     sample: (ctx) => [buildTablePreset("tableKeyValue", ctx)],
   },

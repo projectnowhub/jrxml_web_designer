@@ -11,13 +11,12 @@ import { pageKind, specialPageProblem, specialPages } from "@/utils/specialPages
 import { findPageBorder, frame, markBoxPart } from "@/utils/framePresets";
 import { findWatermark } from "@/utils/watermark/watermarkElement";
 import { DESIGN_BOX_PROPERTY } from "@/utils/pageDesigns";
-import { listChain } from "@/utils/headingSync";
+import { otherTableOfContents } from "@/utils/headingSync";
 import i18n from "@/i18n";
 import { findKind, kindOf } from "./elements/registry";
 import { has } from "./elements/common";
 import { SpecError, type ElementKind, type ElementSpec, type KindContext } from "./elements/types";
 import { reportChecksText } from "./reportChecks";
-import type { ContentsListElement } from "@/types";
 
 export interface Location {
   bandIndex: number;
@@ -167,20 +166,21 @@ export const pageFactsText = (f: PageFacts) =>
 // Rules
 // ---------------------------------------------------------------------------
 
+// Every element of the sections (not the Background), for the one-per-template rules
+const allElements = (): DesignElement[] =>
+  useReportStore()
+    .bands.filter((b) => b.type !== BAND_TYPE_CONSTANTS.BACKGROUND)
+    .flatMap((b) => b.elements ?? []);
+
 // What stops an element from going on a detail page (as on a drop)
 export function pageRule(element: DesignElement, pageIndex: number): string | null {
   const props = useReportStore().reportProperties;
   const kind = pageKind(props, pageIndex);
   const problem = specialPageProblem(element, kind);
   if (problem) return t(`specialPages.notAllowed.${problem}`);
-  if (element.type === "contentsList" && kind === "contents") {
-    const detail = useReportStore().bands.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
-    const own = new Set(detail ? listChain(detail.elements, element as ContentsListElement).map((l) => l.uuid) : [element.uuid]);
-    const other = (detail?.elements ?? []).find(
-      (e) => e.type === "contentsList" && !own.has(e.uuid) && pageKind(props, e.pageIndex) === "contents",
-    );
-    if (other) return `${t("specialPages.notAllowed.secondContents")} (existing: ${other.uuid}; change it with update_element)`;
-  }
+  // One Table of Contents per template (its own parts don't count)
+  const other = otherTableOfContents(allElements(), element);
+  if (other) return `${t("specialPages.notAllowed.secondContents")} (existing: ${other.uuid}; change it with update_element)`;
   return null;
 }
 

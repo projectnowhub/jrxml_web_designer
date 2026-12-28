@@ -65,6 +65,8 @@ import {
   syncContentsListSize,
   type ListLook,
 } from "@/utils/contentsList";
+import { contentsItems } from "@/utils/contentsList";
+import { useReportStore } from "@/stores/report";
 import { applyGeometry, boxKind, frameCtx } from "./basic";
 import { isAttachmentSource } from "../attachments";
 import {
@@ -96,6 +98,7 @@ import {
 } from "./common";
 import { SpecError, type ElementKind, type ElementSpec, type KindContext } from "./types";
 import i18n from "@/i18n";
+import { findTableOfContents } from "@/utils/headingSync";
 import {
   ADDRESS_LINES,
   addressLines,
@@ -622,7 +625,23 @@ function applyContents(element: ContentsListElement, spec: ElementSpec): void {
   if (has(spec, "rowHeight")) list.rowHeight = Math.round(spec.rowHeight);
   if (has(spec, "forecolor")) list.color = requireColor(spec.forecolor, "forecolor");
   if (list.rowHeight < Math.ceil(list.fontSize * 1.45)) list.rowHeight = Math.ceil(list.fontSize * 1.45);
+  if (has(spec, "listTables")) listTables(element, !!spec.listTables);
   syncContentsListSize(element);
+}
+
+// Every table with a title listed in the contents (or none): Automatic keeps
+// their ids (the rows follow them), Manual gets a linked row per table at the end
+function listTables(element: ContentsListElement, on: boolean): void {
+  const report = useReportStore();
+  const tables = contentsItems(report.bands, report.reportProperties).filter((h) => h.entry.kind === "table" && h.element.uuid);
+  const list = element.list;
+  if (list.follow) {
+    if (on && tables.length) list.tables = tables.map((h) => h.element.uuid!);
+    else delete list.tables;
+    return;
+  }
+  list.entries = list.entries.filter((e) => e.kind !== "table");
+  if (on) list.entries.push(...tables.map((h) => ({ ...h.entry })));
 }
 
 export const tableOfContentsKind: ElementKind = {
@@ -651,6 +670,11 @@ export const tableOfContentsKind: ElementKind = {
     sectionStyle: { type: "string", enum: SECTION_STYLES, description: "How sections are numbered" },
     subStyle: { type: "string", enum: SUB_STYLES, description: "How sub-sections are numbered" },
     sectionsOnly: { type: "boolean", description: "Leave the sub-sections out" },
+    listTables: {
+      type: "boolean",
+      description:
+        "List the tables' titles too (rows at their place among the headings, clickable, each taking the next section number: the Section Headings after it count it too): every table that has a caption (create_table / create_data_table caption). Give the tables their captions first",
+    },
     leader: { type: "boolean", description: "Dotted line between title and page" },
     fontSize: { type: "number", minimum: 6, maximum: 30 },
     rowHeight: { type: "number", minimum: 10, maximum: 60, description: "Height of each row in px" },
@@ -659,6 +683,16 @@ export const tableOfContentsKind: ElementKind = {
   inBox: true,
   matches: (e) => e.type === "contentsList",
   create(spec, ctx) {
+    // One per template, in any section
+    const existing = useReportStore()
+      .bands.filter((b) => b.type !== "background")
+      .map((b) => findTableOfContents(b.elements ?? []))
+      .find(Boolean);
+    if (existing) {
+      throw new SpecError(
+        `${i18n.global.t("specialPages.notAllowed.secondContents")} (existing: ${existing.uuid}; change it with update_element, or delete it first)`,
+      );
+    }
     const element = { ...buildReportPart("partContentsList", frameCtx(ctx)), uuid: uuid() } as ContentsListElement;
     applyContents(element, spec);
     return element;
@@ -677,6 +711,7 @@ export const tableOfContentsKind: ElementKind = {
       sectionStyle: list.sectionStyle,
       subStyle: list.subStyle,
       sectionsOnly: list.sectionsOnly,
+      listTables: (list.follow ? !!list.tables?.length : list.entries.some((r) => r.kind === "table")) || undefined,
       leader: list.leader,
       fontSize: list.fontSize,
       rowHeight: list.rowHeight,

@@ -16,6 +16,7 @@
 import type {
   Band,
   ContentsEntry,
+  ContentsListData,
   ContentsListElement,
   DesignElement,
   FrameElement,
@@ -23,11 +24,17 @@ import type {
   ReportProperties,
 } from "@/types";
 import {
+  arrangeMovedRows,
+  contentsItems,
   fitNumber,
   headingItems,
   hasProperty,
   rowsThatFit,
+  isSourceRowKey,
+  SOURCE_ROW_PREFIX,
+  sourceRowKey,
   SECTION_HEADING_PROPERTY,
+  type HeadingItem,
   AFFIX_MAX,
   isSectionStyle,
   sectionHeadingParts,
@@ -39,6 +46,7 @@ import {
 } from "./contentsList";
 import { pageKind, shiftPages, specialPageArea, specialPages } from "./specialPages";
 import { refreshUuids } from "./elementUtils";
+import { defaultCaption, tablesOnPages } from "./table/tableCaption";
 
 // On a Section Heading's number part: the number it was given automatically
 export const HEADING_NUMBER_PROPERTY = "com.cdp.heading.number";
@@ -110,9 +118,62 @@ function writeNumber(part: DesignElement, text: string): void {
   ];
 }
 
+// One row of an Automatic Table of Contents before it is numbered: a heading
+// or a table on the pages (`item`), or a table of Project Fields that isn't in
+// the template (its name only, after the others until the user moves it)
+export interface AutomaticRow {
+  key: string;
+  entry: ContentsEntry;
+  item?: HeadingItem;
+}
+
+// The rows of an Automatic Table of Contents, in the order it shows them
+// (`after`: where the user moved table rows; the list's own by default)
+export function automaticRows(
+  bands: Band[],
+  props: SyncProps,
+  list: Pick<ContentsListData, "tables" | "sourceTables" | "adjust">,
+  after = list.adjust?.after,
+): AutomaticRow[] {
+  const tables = new Set(list.tables ?? []);
+  const items = (tables.size ? contentsItems(bands, props) : headingItems(bands, props)).filter(
+    (h) => h.entry.kind !== "table" || (!!h.element.uuid && tables.has(h.element.uuid)),
+  );
+  const rows: AutomaticRow[] = items.map((h) => ({ key: h.element.uuid ?? "", entry: h.entry, item: h }));
+  for (const source of list.sourceTables ?? []) {
+    const key = sourceRowKey(source.id);
+    rows.push({ key, entry: { number: "", title: source.title, page: "", level: 0, kind: "table", key } });
+  }
+  return arrangeMovedRows(rows, (r) => r.key || undefined, after);
+}
+
+// The template's sections in order (the user's rule, 2026-12-28): its Headings
+// and the tables its Table of Contents lists as sections, so the Headings on
+// the pages and the contents count the same 1, 2, 3. Automatic: in the order
+// the contents shows them (moved rows and tables not in the template
+// included); Manual: the tables linked to a row, in page order
+function sectionOrder(bands: Band[], props: SyncProps): string[] {
+  const elements = detailOf(bands)?.elements ?? [];
+  const toc = findTableOfContents(elements);
+  if (toc?.list.follow) {
+    const levels = toc.list.adjust?.levels ?? {};
+    return automaticRows(bands, props, toc.list)
+      .filter((r) => (r.entry.kind === "table" ? (levels[r.key] ?? 0) === 0 : r.entry.level === 0))
+      .map((r) => r.key);
+  }
+  const tables = new Map<string, 0 | 1>();
+  for (const part of toc ? (elements.includes(toc) ? listChain(elements, toc) : [toc]) : []) {
+    for (const e of part.list.entries) if (e.kind === "table" && e.key && !tables.has(e.key)) tables.set(e.key, e.level);
+  }
+  return (tables.size ? contentsItems(bands, props) : headingItems(bands, props))
+    .filter((h) => (h.entry.kind === "table" ? tables.get(h.element.uuid ?? "") === 0 : h.entry.level === 0))
+    .map((h) => h.element.uuid ?? "");
+}
+
 // Every automatic heading number counted again; true when one changed
 export function renumberHeadings(bands: Band[], props: SyncProps): boolean {
   const numbering = headingNumbering(props);
+  const order = sectionOrder(bands, props);
   let changed = false;
   sectionHeadings(bands, props).forEach((heading, i) => {
     const part = headingNumberPart(heading);
@@ -124,7 +185,8 @@ export function renumberHeadings(bands: Band[], props: SyncProps): boolean {
       changed = true;
       return;
     }
-    const wanted = headingNumberText(numbering, i + 1);
+    const at = heading.uuid ? order.indexOf(heading.uuid) : -1;
+    const wanted = headingNumberText(numbering, at === -1 ? i + 1 : at + 1);
     if (wanted !== given) {
       writeNumber(part, wanted);
       changed = true;
@@ -177,6 +239,69 @@ export function listChain(elements: DesignElement[], list: ContentsListElement):
   ];
 }
 
+// ---------------------------------------------------------------------------
+// One Table of Contents per template (the user's rule, 2026-12-22): a list on a
+// page with the lists carrying it on (a second column, later contents pages),
+// or one list in a box on a normal page
+
+const boxedLists = (elements: DesignElement[]): ContentsListElement[] =>
+  elements.flatMap((e) =>
+    e.type === "frame" ? (e.elements ?? []).filter((c): c is ContentsListElement => c.type === "contentsList") : [],
+  );
+
+// The template's Table of Contents: its first part (null: none)
+export function findTableOfContents(elements: DesignElement[]): ContentsListElement | null {
+  const lists = elements.filter((e): e is ContentsListElement => e.type === "contentsList");
+  const ids = new Set(lists.map((l) => l.uuid));
+  const firsts = lists
+    .filter((l) => !l.list.continues || !ids.has(l.list.continues))
+    .sort((a, b) => (a.pageIndex ?? 0) - (b.pageIndex ?? 0) || a.y - b.y || a.x - b.x);
+  return firsts[0] ?? boxedLists(elements)[0] ?? null;
+}
+
+// The Table of Contents already in the template when `element` (a Table of
+// Contents, or a box holding one) would be a second one; its own parts don't
+// count. `element` may already be among `elements` (moved) or not (new, pasted)
+export function otherTableOfContents(elements: DesignElement[], element: DesignElement): ContentsListElement | null {
+  const mine =
+    element.type === "contentsList"
+      ? [element]
+      : element.type === "frame"
+        ? (element.elements ?? []).filter((c): c is ContentsListElement => c.type === "contentsList")
+        : [];
+  if (!mine.length) return null;
+  const own = new Set<ContentsListElement>();
+  for (const l of mine) {
+    own.add(l);
+    if (elements.includes(l)) for (const part of listChain(elements, l)) own.add(part);
+  }
+  const ownIds = new Set([...own].map((l) => l.uuid).filter(Boolean));
+  const others = [...elements.filter((e): e is ContentsListElement => e.type === "contentsList"), ...boxedLists(elements)];
+  return others.find((l) => !own.has(l) && !(l.uuid && ownIds.has(l.uuid))) ?? null;
+}
+
+// Takes the template's Table of Contents off the pages (every part; from its
+// box when it is in one). Returns its first part's setup, every part's rows
+// joined (null: there was none)
+export function takeTableOfContents(elements: DesignElement[]): ContentsListElement["list"] | null {
+  const first = findTableOfContents(elements);
+  if (!first) return null;
+  const top = elements.includes(first);
+  const parts = top ? listChain(elements, first) : [first];
+  const list: ContentsListElement["list"] = { ...JSON.parse(JSON.stringify(first.list)), entries: parts.flatMap((p) => p.list.entries.map((e) => ({ ...e }))) };
+  delete list.continues;
+  delete list.autoPage;
+  if (top) {
+    for (const part of parts) elements.splice(elements.indexOf(part), 1);
+  } else {
+    for (const box of elements) {
+      if (box.type !== "frame" || !box.elements?.includes(first)) continue;
+      box.elements.splice(box.elements.indexOf(first), 1);
+    }
+  }
+  return list;
+}
+
 // Rows a part holds: room left on the page (leaving a 20px bottom buffer), or within its fixed box if specified
 const capacity = (bands: Band[], props: SyncProps, l: ContentsListElement) => {
   const room = Math.max(l.list.rowHeight, pageAreaHeight(bands, props, l.pageIndex) - l.y - 20);
@@ -223,14 +348,35 @@ function sharePlace(first: ContentsListElement, part: ContentsListElement): bool
 // The rows the headings give a list (automatic mode): section numbers as the
 // headings show them, sub-sections counted under each section in the list's
 // own style, or the numbers typed per row when the list has `ownNumbers`.
-// Headings the user left out are skipped
+// Headings the user left out are skipped. The tables ticked in the Tables
+// card (`tables`) come in at their title's place (or where the user moved
+// them, `adjust.after`), as section rows (sub-section ones: `adjust.levels`),
+// counted like the headings (`sectionOrder`: the Headings count them too)
 function followedEntries(bands: Band[], props: SyncProps, first: ContentsListElement): ContentsEntry[] {
-  const { hidden = [], numbers = {} } = first.list.adjust ?? {};
+  const { hidden = [], numbers = {}, levels = {} } = first.list.adjust ?? {};
+  const numbering = headingNumbering(props);
   let section = 0;
   let sub = 0;
   const out: ContentsEntry[] = [];
-  for (const h of headingItems(bands, props)) {
-    const key = h.element.uuid ?? "";
+  for (const h of automaticRows(bands, props, first.list)) {
+    const key = h.key;
+    if (h.entry.kind === "table") {
+      const level = levels[key] ?? 0;
+      if (level === 0) {
+        section += 1;
+        sub = 0;
+      } else {
+        sub += 1;
+      }
+      if (first.list.sectionsOnly && level === 1) continue;
+      const number = first.list.ownNumbers
+        ? (numbers[key] ?? "")
+        : level === 0
+          ? headingNumberText(numbering, section)
+          : subNumber(first.list, section, sub);
+      out.push({ ...h.entry, level, number });
+      continue;
+    }
     const left = !!key && hidden.includes(key);
     // A section left out keeps its number on its page; sub-sections have none
     if (h.entry.level === 0) {
@@ -458,14 +604,122 @@ export function fitListDecorations(bands: Band[], props: SyncProps): boolean {
   return changed;
 }
 
+// Table rows that follow their table's coming and going (the user's wish,
+// 2026-12-28), so a row never needs unticking and ticking again:
+// - A listed table deleted from the pages: its row stays, by name only (no
+//   page, no link), remembering its Project Fields table (`ContentsEntry.source`).
+// - A table listed by name only, then put on the pages: the first data table of
+//   that source in page order takes the row. A table without a title gets the
+//   row's name as its title.
+// Automatic moves the key between `tables` and `sourceTables` with its level,
+// typed number and moved place; Manual keeps the row's words. True when one changed
+function renameRowKey(list: ContentsListData, from: string, to: string | null): void {
+  const a = list.adjust;
+  if (!a) return;
+  if (a.after) {
+    const after: Record<string, string> = {};
+    for (const [k, v] of Object.entries(a.after)) {
+      if (k === from) {
+        if (to) after[to] = v === from ? to : v;
+        continue;
+      }
+      after[k] = v === from ? (to ?? a.after[from] ?? "") : v;
+    }
+    a.after = after;
+  }
+  for (const map of [a.levels, a.numbers] as Record<string, unknown>[]) {
+    if (!map || !(from in map)) continue;
+    if (to) map[to] = map[from];
+    delete map[from];
+  }
+}
+
+export function syncTableRows(bands: Band[], props: SyncProps): boolean {
+  const elements = detailOf(bands)?.elements ?? [];
+  const toc = findTableOfContents(elements);
+  if (!toc) return false;
+  const parts = elements.includes(toc) ? listChain(elements, toc) : [toc];
+  const tables = tablesOnPages(bands, props as ReportProperties);
+  const onPages = new Set(tables.map((el) => el.uuid).filter(Boolean));
+  const { count, countPages } = specialPages(props);
+  let changed = false;
+
+  // Deleted tables: back to name-only rows
+  if (toc.list.follow) {
+    const shown = new Map(parts.flatMap((l) => l.list.entries.filter((e) => e.key).map((e) => [e.key!, e] as const)));
+    for (const uuid of [...(toc.list.tables ?? [])]) {
+      if (onPages.has(uuid)) continue;
+      toc.list.tables = (toc.list.tables ?? []).filter((k) => k !== uuid);
+      if (!toc.list.tables.length) delete toc.list.tables;
+      changed = true;
+      const entry = shown.get(uuid);
+      const id = entry ? (entry.source ?? uuid) : "";
+      if (!entry || (toc.list.sourceTables ?? []).some((s) => s.id === id)) {
+        renameRowKey(toc.list, uuid, null);
+        continue;
+      }
+      toc.list.sourceTables = [...(toc.list.sourceTables ?? []), { id, title: entry.title }];
+      renameRowKey(toc.list, uuid, sourceRowKey(id));
+    }
+  } else {
+    for (const part of parts) {
+      for (const entry of part.list.entries) {
+        if (entry.kind !== "table" || !entry.key || isSourceRowKey(entry.key) || onPages.has(entry.key)) continue;
+        entry.key = sourceRowKey(entry.source ?? entry.key);
+        entry.page = "";
+        changed = true;
+      }
+    }
+  }
+
+  // Tables put on the pages: their name-only rows link to them
+  const taken = new Set([...(toc.list.tables ?? []), ...parts.flatMap((l) => l.list.entries.map((e) => e.key ?? ""))]);
+  const tableFor = (id: string) => {
+    const table = tables.find((el) => el.type === "table" && el.binding?.sourceId === id && !!el.uuid && !taken.has(el.uuid));
+    if (table) taken.add(table.uuid!);
+    return table;
+  };
+  const titled = (table: (typeof tables)[number], title: string) => {
+    if (!table.caption && title.trim()) table.caption = defaultCaption(title.trim());
+  };
+  if (toc.list.follow) {
+    for (const source of [...(toc.list.sourceTables ?? [])]) {
+      const table = tableFor(source.id);
+      if (!table) continue;
+      toc.list.sourceTables = (toc.list.sourceTables ?? []).filter((s) => s.id !== source.id);
+      if (!toc.list.sourceTables.length) delete toc.list.sourceTables;
+      toc.list.tables = [...(toc.list.tables ?? []), table.uuid!];
+      renameRowKey(toc.list, sourceRowKey(source.id), table.uuid!);
+      titled(table, source.title);
+      changed = true;
+    }
+    return changed;
+  }
+  for (const part of parts) {
+    for (const entry of part.list.entries) {
+      if (!isSourceRowKey(entry.key)) continue;
+      const id = entry.key!.slice(SOURCE_ROW_PREFIX.length);
+      const table = tableFor(id);
+      if (!table) continue;
+      entry.key = table.uuid!;
+      entry.source = id;
+      if (!entry.page) entry.page = String((table.pageIndex ?? 0) + 1 - (countPages ? 0 : count));
+      titled(table, entry.title);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 // Both, in order (the lists read the headings' new numbers)
 export function syncHeadings(bands: Band[], props: SyncProps): boolean {
+  const linked = syncTableRows(bands, props);
   const renumbered = renumberHeadings(bands, props);
   const lists = syncFollowingLists(bands, props);
   const detail = detailOf(bands);
   const boxed = detail ? syncBoxedLists(bands, props, detail.elements) : false;
   const decorations = fitListDecorations(bands, props);
-  return renumbered || lists || boxed || decorations;
+  return linked || renumbered || lists || boxed || decorations;
 }
 
 // ---------------------------------------------------------------------------
@@ -477,11 +731,13 @@ export function headingBookmarks(
   props: SyncProps,
 ): Map<string, { level: number; label: string; expression?: string }> {
   const marks = new Map<string, { level: number; label: string; expression?: string }>();
-  for (const h of headingItems(bands, props)) {
+  // (the tables' titles too: their text fields are written with the tables)
+  for (const h of contentsItems(bands, props)) {
     // A heading holding a linked project detail: its bookmark is named with the
     // project's value (an expression, the same one its contents row jumps to)
-    if (h.target?.uuid && h.label) {
-      marks.set(h.target.uuid, {
+    const id = h.anchorId ?? h.target?.uuid;
+    if (id && h.label) {
+      marks.set(id, {
         level: h.entry.level + 1,
         label: h.label,
         ...(h.labelExpression ? { expression: h.labelExpression } : {}),

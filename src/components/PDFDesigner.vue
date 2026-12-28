@@ -906,7 +906,7 @@ import { useHelpStore } from "@/stores/help";
 import { useUserSettingsStore } from "@/stores/userSettings";
 import { adaptContentToPage, fitContentToPage, scaleElementsToArea } from "@/utils/pageFit";
 import { cleanLegacyAutoDateElement } from "@/utils/autoDate";
-import { headingNumberText, headingNumbering, listChain, sectionHeadings, syncFollowingLists } from "@/utils/headingSync";
+import { findTableOfContents, headingNumberText, headingNumbering, listChain, otherTableOfContents, sectionHeadings, syncFollowingLists, takeTableOfContents } from "@/utils/headingSync";
 import { planBandFit, type BandFitPlan } from "@/utils/bandFit";
 import { planTextFit, type TextFitElement } from "@/utils/textFit";
 import {
@@ -1032,6 +1032,7 @@ import {
 } from "../utils/customTable";
 import {
   buildReportPart,
+  CONTENTS_TILE_TYPE,
   isFullWidthPart,
   isReportPartType,
   reportPartBand,
@@ -1561,32 +1562,20 @@ const forgetPageDesign = (kind: SpecialPageKind) => {
   else delete reportProperties.value.pageDesigns;
 };
 
-// The Table of Contents already on the contents pages, when `element` would be
-// a second one there (its own parts, a second column or a later page, don't count)
+// The template's Table of Contents, when `element` (one, or a box holding one)
+// would be a second one: one per template (its own parts, a second column or a
+// later contents page, don't count)
 let existingContentsToc: ContentsListElement | null = null;
-const otherContentsToc = (element: DesignElement, pageIndex: number): ContentsListElement | null => {
-  const props = reportProperties.value;
-  if (element.type !== "contentsList" || pageKind(props, pageIndex) !== "contents") return null;
-  const detail = bands.value.find((b) => b.type === BAND_TYPE_CONSTANTS.DETAIL);
-  const own = new Set(
-    detail ? listChain(detail.elements, element as ContentsListElement).map((l) => l.uuid) : [element.uuid],
-  );
-  return (
-    (detail?.elements ?? []).find(
-      (e): e is ContentsListElement =>
-        e.type === "contentsList" && !own.has(e.uuid) && pageKind(props, e.pageIndex) === "contents",
-    ) ?? null
-  );
+const secondContentsProblem = (element: DesignElement): SpecialPageProblem | null => {
+  const all = bands.value.filter((b) => b.type !== BAND_TYPE_CONSTANTS.BACKGROUND).flatMap((b) => b.elements ?? []);
+  existingContentsToc = otherTableOfContents(all, element);
+  return existingContentsToc ? "secondContents" : null;
 };
 
 // What stops an element from going on a Detail page (cover / contents rules,
-// one Table of Contents on the contents pages)
-const pageProblem = (element: DesignElement, pageIndex: number): SpecialPageProblem | null => {
-  const problem = specialPageProblem(element, pageKind(reportProperties.value, pageIndex));
-  if (problem) return problem;
-  existingContentsToc = otherContentsToc(element, pageIndex);
-  return existingContentsToc ? "secondContents" : null;
-};
+// one Table of Contents per template)
+const pageProblem = (element: DesignElement, pageIndex: number): SpecialPageProblem | null =>
+  specialPageProblem(element, pageKind(reportProperties.value, pageIndex)) ?? secondContentsProblem(element);
 
 const warnSpecialPageProblem = (problem: SpecialPageProblem) => {
   notification.warning(t(`specialPages.notAllowed.${problem}`));
@@ -1802,10 +1791,22 @@ const putDesign = (kind: SpecialPageKind, mode: "add" | "replace", pageIndex: nu
   const oldLists = onPage.filter((el): el is ContentsListElement => el.type === "contentsList");
   const oldFirst = oldLists.find((l) => !l.list.continues || !oldLists.some((o) => o.uuid === l.list.continues));
   const keptRows = oldFirst && allContents ? listChain(detail.elements, oldFirst).flatMap((l) => l.list.entries) : [];
-  const keptFollow = !!oldFirst?.list.follow;
+  // What the kept Table of Contents brings along besides its rows
+  let kept: ContentsListElement["list"] | null = oldFirst && allContents ? oldFirst.list : null;
   if (mode === "replace") {
     detail.elements = detail.elements.filter((el) => !indexes.includes(el.pageIndex ?? 0));
   }
+  // One Table of Contents per template: a contents design takes over the one
+  // on a normal page (moved here with its rows and choices)
+  // (every contents design has a Table of Contents; Blank has none)
+  if (kind === "contents" && id !== "blank" && !kept) {
+    const taken = takeTableOfContents(detail.elements);
+    if (taken) {
+      kept = taken;
+      keptRows.push(...taken.entries);
+    }
+  }
+  const keptFollow = !!kept?.follow;
   if (kind === "cover") {
     if (sheet) props.fullPageCover = true;
     else delete props.fullPageCover;
@@ -1819,10 +1820,21 @@ const putDesign = (kind: SpecialPageKind, mode: "add" | "replace", pageIndex: nu
   else props.pageDesigns = { ...props.pageDesigns, [kind]: id };
   const design = designElements(id, sheet);
   const designFirst = design.find((el): el is ContentsListElement => el.type === "contentsList" && !el.list.continues);
-  if (allContents && designFirst) {
+  if (kept && designFirst) {
     if (keptFollow) designFirst.list.follow = true;
     else delete designFirst.list.follow;
-    if (oldFirst) designFirst.list.entries = keptRows.map((e) => ({ ...e }));
+    designFirst.list.entries = keptRows.map((e) => ({ ...e }));
+    // Its tables, hidden rows, moved table rows and "Sections only"
+    const l = designFirst.list;
+    const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+    if (kept.tables) l.tables = copy(kept.tables);
+    else delete l.tables;
+    if (kept.adjust) l.adjust = copy(kept.adjust);
+    else delete l.adjust;
+    if (kept.sectionsOnly) l.sectionsOnly = true;
+    else delete l.sectionsOnly;
+    if (kept.ownNumbers) l.ownNumbers = true;
+    else delete l.ownNumbers;
   }
   // The design's numbering becomes the report's: section numbers (shared with
   // the Section Headings), no text before / after beyond the design's word;
@@ -2129,7 +2141,24 @@ const handlePageAction = (action: PageAction, pageIndex: number) => {
       if (detailIndex === -1) return;
       lastClickedBandIndex.value = detailIndex;
       lastClickedPageIndex.value = pageIndex;
-      addReportPart("partContentsList");
+      // One per template: the one on a normal page moves here
+      const holder = contentsHolder();
+      const existing = holder ? findTableOfContents(holder.elements) : null;
+      if (holder && existing) {
+        saveStateToHistory();
+        const list = takeTableOfContents(holder.elements)!;
+        const area = specialPageArea(props, pageIndex);
+        existing.list = list;
+        existing.pageIndex = pageIndex;
+        existing.x = Math.max(0, Math.round(((area?.width ?? existing.width) - existing.width) / 2));
+        existing.y = 40;
+        bands.value[detailIndex]!.elements.push(existing);
+        updateJRXML();
+        if (existing.uuid) selectionStore.revealUuid = existing.uuid;
+        notification.info(t("specialPages.contentsMovedHere"));
+        return;
+      }
+      addReportPart(CONTENTS_TILE_TYPE);
       return;
     }
     case "chooseDesign": {
@@ -3091,11 +3120,30 @@ const rejectSecondWatermark = (): boolean => {
 // Edit selects it (its panel opens), Remove takes it off, one undo step
 const findSingleton = (type: string) =>
   type === WATERMARK_TYPE ? findWatermark(bands.value) : findPageBorder(bands.value);
+// The section holding the template's Table of Contents (one per template)
+const contentsHolder = () =>
+  bands.value.find((b) => b.type !== BAND_TYPE_CONSTANTS.BACKGROUND && findTableOfContents(b.elements ?? []));
 const selectExistingSingleton = (type: string): void => {
+  if (type === CONTENTS_TILE_TYPE) {
+    const toc = findTableOfContents(contentsHolder()?.elements ?? []);
+    if (toc?.uuid) selectionStore.revealUuid = toc.uuid;
+    return;
+  }
   const existing = findSingleton(type);
   if (existing) selectElement(existing.bandIndex, existing.elementIndex);
 };
 const removeExistingSingleton = (type: string): void => {
+  if (type === CONTENTS_TILE_TYPE) {
+    const band = contentsHolder();
+    if (!band) return;
+    saveStateToHistory();
+    takeTableOfContents(band.elements);
+    selectedElement.value = null;
+    selectedElements.value = [];
+    updateJRXML();
+    notification.success(t("elementLibrary.added.contents.removed"));
+    return;
+  }
   const existing = findSingleton(type);
   if (!existing) return;
   saveStateToHistory();
@@ -3647,6 +3695,13 @@ const handleDrop = (event: DragEvent, pageIndex?: number, place?: { type: string
       newElement.pageIndex = targetPageIndex;
       // A page number or project-data table can't go on a cover or contents page
       const problem = pageProblem(newElement, targetPageIndex);
+      if (problem) {
+        warnSpecialPageProblem(problem);
+        highlightedBandIndex.value = null;
+        return;
+      }
+    } else {
+      const problem = secondContentsProblem(newElement);
       if (problem) {
         warnSpecialPageProblem(problem);
         highlightedBandIndex.value = null;
@@ -6027,6 +6082,11 @@ const processPastedElement = (
       return;
     }
   } else {
+    const problem = secondContentsProblem(newElement);
+    if (problem) {
+      warnSpecialPageProblem(problem);
+      return;
+    }
     delete newElement.pageIndex;
   }
 

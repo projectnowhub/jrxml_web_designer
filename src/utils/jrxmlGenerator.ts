@@ -16,7 +16,7 @@ import {
 import { generateUUID } from "./jrxml/uuidGenerator";
 import { generateCustomTableXML } from "./jrxml/customTableXml";
 import { generateContentsListXML, type ContentsRowTarget } from "./jrxml/contentsListXml";
-import { CONTENTS_STYLES_PROPERTY, headingItems, matchHeadings, numberStarts, serializeContentsStyles, type HeadingItem, type NumberStart } from "./contentsList";
+import { CONTENTS_STYLES_PROPERTY, contentsItems, matchHeadings, numberStarts, serializeContentsStyles, type HeadingItem, type NumberStart } from "./contentsList";
 
 import {
   afterSpecialPages,
@@ -62,6 +62,7 @@ import {
   useTableDataSources,
 } from "./jrxml/tableXml";
 import { splitReferences } from "./jrxml/javaString";
+import { CAPTION_PART_PROPERTY, captionLineHeight, captionSpace, captionUuid, captionLabel, type CaptionedTable } from "./table/tableCaption";
 import { linkForJrxml, projectFieldSource, projectFieldSources } from "./projectValue";
 import { PROJECT_FIELD_PROPERTY } from "@/constants/reportCatalogConstants";
 import { PROJECT_ROW_FILTER, PROJECT_ROW_FILTER_FIELDS } from "@/constants/reportBandConstants";
@@ -82,6 +83,7 @@ const contentsPageUuid = (n: number) => `c0c0c0c0-0000-4000-8000-${n.toString(16
 // Headings' titles written as PDF bookmarks (utils/headingSync.ts), by uuid
 let bookmarks = new Map<string, { level: number; label: string; expression?: string }>();
 // Every heading with a bookmark, for the contents rows that jump to them
+// (the tables' titles too)
 let headingLinks: HeadingItem[] = [];
 
 // Per contents row: the bookmark of the heading with the same title and level
@@ -175,7 +177,7 @@ export function generateJRXMLContent(
   };
   contentsNumberStarts = numberStarts(bands.find((b) => b.type === "detail")?.elements ?? []);
   bookmarks = headingBookmarks(bands, properties);
-  headingLinks = headingItems(bands, properties).filter((h) => h.target?.uuid && h.label);
+  headingLinks = contentsItems(bands, properties).filter((h) => (h.anchorId || h.target?.uuid) && h.label);
   // Cover and contents pages (utils/specialPages.ts): the cover is the title,
   // on a page of its own
   const special = specialPages(properties);
@@ -749,13 +751,13 @@ function generateElementXML(element: any): string {
     case "frame":
       return generateFrameXML(element);
     case "table":
-      return generateTableXML(element, generateReportElementAttrs(element));
+      return captionXML(element) + generateTableXML(element, generateReportElementAttrs(element));
     case "chart":
       return generateChartXML(element);
     case "barcode":
       return generateBarcodeXML(element);
     case "customTable":
-      return generateCustomTableXML(element);
+      return captionXML(element) + generateCustomTableXML(element);
     case "contentsList":
       return generateContentsListXML(
         element,
@@ -1021,6 +1023,38 @@ function generateBoxXML(box: any, element: any = {}): string {
   return xml;
 }
 
+// A table's title: a one-line text field in the room above the table, marked
+// so the parser skips it (the title is rebuilt from the table's own property).
+// It moves down with the table when the table floats (a typed table's rows
+// always float) and carries a PDF bookmark, which contents rows jump to
+function captionXML(table: CaptionedTable): string {
+  const caption = table.caption;
+  if (!caption || !table.uuid) return "";
+  const label = captionLabel(caption);
+  if (!label) return "";
+  const height = captionLineHeight(caption);
+  return generateTextFieldXML({
+    type: "textField",
+    uuid: captionUuid(table.uuid),
+    x: table.x,
+    y: Math.max(0, table.y - captionSpace(table)),
+    width: table.width,
+    height,
+    // A literal as the designer keeps typed text (the text field writer
+    // splits "$F{" itself; javaString would split it twice)
+    expression: `"${label.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r\n|\r|\n/g, "\\n")}"`,
+    markup: "none",
+    mode: "Transparent",
+    fontSize: caption.fontSize,
+    isBold: caption.bold,
+    forecolor: caption.color,
+    textAlignment: caption.align,
+    verticalAlignment: "Bottom",
+    positionType: table.type === "customTable" ? "Float" : table.positionType,
+    properties: [{ name: CAPTION_PART_PROPERTY, value: table.uuid }],
+  });
+}
+
 // Validate and adjust element position, ensuring it stays within the band bounds
 function validateElementPosition(element: any): any {
   if (!element) return element;
@@ -1182,7 +1216,9 @@ function generateTextFieldXML(element: any): string {
         : "none"
       : undefined);
   // (Not a Location's address: it is always plain, "<b>" in it prints as typed)
-  if ((!markup || markup === "none") && !isLocationAddress(element)) {
+  // (nor a table's title: plain too)
+  const isCaption = !!element.properties?.some((p: any) => p?.name === CAPTION_PART_PROPERTY);
+  if ((!markup || markup === "none") && !isLocationAddress(element) && !isCaption) {
     if (element.expression && /<(b|strong|i|em|u|s|strike|del|font|a|span|ul|ol|li|sup|sub)\b[^>]*>/i.test(element.expression)) {
       markup = "html";
     }

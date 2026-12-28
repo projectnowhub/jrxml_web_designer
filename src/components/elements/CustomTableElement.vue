@@ -10,13 +10,14 @@
     :is-out-of-bounds="isOutOfBounds"
     :parent-frame-index="parentFrameIndex"
     :zoom-level="zoomLevel"
-    :frame-outset="isEditing ? HANDLE_BARS_OUTSET : undefined"
+    :frame-outset="frameOutset"
     @select="(b, e, m, p) => emit('select', b, e, m, p)"
     @drag-start="(ev, b, e, p) => emit('dragStart', ev, b, e, p)"
     @resize-start="(ev, b, e, p, d) => emit('resizeStart', ev, b, e, p, d)"
     @contextmenu="(ev, b, e, p) => emit('contextmenu', ev, b, e, p)"
     @start-editing="(b, e) => emit('startEditing', b, e, parentFrameIndex)"
   >
+    <TableCaptionBar :element="element" :lift="isEditing ? HANDLE_BARS_OUTSET.top : 0" />
     <div
       ref="rootRef"
       class="custom-table"
@@ -210,6 +211,8 @@ import {
   Trash2,
 } from '@lucide/vue';
 import BaseElement from './BaseElement.vue';
+import TableCaptionBar from './TableCaptionBar.vue';
+import { captionSpace } from '@/utils/table/tableCaption';
 import TextFormatToolbar from './TextFormatToolbar.vue';
 import { cleanEditorHtml, escapeHtml, hasFormatting, pasteTextOnly, refuseFileDrop, rgbToHex, sanitizeHtml } from '../../utils/elementUtils';
 import { useReportStore } from '@/stores/report';
@@ -304,6 +307,14 @@ const isEditing = computed(
     props.editingElement.elementIndex === props.elementIndex &&
     props.editingElement.parentFrameIndex === props.parentFrameIndex,
 );
+
+// The selection frame goes around the title above the table (and, while the
+// table is open, the letter and number bars too)
+const frameOutset = computed(() => {
+  const room = captionSpace(props.element);
+  if (isEditing.value) return { top: HANDLE_BARS_OUTSET.top + room, left: HANDLE_BARS_OUTSET.left };
+  return room ? { top: room } : undefined;
+});
 
 // ---- Drawing ---------------------------------------------------------------
 

@@ -24,6 +24,7 @@ import { fitContentsPages, fitListDecorations, NEW_REPORT_HEADING_NUMBERING, syn
 import { unwrapLegacyCoverFrames } from "@/utils/pageDesigns";
 import { syncLocations, syncProjectPlaces } from "@/utils/location/locationElement";
 import { syncTotals } from "@/utils/customTable";
+import { keepCaptionsInSections } from "@/utils/table/tableCaption";
 import { keepTextsOneLineTall } from "@/utils/textHeightSync";
 import { syncWatermarks } from "@/utils/watermark/watermarkElement";
 import { syncProjectValues } from "@/utils/projectValue";
@@ -413,6 +414,9 @@ export const useReportStore = defineStore("report", () => {
       }
       if (!reportProperties.value || !bands.value || !reportFields.value || !reportParameters.value) return;
       fitBandsToPage();
+      // A table with a title keeps the title's room above it in its section
+      // (not while dragging or resizing: it settles when the drag ends)
+      if (!useEditorStore().isDraggingOrResizing) keepCaptionsInSections(bands.value);
       // Headings renumbered, contents lists that follow them rebuilt (part of
       // the change being written, so the same undo step)
       syncHeadings(bands.value, reportProperties.value);
@@ -442,6 +446,8 @@ export const useReportStore = defineStore("report", () => {
       // page carries on onto the next (not while dragging or resizing: the
       // canvas keeps that in bounds itself)
       if (!useEditorStore().isDraggingOrResizing && keepInSections()) {
+        // (a table moved up keeps its title's room)
+        if (keepCaptionsInSections(bands.value)) keepInSections();
         // Pages added: the headings' pages follow
         syncHeadings(bands.value, reportProperties.value);
       }
