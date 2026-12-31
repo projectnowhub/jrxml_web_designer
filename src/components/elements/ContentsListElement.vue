@@ -56,7 +56,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import BaseElement from "./BaseElement.vue";
 import { resolveReportFont } from "../../config/fonts.config";
-import { headingItems, isRowShown, SIDE_PAD, LEADER_DOTS, listNumbers, matchHeadings, numberStarts, SUB_INDENT, titleLineHeight } from "../../utils/contentsList";
+import { contentsItems, isRowShown, SIDE_PAD, LEADER_DOTS, listNumbers, matchHeadings, numberStarts, SUB_INDENT, titleLineHeight } from "../../utils/contentsList";
 import { useSelectionStore } from "@/stores/selection";
 import notification from "@/utils/notification";
 import { listChain } from "@/utils/headingSync";
@@ -106,7 +106,7 @@ const chainMate = computed(() => {
   return !!detail && listChain(detail.elements, picked).some((l) => l.uuid === props.element.uuid);
 });
 const headings = computed(() =>
-  matchHeadings(list.value.entries, headingItems(report.bands, report.reportProperties)),
+  matchHeadings(list.value.entries, contentsItems(report.bands, report.reportProperties)),
 );
 function goTo(i: number) {
   const heading = headings.value[i];

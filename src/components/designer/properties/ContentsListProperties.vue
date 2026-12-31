@@ -75,6 +75,60 @@
         </p>
       </div>
 
+      <!-- Tables: tick the tables whose titles the contents lists (both modes) -->
+      <div class="card">
+        <h5>{{ t("contentsList.tables.title") }}<SettingHelpButton id="tocTables" /></h5>
+        <SettingHelpText id="tocTables" />
+        <p class="form-hint is-first">{{ t(list.follow ? "contentsList.tables.autoHint" : "contentsList.tables.manualHint") }}</p>
+        <span class="more-title">{{ t("contentsList.tables.onPagesTitle") }}</span>
+        <div v-if="tableRows.length" class="table-list">
+          <label v-for="row in tableRows" :key="row.key" class="table-row" :class="{ 'is-untitled': !row.titled }">
+            <input type="checkbox" :checked="row.ticked" @change="setTableListed(row.key, ($event.target as HTMLInputElement).checked)" />
+            <Table2 :size="13" class="table-icon" aria-hidden="true" />
+            <span class="table-name" :title="row.label">
+              {{ row.label }}
+              <small v-if="!row.titled" class="table-note">{{ t("contentsList.tables.noTitle") }}</small>
+            </span>
+            <span class="table-page">{{ t("contentsList.tables.page", { n: row.page }) }}</span>
+            <button
+              type="button"
+              class="icon-btn"
+              :title="t('contentsList.tables.goTo')"
+              :aria-label="t('contentsList.tables.goTo')"
+              @click.prevent="selection.revealUuid = row.key"
+            >
+              <LocateFixed :size="12" aria-hidden="true" />
+            </button>
+          </label>
+        </div>
+        <p v-else class="empty-note">{{ t("contentsList.tables.none") }}</p>
+        <p v-if="tableRows.some((r) => !r.titled)" class="form-hint">{{ t("contentsList.tables.untitledHint") }}</p>
+
+        <!-- Every other table of Project Fields: ticking one adds it to the
+             template (a new page at the end), with its title, and lists it -->
+        <div class="more-tables">
+          <span class="more-title">{{ t("contentsList.tables.moreTitle") }}</span>
+          <p class="form-hint is-tight">{{ t("contentsList.tables.moreHint") }}</p>
+          <div v-if="entities.isPending.value" class="table-list" aria-hidden="true">
+            <SkeletonBlock v-for="n in 3" :key="n" height="22px" />
+          </div>
+          <div v-else-if="moreTables.length" class="table-list">
+            <label v-for="source in moreTables" :key="source.id" class="table-row">
+              <input
+                type="checkbox"
+                :checked="isSourceListed(source.id)"
+                @change="setSourceListed(source.id, source.label, ($event.target as HTMLInputElement).checked)"
+              />
+              <Table2 :size="13" class="table-icon" aria-hidden="true" />
+              <span class="table-name" :title="source.label">{{ source.label }}</span>
+              <span class="table-page">{{ t("contentsList.tables.noPage") }}</span>
+            </label>
+          </div>
+          <p v-else-if="entities.isError.value" class="empty-note">{{ t("contentsList.tables.moreFailed") }}</p>
+          <p v-else class="empty-note">{{ t("contentsList.tables.moreNone") }}</p>
+        </div>
+      </div>
+
       <!-- Numbers: in both modes; on for new lists -->
       <div class="card">
         <label class="switch-row">
@@ -111,7 +165,7 @@
           <ListRestart :size="14" aria-hidden="true" />
           {{ t("contentsList.fill") }}
         </button>
-        <p v-if="list.follow && !headingCount" class="empty-note">
+        <p v-if="list.follow && !headingCount && !autoRows.some((r) => r.isTable)" class="empty-note">
           {{ t(list.entries.length ? "contentsList.sampleRows" : "contentsList.followNone", { n: list.entries.length }) }}
         </p>
         <div v-if="overflow" class="overflow-note" role="status">
@@ -121,7 +175,7 @@
 
         <!-- Automatic: one row per heading, read-only; hide or go to it -->
         <div v-if="list.follow" class="row-list">
-          <template v-for="row in autoRows" :key="row.key">
+          <template v-for="(row, i) in autoRows" :key="row.key">
             <div v-if="row.divider" class="part-divider">{{ row.divider }}</div>
             <div class="auto-row" :class="{ 'is-sub': row.level === 1, 'is-hidden': row.hidden || (list.sectionsOnly && row.level === 1) }">
               <input v-live-change
@@ -133,10 +187,45 @@
                 @change="setOwnNumber(row.key, ($event.target as HTMLInputElement).value)"
               />
               <span v-else-if="list.numberWidth > 0" class="auto-number">{{ row.hidden ? "" : row.number }}</span>
-              <span class="auto-title" :title="row.title">{{ row.title }}</span>
-              <span class="auto-page">{{ row.page }}</span>
+              <span class="auto-title" :title="row.title">
+                <Table2 v-if="row.isTable" :size="11" class="table-icon" aria-hidden="true" />{{ row.title }}
+              </span>
+              <span class="auto-page" :title="row.notInTemplate ? t('contentsList.tables.notInTemplateRow') : undefined">{{ row.page }}</span>
               <span class="row-actions">
+                <!-- A table row: move it, section / sub-section -->
+                <template v-if="row.isTable">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    :disabled="i === 0"
+                    :title="t('contentsList.tables.moveUp')"
+                    :aria-label="t('contentsList.tables.moveUp')"
+                    @click="moveTableRow(row.key, -1)"
+                  >
+                    <ChevronUp :size="12" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    :disabled="i === autoRows.length - 1"
+                    :title="t('contentsList.tables.moveDown')"
+                    :aria-label="t('contentsList.tables.moveDown')"
+                    @click="moveTableRow(row.key, 1)"
+                  >
+                    <ChevronDown :size="12" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    :title="t(row.level === 1 ? 'contentsList.tables.makeSection' : 'contentsList.tables.makeSub')"
+                    :aria-label="t(row.level === 1 ? 'contentsList.tables.makeSection' : 'contentsList.tables.makeSub')"
+                    @click="setTableLevel(row.key, row.level === 1 ? 0 : 1)"
+                  >
+                    <component :is="row.level === 1 ? IndentDecrease : IndentIncrease" :size="12" aria-hidden="true" />
+                  </button>
+                </template>
                 <button
+                  v-if="!row.notInTemplate"
                   type="button"
                   class="icon-btn"
                   :title="t('contentsList.goTo')"
@@ -145,7 +234,19 @@
                 >
                   <LocateFixed :size="12" aria-hidden="true" />
                 </button>
+                <!-- A table row is taken out of the contents (the table stays on its page) -->
                 <button
+                  v-if="row.isTable"
+                  type="button"
+                  class="icon-btn is-danger"
+                  :title="t(row.notInTemplate ? 'contentsList.tables.removeName' : 'contentsList.tables.remove')"
+                  :aria-label="t(row.notInTemplate ? 'contentsList.tables.removeName' : 'contentsList.tables.remove')"
+                  @click="unlistTableRow(row.key)"
+                >
+                  <Trash2 :size="12" aria-hidden="true" />
+                </button>
+                <button
+                  v-else
                   type="button"
                   class="icon-btn"
                   :class="{ active: row.hidden }"
@@ -160,8 +261,13 @@
           </template>
         </div>
 
+        <button v-if="list.follow && tablesMoved" type="button" class="link-btn" @click="resetTableOrder">
+          <Undo2 :size="12" aria-hidden="true" />
+          {{ t("contentsList.tables.resetOrder") }}
+        </button>
+
         <!-- Manual: typed rows; drag the grip to move -->
-        <div v-else ref="rowList" class="row-list">
+        <div v-if="!list.follow" ref="rowList" class="row-list">
           <template v-for="(row, i) in rows" :key="i">
             <div v-if="row.divider" class="part-divider">{{ row.divider }}</div>
             <div
@@ -196,6 +302,8 @@
               />
               <input v-live-change
                 class="col-title"
+                :class="{ 'is-linked': !!row.entry.key && !isSourceRowKey(row.entry.key) }"
+                :title="row.entry.key && !isSourceRowKey(row.entry.key) ? t('contentsList.linkedRow') : undefined"
                 :value="row.entry.title"
                 :aria-label="t('contentsList.titleColumn')"
                 @change="setEntry(row, 'title', ($event.target as HTMLInputElement).value)"
@@ -374,8 +482,10 @@ import {
   AlignVerticalJustifyCenter,
   AlignVerticalJustifyEnd,
   AlignVerticalJustifyStart,
-  Ban, Eye, EyeOff, GripVertical, LocateFixed, IndentDecrease, IndentIncrease, ListRestart, PencilLine, Plus, Trash2, TriangleAlert, WandSparkles } from "@lucide/vue";
+  Ban, ChevronDown, ChevronUp, Eye, EyeOff, GripVertical, LocateFixed, Table2, IndentDecrease, IndentIncrease, ListRestart, PencilLine, Plus, Trash2, TriangleAlert, Undo2, WandSparkles } from "@lucide/vue";
+import { useQuery } from "@tanstack/vue-query";
 import ColorSwatchPicker from "../../common/ColorSwatchPicker.vue";
+import SkeletonBlock from "../../common/SkeletonBlock.vue";
 import SectionNumberFields, { type SectionNumberValue } from "./SectionNumberFields.vue";
 import { useReportStore } from "@/stores/report";
 import { useSelectionStore } from "@/stores/selection";
@@ -385,6 +495,10 @@ import {
   LIST_LOOKS,
   type ListLook,
   collectHeadings,
+  isSourceRowKey,
+  SOURCE_ROW_PREFIX,
+  sourceRowKey,
+  contentsItems,
   headingItems,
   listNumbers,
   numberStarts,
@@ -393,8 +507,12 @@ import {
   subNumber,
   syncContentsListSize,
 } from "@/utils/contentsList";
-import { followOverflow, headingNumbering, listChain } from "@/utils/headingSync";
+import { automaticRows, followOverflow, headingNumbering, listChain } from "@/utils/headingSync";
 import { contentsPageNumber, pageKind, specialPageArea } from "@/utils/specialPages";
+import { defaultCaption, suggestedCaptionText, tablesOnPages, captionLabel } from "@/utils/table/tableCaption";
+import { entitiesQuery, offeredTables } from "@/queries/dataSourceQueries";
+import { groupTablesLikeCdp, type NamedTable } from "@/utils/table/tableGroups";
+import notification from "@/utils/notification";
 import type {
   ContentsAdjust,
   ContentsEntry,
@@ -484,11 +602,16 @@ function tidyAdjust() {
   if (!a) return;
   if (a.hidden && !a.hidden.length) delete a.hidden;
   if (a.numbers && !Object.keys(a.numbers).length) delete a.numbers;
+  if (a.after && !Object.keys(a.after).length) delete a.after;
+  if (a.levels && !Object.keys(a.levels).length) delete a.levels;
   if (!Object.keys(a).length) delete list.value.adjust;
 }
 
 interface AutoRow {
   key: string;
+  isTable?: boolean;
+  // A table of Project Fields that isn't in the template: name only
+  notInTemplate?: boolean;
   level: 0 | 1;
   title: string;
   page: string;
@@ -508,19 +631,27 @@ const autoRows = computed<AutoRow[]>(() => {
       if (i === 0 && p > 0) starts.set(e.key, partLabel(p));
     });
   });
-  return allHeadings.value
-    .filter((h) => h.element.uuid)
-    .map((h) => {
-      const key = h.element.uuid!;
-      return {
-        key,
-        level: h.entry.level,
-        title: h.entry.title,
-        page: h.entry.page,
-        number: list.value.ownNumbers ? (list.value.adjust?.numbers?.[key] ?? "") : (shown.get(key) ?? ""),
-        hidden: hidden.includes(key),
-        divider: starts.get(key),
-      };
+  const levels = list.value.adjust?.levels ?? {};
+  // Rows in the order the sync writes them (moved table rows included)
+  return automaticRows(report.bands, report.reportProperties, list.value)
+    .filter((r) => r.key)
+    .map((r) => {
+      const key = r.key;
+      const number = list.value.ownNumbers ? (list.value.adjust?.numbers?.[key] ?? "") : (shown.get(key) ?? "");
+      if (r.entry.kind === "table") {
+        return {
+          key,
+          isTable: true,
+          ...(isSourceRowKey(key) ? { notInTemplate: true } : {}),
+          level: levels[key] ?? 0,
+          title: r.entry.title,
+          page: r.entry.page,
+          number,
+          hidden: false,
+          divider: starts.get(key),
+        };
+      }
+      return { key, level: r.entry.level, title: r.entry.title, page: r.entry.page, number, hidden: hidden.includes(key), divider: starts.get(key) };
     });
 });
 const shownCount = computed(() =>
@@ -551,11 +682,194 @@ function setOwnNumber(key: string, value: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Manual mode: typed rows, never linked to the headings
+// Tables: every table on the normal pages, ticked when the contents lists its
+// title. Automatic: the ticked tables' ids (`tables`, the rows follow them).
+// Manual: a row of its own (its key the table's id, so it still links when
+// renamed). Ticking a table without a title gives it one
+
+interface TableRow {
+  key: string;
+  label: string;
+  page: string;
+  titled: boolean;
+  ticked: boolean;
+}
+
+const tableRows = computed<TableRow[]>(() => {
+  const p = report.reportProperties;
+  const listed = new Set(list.value.tables ?? []);
+  const rowKeys = new Set(rows.value.map((r) => r.entry.key).filter(Boolean));
+  const special = p.countSpecialPages === false ? (p.coverPage ? 1 : 0) + (p.contentsPages ?? 0) : 0;
+  return tablesOnPages(report.bands, p)
+    .filter((el) => el.uuid)
+    .map((el) => {
+      const key = el.uuid!;
+      const titled = !!el.caption;
+      const name = el.type === "table" ? suggestedCaptionText(el) || t("contentsList.tables.dataTable") : t("contentsList.tables.typedTable");
+      return {
+        key,
+        label: titled ? captionLabel(el.caption!) || name : name,
+        page: String((el.pageIndex ?? 0) + 1 - special),
+        titled,
+        ticked: titled && (list.value.follow ? listed.has(key) : rowKeys.has(key)),
+      };
+    });
+});
+
+// Automatic: a table row moved one row up or down (stays automatic: its title
+// and page still follow the table). Moved rows are pinned after the row before
+// them (`adjust.after`); the others keep their page place, or are pinned too
+// when that wouldn't give the order shown
+function moveTableRow(key: string, step: -1 | 1) {
+  const order = autoRows.value.map((r) => r.key);
+  const i = order.indexOf(key);
+  const j = i + step;
+  if (i === -1 || j < 0 || j >= order.length) return;
+  [order[i], order[j]] = [order[j]!, order[i]!];
+  const tableKeys = new Set(autoRows.value.filter((r) => r.isTable).map((r) => r.key));
+  const pin = (keys: Iterable<string>) => {
+    const after: Record<string, string> = {};
+    for (const k of keys) after[k] = order[order.indexOf(k) - 1] ?? "";
+    return after;
+  };
+  let after = pin(new Set([key, ...Object.keys(list.value.adjust?.after ?? {}).filter((k) => tableKeys.has(k))]));
+  const same = (a: Record<string, string>) =>
+    automaticRows(report.bands, report.reportProperties, list.value, a)
+      .map((r) => r.key)
+      .filter(Boolean)
+      .join() === order.join();
+  if (!same(after)) after = pin(tableKeys);
+  change(() => {
+    adjust().after = after;
+    tidyAdjust();
+  });
+}
+
+// Automatic: a table row as a section (default) or a sub-section
+function setTableLevel(key: string, level: 0 | 1) {
+  change(() => {
+    const levels = (adjust().levels ??= {});
+    if (level === 1) levels[key] = 1;
+    else delete levels[key];
+    tidyAdjust();
+  });
+}
+
+// Automatic: every table row back at its place among the headings
+const tablesMoved = computed(() => Object.keys(list.value.adjust?.after ?? {}).length > 0);
+function resetTableOrder() {
+  if (!tablesMoved.value) return;
+  change(() => {
+    delete adjust().after;
+    tidyAdjust();
+  });
+}
+
+// A table no longer listed: its own choices go; rows pinned after it are
+// pinned where it was
+function forgetTableRow(key: string) {
+  const a = list.value.adjust;
+  if (!a) return;
+  const order = autoRows.value.map((r) => r.key);
+  const before = order[order.indexOf(key) - 1] ?? "";
+  if (a.after) {
+    delete a.after[key];
+    for (const [k, v] of Object.entries(a.after)) if (v === key) a.after[k] = before;
+  }
+  if (a.levels) delete a.levels[key];
+  if (a.numbers) delete a.numbers[key];
+  tidyAdjust();
+}
+
+function setTableListed(key: string, on: boolean) {
+  const table = tablesOnPages(report.bands, report.reportProperties).find((el) => el.uuid === key);
+  if (!table) return;
+  let titled = false;
+  change(() => {
+    if (on && !table.caption) {
+      table.caption = defaultCaption(suggestedCaptionText(table));
+      titled = true;
+    }
+    if (list.value.follow) {
+      const listed = (list.value.tables ?? []).filter((k) => k !== key);
+      if (on) listed.push(key);
+      else forgetTableRow(key);
+      if (listed.length) list.value.tables = listed;
+      else delete list.value.tables;
+      return;
+    }
+    if (!on) {
+      for (const part of chain.value) part.list.entries = part.list.entries.filter((e) => e.key !== key);
+      return;
+    }
+    // Manual: a row for it at the end (renamed freely, still linked)
+    const item = contentsItems(report.bands, report.reportProperties).find((h) => h.element.uuid === key);
+    if (!item || rows.value.some((r) => r.entry.key === key)) return;
+    chain.value[chain.value.length - 1]!.list.entries.push({ ...item.entry });
+  });
+  if (titled) notification.info(t("contentsList.tables.titleAdded"));
+}
+
+// ---------------------------------------------------------------------------
+// Tables not in the template (the user's wish, 2026-12-28): every table of
+// Project Fields → Tables without one on the pages, in the CDP sidebar's order.
+// Ticking one lists its name in the contents, and nothing is added to the
+// pages: the row has no page number and doesn't jump anywhere in the PDF.
+// Automatic: `sourceTables` (after the other rows until moved, numbered like a
+// section); Manual: a row at the end. One undo step
+
+const entities = useQuery(entitiesQuery());
+const moreTables = computed<NamedTable[]>(() => {
+  const onPages = new Set(
+    tablesOnPages(report.bands, report.reportProperties).flatMap((el) => (el.type === "table" && el.binding ? [el.binding.sourceId] : [])),
+  );
+  return groupTablesLikeCdp(offeredTables(entities.data.value ?? []))
+    .flatMap((group) => group.sections.flatMap((section) => section.tables))
+    .filter((source) => !onPages.has(source.id));
+});
+
+const isSourceListed = (id: string) =>
+  list.value.follow
+    ? (list.value.sourceTables ?? []).some((s) => s.id === id)
+    : rows.value.some((r) => r.entry.key === sourceRowKey(id));
+
+function setSourceListed(id: string, title: string, on: boolean) {
+  if (on === isSourceListed(id)) return;
+  const key = sourceRowKey(id);
+  change(() => {
+    if (list.value.follow) {
+      const sources = (list.value.sourceTables ?? []).filter((s) => s.id !== id);
+      if (on) sources.push({ id, title });
+      else forgetTableRow(key);
+      if (sources.length) list.value.sourceTables = sources;
+      else delete list.value.sourceTables;
+      return;
+    }
+    if (!on) {
+      for (const part of chain.value) part.list.entries = part.list.entries.filter((e) => e.key !== key);
+      return;
+    }
+    chain.value[chain.value.length - 1]!.list.entries.push({ number: "", title, page: "", level: 0, kind: "table", key });
+  });
+}
+
+// Unticked from the rows (the eye): a table on the pages or one that isn't
+function unlistTableRow(key: string) {
+  if (isSourceRowKey(key)) {
+    const id = key.slice(SOURCE_ROW_PREFIX.length);
+    setSourceListed(id, "", false);
+  } else {
+    setTableListed(key, false);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Manual mode: typed rows; rows made from a heading or a table keep a link to
+// it (its uuid), so they still jump to it in the PDF when typed over
 
 const rowList = ref<HTMLElement | null>(null);
 
-function setEntry(row: Row, key: keyof Omit<ContentsEntry, "level" | "key">, value: string) {
+function setEntry(row: Row, key: keyof Omit<ContentsEntry, "level" | "key" | "kind">, value: string) {
   if (row.entry[key] === value) return;
   change(() => (row.entry[key] = value));
 }
@@ -732,16 +1046,32 @@ function setFollow(on: boolean) {
   const numbering = headingNumbering(report.reportProperties);
   const counted = !list.value.ownNumbers;
   const typed = !list.value.autoNumber;
+  // Tables listed in Manual stay listed in Automatic
+  const tableRowsNow = rows.value.filter((r) => r.entry.kind === "table" && r.entry.key);
+  const manualTables = [...new Set(tableRowsNow.filter((r) => !isSourceRowKey(r.entry.key)).map((r) => r.entry.key!))];
+  const manualSources = [
+    ...new Map(
+      tableRowsNow
+        .filter((r) => isSourceRowKey(r.entry.key))
+        .map((r) => [r.entry.key!.slice(SOURCE_ROW_PREFIX.length), r.entry.title] as const),
+    ),
+  ].map(([id, title]) => ({ id, title }));
   change(() => {
+    if (on) {
+      if (manualTables.length) list.value.tables = manualTables;
+      else delete list.value.tables;
+      if (manualSources.length) list.value.sourceTables = manualSources;
+      else delete list.value.sourceTables;
+    }
     for (const l of fullChain.value) {
       if (on) {
         l.list.follow = true;
         if (typed) l.list.ownNumbers = true;
         else delete l.list.ownNumbers;
       } else {
+        // The rows keep their link to their heading or table (still clickable)
         delete l.list.follow;
         delete l.list.ownNumbers;
-        l.list.entries = l.list.entries.map(({ key: _key, ...e }) => e);
         if (counted) {
           l.list.autoNumber = true;
           l.list.sectionStyle = numbering.style;
@@ -1315,6 +1645,25 @@ function setColor(key: keyof Pick<ContentsListData, "color" | "numberFill">, val
   width: 22px;
   height: 22px;
 }
+
+/* "Put the tables back in page order", under the rows */
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font-size: var(--prop-font-size-xs);
+  font-weight: 600;
+  color: var(--prop-primary-color, #6440f4);
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
 .align-row {
   display: flex;
   flex-wrap: wrap;
@@ -1576,4 +1925,87 @@ function setColor(key: keyof Pick<ContentsListData, "color" | "numberFill">, val
   text-decoration: line-through;
 }
 
+
+/* Tables card: one row per table, ticked when the contents lists it */
+.table-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.table-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.table-row:hover {
+  background: #f7f6fb;
+}
+
+.table-row input[type="checkbox"] {
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--prop-primary-color, #6440f4);
+}
+
+.table-icon {
+  flex-shrink: 0;
+  margin-right: 4px;
+  color: var(--prop-primary-color, #6440f4);
+  vertical-align: -1px;
+}
+
+.table-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--prop-text-primary);
+}
+
+.table-row.is-untitled .table-name {
+  color: var(--prop-text-secondary);
+}
+
+.table-note {
+  margin-left: 4px;
+  font-size: 10.5px;
+  font-style: italic;
+  color: var(--prop-text-tertiary);
+}
+
+.table-page {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--prop-text-tertiary);
+}
+
+/* Tables not in the template yet: a small heading under the tables on the pages */
+.more-tables {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--prop-border, #e6e5ee);
+}
+.more-title {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--prop-text-muted, #6b6a7a);
+  margin-bottom: 2px;
+}
+
+/* A typed row linked to its heading or table: a thin purple edge */
+.col-title.is-linked {
+  box-shadow: inset 2px 0 0 var(--prop-primary-color, #6440f4);
+}
 </style>

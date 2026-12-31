@@ -8,6 +8,7 @@ import { IMAGE_CORNER_RADIUS_PROPERTY, IMAGE_SHAPE_PROPERTY, TEXT_CORNER_RADIUS_
 import { isPagination } from "./paginationPresets";
 import { DEFAULT_CHART_PALETTE } from "./chart/chartTypes";
 import { resetContentsListStyle } from "./contentsList";
+import { resetCaptionStyle } from "./table/tableCaption";
 import { DEFAULT_WATERMARK, getWatermarkSetup, isWatermark, setWatermarkSetup } from "./watermark/watermarkElement";
 
 // Properties that only hold styling
@@ -100,6 +101,8 @@ export function resetElementStyle(element: DesignElement, options: ResetOptions 
       break;
     case "table":
       delete el.mode;
+      // Its title keeps its words and number, the look goes back
+      if (el.caption) resetCaptionStyle(el.caption);
       if (el.binding) {
         el.binding.theme = "none";
         delete el.binding.look;
@@ -116,6 +119,7 @@ export function resetElementStyle(element: DesignElement, options: ResetOptions 
       break;
     case "customTable": {
       delete el.mode;
+      if (el.caption) resetCaptionStyle(el.caption);
       const table = el.table;
       table.theme = "none";
       delete table.look;

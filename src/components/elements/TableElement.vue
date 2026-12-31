@@ -8,12 +8,14 @@
     :is-dragging="isDragging"
     :is-out-of-bounds="isOutOfBounds"
     :parent-frame-index="parentFrameIndex"
+    :frame-outset="captionRoom ? { top: captionRoom } : undefined"
     @select="(b, i, multi) => emit('select', b, i, multi, parentFrameIndex)"
     @drag-start="(e, b, i) => emit('dragStart', e, b, i, parentFrameIndex)"
     @resize-start="(e, b, i, _f, dir) => emit('resizeStart', e, b, i, parentFrameIndex, dir)"
     @contextmenu="(e, b, i) => emit('contextmenu', e, b, i, parentFrameIndex)"
     @start-editing="onDoubleClick"
   >
+    <TableCaptionBar :element="element" />
     <div
       ref="tableRef"
       class="data-table"
@@ -155,6 +157,7 @@
       v-if="isSelected && !isDragging && !binding?.list"
       type="button"
       class="dt-edit-data"
+      :style="{ '--caption-room': `${captionRoom}px` }"
       data-help="table-edit-data"
       :title="t('dataTable.editDataHint')"
       @mousedown.stop
@@ -172,6 +175,8 @@ import { computed, onBeforeUnmount, ref, toRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { DatabaseZap } from "@lucide/vue";
 import BaseElement from "./BaseElement.vue";
+import TableCaptionBar from "./TableCaptionBar.vue";
+import { captionSpace } from "@/utils/table/tableCaption";
 import BarcodeCell from "@/components/common/BarcodeCell.vue";
 import { tableColumnBarcode } from "@/utils/barcode/barcodeTypes";
 import { useTableRows } from "@/composables/useTableRows";
@@ -221,6 +226,8 @@ const emit = defineEmits<{
 const { t, locale } = useI18n();
 
 const binding = computed(() => props.element.binding);
+// The room its title takes above it (the selection frame goes around it too)
+const captionRoom = computed(() => captionSpace(props.element));
 const headerHeight = computed(() => props.element.headerHeight ?? TABLE_HEADER_HEIGHT);
 const rowHeight = computed(() => props.element.rowHeight ?? TABLE_ROW_HEIGHT);
 const showTotals = computed(() => hasTotalsRow(binding.value));
@@ -567,7 +574,7 @@ function onDragLeave(event: DragEvent) {
 .dt-edit-data {
   --hs: var(--handle-scale, 1);
   position: absolute;
-  bottom: calc(100% + 16px * var(--hs));
+  bottom: calc(100% + 16px * var(--hs) + var(--caption-room, 0px));
   right: calc(-10px * var(--hs));
   z-index: 70;
   display: inline-flex;

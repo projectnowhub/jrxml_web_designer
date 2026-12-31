@@ -24,11 +24,12 @@ import { styleNumber } from "./paginationPresets";
 import { getProjectValueLink, isProjectValue, linkShownText } from "./projectValue";
 import { javaString } from "./jrxml/javaString";
 import { pageKind, specialPages } from "./specialPages";
+import { SECTION_HEADING_PROPERTY, SUB_HEADING_PROPERTY } from "./headingMarks";
+import { captionSpace, captionUuid, captionLabel, captionedTables } from "./table/tableCaption";
 
 export const CONTENTS_LIST_PROPERTY = "com.cdp.contentsList";
 // On the Section Heading / Sub-heading presets, so "Fill from my section headings" finds them
-export const SECTION_HEADING_PROPERTY = "com.cdp.sectionHeading";
-export const SUB_HEADING_PROPERTY = "com.cdp.subHeading";
+export { SECTION_HEADING_PROPERTY, SUB_HEADING_PROPERTY };
 
 export const LEADER_DOTS = " " + ". ".repeat(150).trim();
 export const SUB_INDENT = 18;
@@ -84,6 +85,7 @@ export function buildContentsList(width: number, entries: ContentsEntry[] = [], 
 }
 
 // A row is shown unless the list shows sections only and it is a sub-section
+// (a table's row too, when the user made it one)
 export const isRowShown = (list: Pick<ContentsListData, "sectionsOnly">, entry: ContentsEntry) =>
   !(list.sectionsOnly && entry.level === 1);
 export const shownCount = (list: ContentsListData) => list.entries.filter((e) => isRowShown(list, e)).length;
@@ -217,6 +219,7 @@ export interface NumberStart {
 export function listNumbers(list: ContentsListData, start: NumberStart = { section: 0, sub: 0 }): string[] {
   if (!list.autoNumber || list.follow) return list.entries.map((e) => e.number);
   let { section, sub } = start;
+  // A table's row is counted like any other row (a section, or a sub-section)
   return list.entries.map((e) => {
     if (e.level === 0) {
       section += 1;
@@ -269,6 +272,8 @@ export function normalizeContentsList(raw: any): ContentsListData | null {
       page: str(e?.page, 12),
       level: e?.level === 1 ? 1 : 0,
       ...(typeof e?.key === "string" && e.key ? { key: e.key.slice(0, 60) } : {}),
+      ...(e?.kind === "table" ? { kind: "table" as const } : {}),
+      ...(e?.kind === "table" && typeof e?.source === "string" && e.source ? { source: e.source.slice(0, 50) } : {}),
     })),
     rowHeight: num(raw.rowHeight, d.rowHeight, 12, 80),
     fontSize: num(raw.fontSize, d.fontSize, 6, 36),
@@ -285,6 +290,18 @@ export function normalizeContentsList(raw: any): ContentsListData | null {
   if (raw.sectionsOnly === true) list.sectionsOnly = true;
   const adjust = normalizeAdjust(raw.adjust);
   if (adjust) list.adjust = adjust;
+  if (Array.isArray(raw.tables)) {
+    const tables = raw.tables.filter((k: unknown) => typeof k === "string" && k).slice(0, 500).map((k: string) => k.slice(0, 60));
+    if (tables.length) list.tables = tables;
+  }
+  if (Array.isArray(raw.sourceTables)) {
+    const seen = new Set<string>();
+    const sources = raw.sourceTables
+      .filter((t: any) => typeof t?.id === "string" && t.id && typeof t.title === "string" && !seen.has(t.id) && seen.add(t.id))
+      .slice(0, 200)
+      .map((t: any) => ({ id: t.id.slice(0, 50), title: str(t.title) }));
+    if (sources.length) list.sourceTables = sources;
+  }
   if (raw.autoPage === true) list.autoPage = true;
   if (raw.fixedBox === true) list.fixedBox = true;
   if (typeof raw.continues === "string" && /^[0-9a-fA-F-]{8,40}$/.test(raw.continues)) list.continues = raw.continues;
@@ -311,7 +328,57 @@ function normalizeAdjust(raw: any): ContentsAdjust | null {
     for (const [k, v] of Object.entries(raw.numbers).slice(0, 500)) if (typeof v === "string") numbers[k.slice(0, 60)] = v.slice(0, 40);
     if (Object.keys(numbers).length) adjust.numbers = numbers;
   }
+  if (raw.after && typeof raw.after === "object") {
+    const after: Record<string, string> = {};
+    for (const [k, v] of Object.entries(raw.after).slice(0, 500)) if (typeof v === "string" && v !== k) after[k.slice(0, 60)] = v.slice(0, 60);
+    if (Object.keys(after).length) adjust.after = after;
+  }
+  if (raw.levels && typeof raw.levels === "object") {
+    const levels: Record<string, 1> = {};
+    for (const [k, v] of Object.entries(raw.levels).slice(0, 500)) if (v === 1) levels[k.slice(0, 60)] = 1;
+    if (Object.keys(levels).length) adjust.levels = levels;
+  }
   return Object.keys(adjust).length ? adjust : null;
+}
+
+// Automatic mode: the table rows the user moved (`after`: the key of the row
+// each comes after, "" = first) put there; every other row keeps its page
+// place. A moved row whose row before it is gone (deleted, left out) goes back
+// to its page place
+// A row for a table of Project Fields that isn't in the template (its name
+// only: no page, no link): its key is the table's id after this prefix
+export const SOURCE_ROW_PREFIX = "source:";
+export const sourceRowKey = (id: string) => SOURCE_ROW_PREFIX + id;
+export const isSourceRowKey = (key: string | undefined): boolean => !!key && key.startsWith(SOURCE_ROW_PREFIX);
+
+export function arrangeMovedRows<T>(rows: T[], keyOf: (row: T) => string | undefined, after: Record<string, string> | undefined): T[] {
+  if (!after || !Object.keys(after).length) return rows;
+  const keys = new Set(rows.map(keyOf).filter((k): k is string => !!k));
+  const anchorOf = (row: T): string | null => {
+    const key = keyOf(row);
+    if (!key || !(key in after)) return null;
+    const anchor = after[key]!;
+    return anchor === "" || (anchor !== key && keys.has(anchor)) ? anchor : null;
+  };
+  const out = rows.filter((r) => anchorOf(r) === null);
+  let pending = rows.filter((r) => anchorOf(r) !== null);
+  // A row may come after another moved row: placed once that one is
+  for (let pass = 0; pending.length && pass <= rows.length; pass++) {
+    const waiting: T[] = [];
+    for (const row of pending) {
+      const anchor = anchorOf(row)!;
+      if (anchor === "") {
+        out.unshift(row);
+        continue;
+      }
+      const at = out.findIndex((r) => keyOf(r) === anchor);
+      if (at === -1) waiting.push(row);
+      else out.splice(at + 1, 0, row);
+    }
+    if (waiting.length === pending.length) break;
+    pending = waiting;
+  }
+  return pending.length ? [...out, ...pending] : out;
 }
 
 export function parseContentsList(value: string | null | undefined): ContentsListData | null {
@@ -401,6 +468,9 @@ function joinHeadingTexts(parts: HeadingText[]): HeadingText {
 export interface HeadingItem {
   entry: ContentsEntry;
   target?: DesignElement;
+  // The id of the text field the row jumps to when it isn't `target` (a
+  // table's title, written only in the JRXML)
+  anchorId?: string;
   label: string;
   // A heading holding a linked project detail: Java expressions printing its
   // title and its bookmark's name with the project's value (the report fills
@@ -414,14 +484,22 @@ export interface HeadingItem {
 
 // Every Section Heading and Sub-heading on the normal pages, in page order,
 // with the page it prints on. Sub-headings inside a box count too, at the
-// box's place plus theirs (Section Headings are boxes, which don't nest)
+// box's place plus theirs (Section Headings are boxes, which don't nest).
+// With `withTables`, the tables' titles too (section-level rows, at
+// their title's place), for the rows, links and bookmarks that list tables
 export function headingItems(
   bands: Band[],
   props: Pick<ReportProperties, "coverPage" | "contentsPages" | "countSpecialPages">,
+  withTables = false,
 ): HeadingItem[] {
   const detail = bands.find((b) => b.type === "detail");
   const { count, countPages } = specialPages(props);
   const found: { el: DesignElement; page: number; y: number; x: number }[] = [];
+  if (withTables) {
+    for (const el of captionedTables(bands, props)) {
+      found.push({ el, page: el.pageIndex ?? 0, y: el.y - captionSpace(el), x: el.x });
+    }
+  }
   for (const el of detail?.elements ?? []) {
     if (pageKind(props, el.pageIndex) !== "normal") continue;
     const page = el.pageIndex ?? 0;
@@ -439,6 +517,23 @@ export function headingItems(
   return found
     .map(({ el, page: index }): HeadingItem => {
       const page = String(index + 1 - (countPages ? 0 : count));
+      if ((el.type === "table" || el.type === "customTable") && el.caption) {
+        const label = captionLabel(el.caption);
+        return {
+          entry: {
+            number: "",
+            title: label,
+            page,
+            level: 0,
+            kind: "table",
+            ...(el.uuid ? { key: el.uuid } : {}),
+            ...(el.type === "table" && el.binding?.sourceId ? { source: el.binding.sourceId } : {}),
+          },
+          ...(el.uuid ? { anchorId: captionUuid(el.uuid) } : {}),
+          label,
+          element: el,
+        };
+      }
       if (hasProperty(el, SECTION_HEADING_PROPERTY) && el.type === "frame") {
         const { numberPart, titleParts } = sectionHeadingParts(el as FrameElement);
         const numberText = headingTextOf(numberPart ?? undefined);
@@ -471,6 +566,8 @@ export function headingItems(
 export function matchHeadings(entries: ContentsEntry[], items: HeadingItem[]): (HeadingItem | undefined)[] {
   const seen = new Map<string, number>();
   return entries.map((entry) => {
+    // A table that isn't in the template: nothing to jump to
+    if (isSourceRowKey(entry.key)) return undefined;
     const byKey = entry.key && items.find((h) => h.element.uuid === entry.key);
     if (byKey) return byKey;
     const key = `${entry.level}|${entry.title.trim()}`;
@@ -481,8 +578,19 @@ export function matchHeadings(entries: ContentsEntry[], items: HeadingItem[]): (
   });
 }
 
-export const collectHeadings = (...args: Parameters<typeof headingItems>): ContentsEntry[] =>
-  headingItems(...args).map((h) => h.entry);
+// Every heading's row, linked to its heading (its uuid as the row's key, so a
+// row typed over in Manual mode still jumps to it)
+export const collectHeadings = (
+  bands: Band[],
+  props: Pick<ReportProperties, "coverPage" | "contentsPages" | "countSpecialPages">,
+): ContentsEntry[] =>
+  headingItems(bands, props).map((h) => ({ ...h.entry, ...(h.element.uuid ? { key: h.element.uuid } : {}) }));
+
+// Headings and the tables' titles, for the rows that may list tables
+export const contentsItems = (
+  bands: Band[],
+  props: Pick<ReportProperties, "coverPage" | "contentsPages" | "countSpecialPages">,
+): HeadingItem[] => headingItems(bands, props, true);
 
 // A Section Heading box: its number (the left part, when there are two or
 // more) and its title parts

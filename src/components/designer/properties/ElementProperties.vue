@@ -249,6 +249,13 @@
             </div>
           </div>
 
+          <!-- Table (either kind): its title above it -->
+          <TableCaptionProperties
+            v-if="currentElement.type === 'table' || currentElement.type === 'customTable'"
+            :key="`caption-${currentElement.uuid}`"
+            :element="currentElement as TableElement | CustomTableElement"
+          />
+
           <!-- Custom table: grid size and the look of the chosen cells -->
           <!-- Contents list: fill from the headings, its rows -->
           <ContentsListProperties
@@ -1085,6 +1092,7 @@ import { scaleColumnWidths } from "../../../utils/table/dataTable";
 import { MIN_TABLE_COLUMN_WIDTH } from "../../../utils/table/dataBinding";
 import { STATUS_COLORS } from "../../../utils/reportParts";
 import TableDataPanel from "./TableDataPanel.vue";
+import TableCaptionProperties from "./TableCaptionProperties.vue";
 import { useLivePreview } from "@/composables/useLivePreview";
 import SwitchControl from "./common/SwitchControl.vue";
 import { SHOW_CORNER_RADIUS, SHOW_DOUBLE_LINES } from "@/config/appEnvironment";

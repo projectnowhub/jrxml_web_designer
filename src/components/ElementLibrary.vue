@@ -116,7 +116,7 @@
         :aria-label="tileMenuLabel"
         :style="{ left: tileMenu.x + 'px', top: tileMenu.y + 'px' }"
       >
-        <!-- Page Border / Watermark already on the template: edit or remove it -->
+        <!-- Page Border / Watermark / Table of Contents already on the template: edit or remove it -->
         <template v-if="isAddedMenu(tileMenu.type)">
           <div class="tile-menu-title">{{ t(`elementLibrary.added.${addedKey(tileMenu.type)}.title`) }}</div>
           <div class="table-kind-options">
@@ -273,7 +273,8 @@ import ElementPreview from "./common/ElementPreview.vue";
 import { ElementRegistry } from "./elements/ElementRegistry";
 import { buildFrameTemplate, findPageBorder, isFrameTemplateType, PAGE_BORDER_TYPE } from "../utils/framePresets";
 import { findWatermark, WATERMARK_TYPE } from "../utils/watermark/watermarkElement";
-import { buildReportPart, isReportPartType } from "../utils/reportParts";
+import { buildReportPart, CONTENTS_TILE_TYPE, isReportPartType } from "../utils/reportParts";
+import { findTableOfContents } from "../utils/headingSync";
 import { isContentsDesignType, isCoverDesignType } from "../utils/pageDesigns";
 import {
   PAGE_NUMBER_TYPE,
@@ -314,7 +315,7 @@ interface Emits {
   (e: "insert-table", kind: "typed" | "data"): void;
   // The Image tile: a picture from the project's photos or the computer
   (e: "insert-image", from: "photos" | "computer"): void;
-  // The Page Border / Watermark already on the template: select it / remove it
+  // The Page Border / Watermark / Table of Contents already on the template: select it / remove it
   (e: "edit-existing", type: string): void;
   (e: "remove-existing", type: string): void;
 }
@@ -445,13 +446,18 @@ function getFieldTypeName(className: string): string {
   return fieldType ? fieldType.label : className;
 }
 
-// Only one page border and one watermark per template: once there is one, its
-// tile can't be dragged and shows "Added"; a click offers Edit (select it) and
-// Remove
+// Only one page border, one watermark and one Table of Contents per template:
+// once there is one, its tile can't be dragged and shows "Added"; a click
+// offers Edit (select it) and Remove
 const hasPageBorder = computed(() => findPageBorder(bands.value) !== null);
 const hasWatermark = computed(() => findWatermark(bands.value) !== null);
+const hasContents = computed(() =>
+  bands.value.some((b) => b.type !== "background" && findTableOfContents(b.elements ?? []) !== null),
+);
 const isUnavailable = (type: string) =>
-  (type === PAGE_BORDER_TYPE && hasPageBorder.value) || (type === WATERMARK_TYPE && hasWatermark.value);
+  (type === PAGE_BORDER_TYPE && hasPageBorder.value) ||
+  (type === WATERMARK_TYPE && hasWatermark.value) ||
+  (type === CONTENTS_TILE_TYPE && hasContents.value);
 
 // Hover text: why a tile is disabled, or what the tile adds (its own line in
 // elementLibrary.tileHints, else the preset's description)
@@ -525,12 +531,14 @@ function handleDragStart(event: DragEvent, element: any): void {
 
 // The Page Number, Chart, Barcode, Table and Image tiles ask a question first
 // (where / which type / typed or project data / which picture) when clicked;
-// dragging them drops a default one. The Page Border / Watermark tile, once
+// dragging them drops a default one. The Page Border / Watermark / Table of Contents tile, once
 // there is one, offers Edit / Remove instead
-type AddedTileType = typeof PAGE_BORDER_TYPE | typeof WATERMARK_TYPE;
+type AddedTileType = typeof PAGE_BORDER_TYPE | typeof WATERMARK_TYPE | typeof CONTENTS_TILE_TYPE;
 type TileMenuType = typeof PAGE_NUMBER_TYPE | "chart" | "barcode" | "table" | "image" | AddedTileType;
-const isAddedMenu = (type: string): type is AddedTileType => type === PAGE_BORDER_TYPE || type === WATERMARK_TYPE;
-const addedKey = (type: AddedTileType) => (type === WATERMARK_TYPE ? "watermark" : "pageBorder");
+const isAddedMenu = (type: string): type is AddedTileType =>
+  type === PAGE_BORDER_TYPE || type === WATERMARK_TYPE || type === CONTENTS_TILE_TYPE;
+const addedKey = (type: AddedTileType) =>
+  type === WATERMARK_TYPE ? "watermark" : type === CONTENTS_TILE_TYPE ? "contents" : "pageBorder";
 const hasTileMenu = (type: string): type is TileMenuType =>
   type === PAGE_NUMBER_TYPE || type === "chart" || type === "barcode" || type === "table" || type === "image";
 
@@ -832,7 +840,7 @@ onBeforeUnmount(() => {
   background: #f3f0fd;
 }
 
-/* Page Border / Watermark already there: not dragged, a click opens Edit / Remove */
+/* Page Border / Watermark / Table of Contents already there: not dragged, a click opens Edit / Remove */
 .element-item.is-added {
   position: relative;
   cursor: pointer;

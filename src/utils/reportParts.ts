@@ -61,6 +61,9 @@ export const TEXT_PART_TYPES: readonly string[] = [
 export const presetTypeOf = (element: { properties?: { name?: string; value?: string }[] }): string | undefined =>
   element.properties?.find((p) => p?.name === PRESET_TYPE_PROPERTY)?.value;
 
+// The Table of Contents tile (one per template)
+export const CONTENTS_TILE_TYPE = "partContentsList" as const;
+
 export const REPORT_PART_TYPES = [
   "partReportHeader",
   "partPageFooter",
@@ -75,7 +78,7 @@ export const REPORT_PART_TYPES = [
   ...COMMON_PART_TYPES,
   // Tables of the report, as typed tables (utils/tablePresets.ts)
   ...TABLE_PRESET_TYPES,
-  "partContentsList",
+  CONTENTS_TILE_TYPE,
 ] as const;
 
 export type ReportPartType = (typeof REPORT_PART_TYPES)[number];

@@ -13,6 +13,7 @@ import { cdata, xmlAttr } from "./xmlEscape";
 import type { Band, DesignElement, ReportStyle, TableElement } from "@/types";
 import type { TableColumnBinding, TableDataBinding } from "@/types/dataSource";
 import { TABLE_BINDING_PROPERTY, TABLE_DATASET_PROPERTY, serializeBinding } from "@/utils/table/dataBinding";
+import { CAPTION_PROPERTY, serializeCaption } from "@/utils/table/tableCaption";
 import { dataColumnPath, listColumnSource, sourcePaths, type TemplateRegionPlan } from "@/utils/table/templateRegions";
 import {
   TABLE_HEADER_HEIGHT,
@@ -364,13 +365,17 @@ export function generateTableXML(table: TableElement, reportElementAttrs: string
   const headerHeight = toInt(table.headerHeight ?? TABLE_HEADER_HEIGHT);
   const rowHeight = toInt(table.rowHeight ?? TABLE_ROW_HEIGHT);
 
+  // Its title's setup (the title itself is written before the table)
+  const caption = table.caption ? `<property name="${CAPTION_PROPERTY}" value="${xmlAttr(serializeCaption(table.caption))}"/>` : "";
+
   // A table nobody has dropped data on prints nothing
   if (!binding || binding.columns.length === 0) {
-    return `<frame><reportElement${reportElementAttrs}><property name="${TABLE_BINDING_PROPERTY}" value=""/></reportElement></frame>`;
+    return `<frame><reportElement${reportElementAttrs}><property name="${TABLE_BINDING_PROPERTY}" value=""/>${caption}</reportElement></frame>`;
   }
 
   let xml = `<componentElement><reportElement${reportElementAttrs}>`;
   xml += `<property name="${TABLE_BINDING_PROPERTY}" value="${xmlAttr(serializeBinding(binding))}"/>`;
+  xml += caption;
   xml += `</reportElement>`;
   xml +=
     `<jr:table xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" ` +

@@ -66,6 +66,14 @@
         "remove": "Remove watermark",
         "removeDesc": "Take it off every page. Ctrl+Z brings it back.",
         "removed": "Watermark removed"
+      },
+      "contents": {
+        "title": "This template has a Table of Contents",
+        "edit": "Edit Table of Contents",
+        "editDesc": "Select it to change its rows and look",
+        "remove": "Remove Table of Contents",
+        "removeDesc": "Take it off its pages. Ctrl+Z brings it back.",
+        "removed": "Table of Contents removed"
       }
     },
     "basicElements": "Basic Elements",
@@ -1117,7 +1125,8 @@
       "tableLineMenu": "Insert or delete rows and columns",
       "tableChooseColumn": "Project data table: choose a column to style it (Style Settings → Cells)",
       "tableResizeLine": "Change a column's width or a row's height (a typed table: the lines in the bars above and beside it, while it is open; a project data table: the lines on it, while it is selected)",
-      "tableSortColumn": "Sort a project data table's rows by a column, in its data setup window (click again: the other way round, then no sort). The report prints in this order."
+      "tableSortColumn": "Sort a project data table's rows by a column, in its data setup window (click again: the other way round, then no sort). The report prints in this order.",
+      "tableCaptionHint": "Double-click a table's title: says where to change it (the table's Basic Settings, Table title)"
     },
     "panelTips": {
       "hide": "Hide this tip",
@@ -1132,7 +1141,7 @@
       "customTable": "A table you type into. Double-click it to type in the cells. Right-click a cell to add rows or columns, or to merge cells.",
       "chart": "A chart drawn from your project's data. Click Set up data to choose what it shows.",
       "barcode": "A barcode or QR code. Choose the type and its value in Basic Settings, or click an example to fill it in.",
-      "contentsList": "The table of contents. On Automatic it lists your Headings and Sub-headings with their page numbers by itself.",
+      "contentsList": "The table of contents. On Automatic it lists your Headings and Sub-headings with their page numbers by itself; tick tables in its Tables card to list them too.",
       "pageNumber": "Page numbers that fill in by themselves. Choose how they look and which pages get a number.",
       "dateTime": "A date that fills itself in, such as the day the report is printed. Choose which date and how it looks.",
       "pageBorder": "A border around every page. Change its line, colour and corners here.",
@@ -1206,7 +1215,7 @@
           "tocTitle": "Choose a design",
           "tocText": "Pick a design in the window that opens, or click Add Table of Contents on the contents page.",
           "listedTitle": "See your headings listed",
-          "listedText": "On Automatic, the table of contents lists your Headings and Sub-headings by itself. Click it to check its settings on the right.",
+          "listedText": "On Automatic, the table of contents lists your Headings and Sub-headings by itself. To list tables too, tick them in its Tables card on the right.",
           "previewTitle": "Check the page numbers",
           "previewText": "Click Preview PDF at the top: every row shows the page its heading prints on."
         }
@@ -1913,7 +1922,7 @@
       "tableComparison": "Two heading rows (Current, Previous and Difference, each split into Issued and Pending), category rows and a Total row.",
       "tableActionPlan": "Item, description, the actions as bullet points, and a coloured status dot: change the dot's text colour to green, amber or red.",
       "tableRiskRegister": "Numbered issues with their actions, the next action, a due date and a coloured risk cell (High, Moderate).",
-      "partContentsList": "A table of contents: number, title, dotted line and page. Use it on a contents page (or any normal page, not on the cover). Fill it from your Headings in its properties.",
+      "partContentsList": "A table of contents: number, title, dotted line and page. Use it on a contents page (or a normal page, not on the cover). One per template. It lists your Headings by itself, and the tables you tick in its properties.",
       "coverPhotoPanel": "A whole cover page: photos on the left, a dark panel with logo and title.",
       "coverFullPhoto": "A whole cover page: one large photo and a dark title band.",
       "coverMinimal": "A whole cover page: logo, large title and an accent line.",
@@ -3156,8 +3165,9 @@
       "pageNumber": "No page numbers here\nPut them in the page header or footer: they show on the other pages.",
       "dataTable": "Project data tables can't go here\nThey can grow onto more pages. Use a table you type (Type my own).",
       "contentsList": "No table of contents here\nIt can't go on the cover or the last page. Put it on a contents page or a normal page.",
-      "secondContents": "There's already a Table of Contents\nIt is now selected. Change it, or add another on a normal page.",
-      "contentsListInBox": "Not in a box on this page\nOn a contents page the Table of Contents stands alone. Use Move out of box."
+      "secondContents": "There's already a Table of Contents\nA template has one. It is now selected.",
+      "contentsListInBox": "Not in a box on this page\nOn a contents page the Table of Contents stands alone. Use Move out of box.",
+      "heading": "Headings go on normal pages\nThe contents list them from there. For a title on this page, use Text."
     },
     "countPages": "Count the cover and contents pages",
     "countPagesYes": "They get no number, but they are counted: the first normal page is page {n}.",
@@ -3186,7 +3196,8 @@
     "emptyLast": "Design the last page",
     "emptyLastHint": "Use Change design above the page for a ready-made last page, or add items from the left.",
     "lastWholeSheetOn": "The last page now uses the whole sheet, edge to edge.",
-    "lastWholeSheetOff": "The last page now keeps the page margins."
+    "lastWholeSheetOff": "The last page now keeps the page margins.",
+    "contentsMovedHere": "Table of Contents moved here\nA template has one, so it came from its page."
   },
   "contentsList": {
     "emptyHint": "Table of contents: fill it from your Headings in its properties",
@@ -3289,7 +3300,35 @@
     "showAll": "Sections and sub-sections",
     "showSections": "Sections only",
     "sectionsOnlyAuto": "Sub-headings are left out of the contents. They stay on their pages.",
-    "sectionsOnlyManual": "Indented rows are hidden, not deleted: choose \"Sections and sub-sections\" to show them again."
+    "sectionsOnlyManual": "Indented rows are hidden, not deleted: choose \"Sections and sub-sections\" to show them again.",
+    "tables": {
+      "title": "Tables",
+      "autoHint": "Tick a table to list its title in the contents, at its place among your headings. It gets the next section number, and the Headings after it count it too. In the rows below you can move it, make it a sub-section or take it out with the bin.",
+      "manualHint": "Tick a table to add a row for it at the end, numbered like the other rows. You can rename the row: it still jumps to the table in the PDF.",
+      "noTitle": "(no title yet)",
+      "page": "p. {n}",
+      "goTo": "Show this table on the page",
+      "none": "No tables on your pages yet. Add a table to a normal page and it shows here.",
+      "untitledHint": "Ticking a table without a title gives it one above it, so readers can find it.",
+      "titleAdded": "Table title added\nIt prints above the table. Change it in the table's Basic Settings.",
+      "dataTable": "Project data table",
+      "typedTable": "Typed table",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "makeSub": "Make it a sub-section",
+      "makeSection": "Make it a section",
+      "resetOrder": "Put the tables back in page order",
+      "onPagesTitle": "On your pages",
+      "moreTitle": "Not in this template",
+      "moreHint": "Ticking one adds only its name to the contents, numbered like a section. Nothing is added to your pages, so the row has no page number and doesn't jump anywhere in the PDF.",
+      "moreNone": "Every table is already on your pages.",
+      "moreFailed": "The tables couldn't be loaded. Try the refresh button in Project Fields.",
+      "noPage": "no page",
+      "notInTemplateRow": "This table isn't in the template: no page number and no link",
+      "remove": "Take it out of the contents (the table stays on its page)",
+      "removeName": "Take it out of the contents"
+    },
+    "linkedRow": "Linked to its heading or table: still clickable in the PDF when you rename it."
   },
   "pageDesigns": {
     "chooseCover": "Choose a cover page design",
@@ -3790,7 +3829,7 @@
           "Type your own number over it and that heading keeps it."
         ],
         "good": [
-          "Headings on the cover, contents or last page are not counted.",
+          "Headings go only on normal pages, where the contents list them. For a title on the cover, contents or last page, use Text.",
           "In the PDF each heading becomes a bookmark, and the table of contents links to it."
         ]
       },
@@ -3804,7 +3843,8 @@
           "It has no number on the page; the table of contents lists it, indented, under its section."
         ],
         "good": [
-          "Put it after a Heading: a sub-heading before the first section has no section to belong to."
+          "Put it after a Heading: a sub-heading before the first section has no section to belong to.",
+          "Like Headings, sub-headings go only on normal pages."
         ]
       },
       "image": {
@@ -3915,19 +3955,24 @@
       },
       "tableOfContents": {
         "title": "Table of Contents",
-        "what": "The list of your sections and sub-sections with their page numbers.",
-        "when": "On a contents page at the front of the report, or on any normal page. Not on the cover or the last page.",
+        "what": "The list of your sections, sub-sections and tables with their page numbers.",
+        "when": "On a contents page at the front of the report, or on a normal page. Not on the cover or the last page. A template has one Table of Contents.",
         "add": "Click Table of Contents in the Element Library. On an empty contents page you can also click Add Table of Contents.",
         "work": [
-          "Automatic lists every Heading and Sub-heading by itself and keeps up as you add, move or rename them. The eye next to a row leaves that heading out.",
+          "Automatic lists every Heading and Sub-heading by itself and keeps up as you add, move or rename them. The eye next to a heading's row leaves that heading out.",
           "Manual lets you type and arrange the rows yourself; Fill from my headings copies your headings in.",
+          "Tables card: tick a table on your pages to list it by its title, with its page and a link to it. Tick a table that isn't in this template to list its name only, with no page number and no link.",
+          "A table row gets the next section number, and the Headings after it count it too, so the pages and the contents always match.",
+          "In Automatic a table row can be moved up or down, made a sub-section, or taken out of the contents with its bin (a table on your pages stays there).",
           "Design gives four ready-made looks; Look and Colours fine-tune it; Content Alignment places it on the page.",
           "Double-click a row to go to its heading."
         ],
         "good": [
           "When the list needs more room, more contents pages are added by themselves.",
-          "In the PDF every row is a link to its heading.",
-          "Project data tables are listed by their title (a Sub-heading with the table's name). Click a row's eye to leave a table out of the contents but keep its title on the page.",
+          "One per template: once it is there, its tile shows Added and a click offers Edit or Remove. Adding a contents page design moves it onto the contents page.",
+          "Headings and Sub-headings go on normal pages only (not the cover, contents or last page): the contents lists them from there.",
+          "In the PDF every row is a link to its heading or table, except the name of a table that isn't in the template.",
+          "A table listed by its name links by itself once you put that table on your pages, and a listed table you delete leaves its name in the contents: you never need to untick and tick again.",
           "If a growing table pushes a heading to a later page, check the page numbers in Preview PDF."
         ]
       },
@@ -4266,7 +4311,7 @@
       },
       "tocRows": {
         "title": "Rows",
-        "text": "Every row of the list. On Automatic you can leave a heading out with the eye, or go to it; on Manual you can add, drag, indent and delete rows."
+        "text": "Every row of the list. On Automatic you can leave a heading out with the eye, or go to it; a table row has its own buttons: move it up or down, make it a sub-section, or take it out of the contents with the bin. On Manual you can add, drag, indent and delete rows."
       },
       "tocPlace": {
         "title": "Content Alignment",
@@ -4373,6 +4418,16 @@
         "title": "Pages",
         "text": "Choose whether the border also goes around the cover page. It always goes around the contents pages, the normal pages and the last page. A cover that fills the whole sheet never has a border.",
         "example": "Untick it for a cover with a coloured design that should have no frame."
+      },
+      "tableCaption": {
+        "title": "Table title",
+        "text": "A title printed just above the table. It moves with the table, and the Table of Contents can list it (its Tables card). In the PDF it is also a bookmark.",
+        "example": "Contract Register"
+      },
+      "tocTables": {
+        "title": "Tables",
+        "text": "Choose which tables the contents lists, by ticking them. A table on your pages shows as a row with its title and its page, and the row jumps to the table in the PDF; a table without a title gets one when you tick it. Tables not in this template are listed under them: ticking one adds only its name, with no page number and no link, and nothing is added to your pages. Every table row takes the next section number, and the Headings after it count it too. In Automatic a table row can be moved up or down, made a sub-section, or taken out with its bin; Put the tables back in page order brings moved rows back. In Manual each ticked table adds a row you can rename. You never need to untick and tick again: a name-only row links by itself once that table is on your pages, and a listed table you delete leaves its name in the contents (remove it with its bin).",
+        "example": "1  PROJECT DETAILS ……… 3\n2  Contract Register ……… 4\n3  RISKS ……… 5"
       }
     }
   },
@@ -4928,5 +4983,24 @@
     "copyPageLink": "Copy page link",
     "linkCopied": "Link copied",
     "copyFailed": "Couldn't copy the link\nYour browser didn't allow it. Try again, or copy it from the address bar."
+  },
+  "tableCaption": {
+    "title": "Table title",
+    "show": "Show a title above the table",
+    "showDesc": "Readers find the table by it, and the Table of Contents can list it.",
+    "text": "Title",
+    "textPlaceholder": "e.g. Contract Register",
+    "emptyCanvas": "Table title",
+    "size": "Size",
+    "style": "Bold and alignment",
+    "bold": "Bold",
+    "alignLeft": "Align left",
+    "alignCenter": "Centre",
+    "alignRight": "Align right",
+    "colour": "Colour",
+    "contentsHint": "To list it in the Table of Contents, tick it in the Table of Contents' Tables card.",
+    "notNormalHint": "Listed in the contents only on normal pages.",
+    "madeRoom": "Table moved down\nTo make room for its title above it.",
+    "canvasHint": "Change the title in the table's Basic Settings (Table title)."
   }
 }

@@ -35,6 +35,7 @@ import {
   type VisibleCell,
 } from "../customTable";
 import { javaString } from "./tableXml";
+import { CAPTION_PROPERTY, serializeCaption } from "../table/tableCaption";
 import { cdata, xmlAttr } from "./xmlEscape";
 
 const round = (n: number) => Math.round(n);
@@ -134,9 +135,13 @@ export function generateCustomTableXML(element: CustomTableElement): string {
 
   // A top-level frame: the first carries the table, the others the marker
   const topFrame = (index: number, rect: { x: number; y: number; width: number; height: number }) => {
+    // (the first also its title's setup: the title is written before the table)
+    const caption = element.caption
+      ? `<property name="${CAPTION_PROPERTY}" value="${xmlAttr(serializeCaption(element.caption))}"/>`
+      : "";
     const properties =
       index === 0
-        ? `<property name="${CUSTOM_TABLE_PROPERTY}" value="${xmlAttr(serializeCustomTable(table))}"/>`
+        ? `<property name="${CUSTOM_TABLE_PROPERTY}" value="${xmlAttr(serializeCustomTable(table))}"/>${caption}`
         : `<property name="${CUSTOM_TABLE_PART_PROPERTY}" value="${xmlAttr(tableId)}"/>`;
     return frameOpen(rect, index === 0 ? tableId : id(), "", properties);
   };

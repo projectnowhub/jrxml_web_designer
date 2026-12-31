@@ -18,6 +18,7 @@
 
 import type { DesignElement, ReportProperties } from "@/types";
 import { isPagination } from "./paginationPresets";
+import { isHeadingElement } from "./headingMarks";
 
 // Report property: {"cover":true,"contents":2,"countPages":false} (defaults left out)
 export const SPECIAL_PAGES_PROPERTY = "com.cdp.specialPages";
@@ -123,7 +124,7 @@ export function specialPageArea(p: PageSizeProps | undefined, pageIndex: number 
 // sections carry them), project-data tables (they grow over pages); and on the
 // cover and the last page, a contents list. `kind`: the page it would go on
 // (normal pages take anything).
-export type SpecialPageProblem = "pageNumber" | "dataTable" | "contentsList" | "secondContents" | "contentsListInBox";
+export type SpecialPageProblem = "pageNumber" | "dataTable" | "contentsList" | "secondContents" | "contentsListInBox" | "heading";
 
 export function specialPageProblem(
   element: { type: string } | null | undefined,
@@ -132,6 +133,8 @@ export function specialPageProblem(
   if (!element || kind === "normal") return null;
   if (element.type === "table") return "dataTable";
   if (element.type === "textField" && isPagination(element)) return "pageNumber";
+  // Headings and Sub-headings go on normal pages, where the contents list them
+  if (isHeadingElement(element as DesignElement)) return "heading";
   const noContents = kind === "cover" || kind === "last";
   if (element.type === "contentsList" && noContents) return "contentsList";
   if (element.type === "frame") {
