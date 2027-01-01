@@ -85,7 +85,7 @@ bundle shipped to browsers, so it is public anyway. Variables are shown unmasked
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DOCKER_REGISTRY_URL`   | `nexus-repo.ipecsystems.com` (with or without `https://`)                                                                                       |
 | `VITE_PDF_PREVIEW_API`  | `https://preview.report.projectnowcdp.com` — **optional**; only read after the 2-line source change. Absent ⇒ empty build arg ⇒ in-code default |
-| `VITE_OAUTH_CLIENT_ID`  | OAuth client ID                                                                                                                                 |
+| `VITE_OAUTH_CLIENT_ID`  | `cdp-web` (the same for every organisation and environment)                                                                                         |
 | `VITE_OAUTH_BASE_URL`   | OAuth base URL                                                                                                                                  |
 | `VITE_OAUTH_AUTH_URL`   | OAuth authorize endpoint                                                                                                                        |
 | `VITE_OAUTH_TOKEN_URL`  | OAuth token endpoint                                                                                                                            |

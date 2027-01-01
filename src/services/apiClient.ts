@@ -1,11 +1,9 @@
 import router from "@/router";
 import { API_BASE_URL } from "@/config/apiConfig";
 import type { ApiEnvelope, ApiRequestOptions, ApiResponse, ApiResponseType, ApiStatusDetail } from "@/types/api";
-import { isDesktopApp } from "@/utils/desktopApp";
 
 export const AUTH_TOKEN_KEY = "jrxml_auth_token";
 export const AUTH_USER_KEY = "jrxml_auth_user";
-export const TENANT_URL_KEY = "cdp_tenant_url";
 
 const baseURL = API_BASE_URL;
 
@@ -39,24 +37,6 @@ export const getAccessToken = (): string | null => {
   }
 };
 
-export const getTenantId = (): string => {
-  if (isDesktopApp()) {
-    try {
-      const tenantUrl = localStorage.getItem(TENANT_URL_KEY);
-
-      if (!tenantUrl) {
-        return "";
-      }
-
-      return new URL(tenantUrl).hostname.split(".")[0] || "";
-    } catch {
-      return "";
-    }
-  }
-
-  return window.location.hostname.split(".")[0] || "";
-};
-
 const resolveUrl = (path: string, requestBaseURL?: string): string => {
   if (/^https?:\/\//i.test(path)) {
     return path;
@@ -87,7 +67,9 @@ const notifyStatus = (status: number): void => {
 
 let isRedirectingToLogin = false;
 
-const redirectToLogin = async (): Promise<void> => {
+// The session is over (expired, or the user may no longer sign in): the login
+// is forgotten and the login page opens
+export const endExpiredSession = async (): Promise<void> => {
   if (isRedirectingToLogin) {
     return;
   }
@@ -172,12 +154,6 @@ const send = async (
 
   if (accessToken) {
     requestHeaders.set("Authorization", `Bearer ${accessToken}`);
-
-    const tenantId = getTenantId();
-
-    if (tenantId) {
-      requestHeaders.set("tenantId", tenantId);
-    }
   }
 
   const response = await fetch(resolveUrl(path, requestBaseURL), {
@@ -188,7 +164,7 @@ const send = async (
 
   if (!response.ok) {
     if (response.status === 401) {
-      await redirectToLogin();
+      await endExpiredSession();
     }
 
     if (response.status === 503) {

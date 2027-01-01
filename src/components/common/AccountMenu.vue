@@ -25,7 +25,6 @@
         <div>
           <strong :title="userName">{{ userName || t("home.defaultUserName") }}</strong>
           <span :title="auth.email">{{ auth.email || t("layout.defaultWorkspace") }}</span>
-          <span v-if="auth.roleLine" class="account-role" :title="auth.roleLine">{{ auth.roleLine }}</span>
         </div>
       </div>
       <div class="account-popover-divider" />
@@ -73,7 +72,7 @@ const { t } = useI18n();
 const isOpen = ref(false);
 const menuRef = ref<HTMLElement | null>(null);
 
-// The signed-in user's name, email and job title · company
+// The signed-in user's name and email
 const auth = useAuthStore();
 const userName = computed(() => auth.fullName);
 // The picture, as the CDP app's header: shimmer while loading, then photo or placeholder person icon
@@ -239,10 +238,6 @@ onBeforeUnmount(() => {
 }
 .account-popover-header span:not(.avatar) {
   color: #77718a;
-}
-.account-popover-header .account-role {
-  color: #9a95ab;
-  font-size: 10.5px;
 }
 .account-popover-divider {
   height: 1px;

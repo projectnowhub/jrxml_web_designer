@@ -23,7 +23,7 @@ import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY, getAccessToken } from "./services/apiClient";
 import { useAuthStore } from "./stores/auth";
 import { useUserSettingsStore } from "./stores/userSettings";
-import { fetchUser, loginErrorQuery } from "./services/authService";
+import { fetchUser } from "./services/authService";
 import { isDesktopApp } from "./utils/desktopApp";
 import GuidedTour from "./components/help/GuidedTour.vue";
 import HelpModal from "./components/modals/HelpModal.vue";
@@ -91,10 +91,10 @@ async function handleDeepLink(urls: string[]) {
         const user = await fetchUser();
         useAuthStore().setUser(user);
       } catch (error) {
-        // Signed in to another tenant: the login page says which
+        console.error("Failed to read the signed-in user:", error);
         localStorage.removeItem(AUTH_TOKEN_KEY);
         localStorage.removeItem(AUTH_USER_KEY);
-        await router.replace({ path: "/login", query: loginErrorQuery(error) });
+        await router.replace({ path: "/login", query: { error: "callback" } });
         return;
       }
 

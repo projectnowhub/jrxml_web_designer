@@ -3,7 +3,6 @@
 // puts it into this browser), saved after each change.
 import { queryOptions } from "@tanstack/vue-query";
 import { getCurrentUserTemplateSettings, putUserTemplateSettings } from "@/services/userSettingsService";
-import { getTenantId } from "@/services/apiClient";
 import type { UserReportTemplateSetting } from "@/types/settingsJson";
 import { queryClient } from "./queryClient";
 import { userSettingsKeys } from "./queryKeys";
@@ -19,11 +18,10 @@ export const userTemplateSettingsQuery = () =>
 export const fetchUserTemplateSettings = () => queryClient.fetchQuery(userTemplateSettingsQuery());
 
 // Saves the settings JSON text into the user's row, with its tenant (the
-// row's own, else the app's, the one sent as the tenantId header); the cached
-// row follows
-export async function saveUserTemplateSettings(id: string, value: string): Promise<void> {
+// row's own, else the signed-in user's); the cached row follows
+export async function saveUserTemplateSettings(id: string, value: string, userTenant: string): Promise<void> {
   const row = queryClient.getQueryData<UserReportTemplateSetting | null>(userSettingsKeys.current());
-  const tenantId = row?.tenantId || getTenantId();
+  const tenantId = row?.tenantId || userTenant;
   await putUserTemplateSettings(id, { tenantId, value });
   queryClient.setQueryData<UserReportTemplateSetting | null>(userSettingsKeys.current(), (cached) => ({
     ...(cached ?? {}),

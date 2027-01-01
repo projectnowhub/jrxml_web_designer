@@ -72,7 +72,7 @@ export const useUserSettingsStore = defineStore("userSettings", () => {
     const value = JSON.stringify(collectUserSettings());
     if (value === lastSaved) return true;
     try {
-      await saveUserTemplateSettings(rowId, value);
+      await saveUserTemplateSettings(rowId, value, useAuthStore().user.tenant ?? "");
       lastSaved = value;
       failureShown = false;
       return true;

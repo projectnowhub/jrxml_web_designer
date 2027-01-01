@@ -152,7 +152,7 @@ How the loader reads each kind:
 
 ### API (the backend writes the CRUD; Jmix runs)
 
-Same bearer token and `tenantId` header as the rest of the CDP API.
+Same bearer token as the rest of the CDP API.
 
 | Method | Path | What |
 |---|---|---|

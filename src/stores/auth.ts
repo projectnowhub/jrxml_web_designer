@@ -1,11 +1,11 @@
-// The signed-in user (GET /v1/user/me), kept in the browser as
+// The signed-in user (GET /v2/account/me), kept in the browser as
 // jrxml_auth_user: read once here, so the account menu and
 // "Created by" all show the same name. Sign-in stores it (CallbackView, the
 // desktop deep link); every start while signed in reads it again (App.vue),
 // so a changed name or a user stored empty is put right.
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
-import { AUTH_USER_KEY } from "@/services/apiClient";
+import { ApiError, AUTH_USER_KEY, endExpiredSession } from "@/services/apiClient";
 import { fetchUser } from "@/services/authService";
 import type { AuthUser } from "@/types/auth";
 
@@ -49,9 +49,6 @@ export const useAuthStore = defineStore("auth", () => {
   );
   // The user's picture (a fileRef; resolved by useFileUrl in queries/fileQueries.ts)
   const avatar = computed(() => user.value.avatar ?? null);
-  // What the account menu shows under the name: the job title only (the
-  // organisation is the tenant, never shown in the UI: the user's rule 2026-12-04)
-  const roleLine = computed(() => user.value.designation?.desigination?.trim() ?? "");
 
   function setUser(next: AuthUser | null) {
     user.value = next ?? {};
@@ -62,13 +59,15 @@ export const useAuthStore = defineStore("auth", () => {
     }
   }
 
-  // Reads the user again (start-up while signed in); a failure keeps the stored one
+  // Reads the user again (start-up while signed in). 401 (expired, handled by
+  // apiClient) and 403 (inactive user or suspended organisation) both mean
+  // signed out; when the server can't be reached the stored user is kept
   async function refresh() {
     isLoading.value = true;
     try {
       setUser(await fetchUser());
-    } catch {
-      // Not signed in any more, or offline: the 401 handling takes over
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 403) await endExpiredSession();
     } finally {
       isLoading.value = false;
     }
@@ -78,5 +77,5 @@ export const useAuthStore = defineStore("auth", () => {
     user.value = {};
   }
 
-  return { user, isLoading, firstName, fullName, email, initials, avatar, roleLine, setUser, refresh, forget };
+  return { user, isLoading, firstName, fullName, email, initials, avatar, setUser, refresh, forget };
 });

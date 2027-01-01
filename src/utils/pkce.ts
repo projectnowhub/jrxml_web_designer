@@ -43,14 +43,3 @@ export function getVerifier(): string | null {
 export function clearVerifier(): void {
   sessionStorage.removeItem(VERIFIER_KEY);
 }
-
-export function getClientId(fallback: string): string {
-  if (typeof window === "undefined") {
-    return fallback || "cdp-contractor";
-  }
-
-  const hostnameParts = window.location.hostname.split(".");
-  return hostnameParts.length >= 2
-    ? (hostnameParts[0] ?? "")
-    : fallback || "cdp-contractor";
-}

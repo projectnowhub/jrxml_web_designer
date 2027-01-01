@@ -1,17 +1,8 @@
 import { API_ROUTES, apiUrl } from "./apiConfig";
-
-const isDesktop =
-  typeof window !== "undefined" &&
-  Boolean(
-    (window as Window & { isTauri?: boolean; __TAURI_INTERNALS__?: unknown })
-      .isTauri ||
-      (window as Window & { __TAURI_INTERNALS__?: unknown })
-        .__TAURI_INTERNALS__,
-  );
+import { isDesktopApp } from "@/utils/desktopApp";
 
 export interface AuthClientConfig {
   clientId: string;
-  tenant?: string;
   authUrl: string;
   tokenUrl: string;
   userUrl: string;
@@ -21,11 +12,16 @@ export interface AuthClientConfig {
 }
 
 export const AUTH_CONFIG: AuthClientConfig = {
-  clientId: import.meta.env.VITE_OAUTH_CLIENT_ID || "vim-18",
+  // The same for every organisation, as the CDP app
+  clientId: import.meta.env.VITE_OAUTH_CLIENT_ID || "cdp-web",
   authUrl: apiUrl(API_ROUTES.authorize),
   tokenUrl: apiUrl(API_ROUTES.token),
   userUrl: apiUrl(API_ROUTES.currentUser),
+  // The server accepts only the addresses it knows (exact match)
   redirectUri: `${window.location.origin}/callback`,
   logoutUri: apiUrl(API_ROUTES.logout),
-  state: isDesktop ? "DESKTOP" : "WEB",
+  state: isDesktopApp() ? "DESKTOP" : "WEB",
 };
+
+// The web app's address: the desktop app opens its sign-in page there
+export const WEB_APP_URL: string = (import.meta.env.VITE_WEB_APP_URL || "http://localhost:1420").replace(/\/+$/, "");

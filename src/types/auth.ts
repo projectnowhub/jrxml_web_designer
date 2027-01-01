@@ -1,4 +1,4 @@
-// Sign-in types: the signed-in user (GET /v1/user/me) and the token answer
+// Sign-in types: the signed-in user (GET /v2/account/me) and the token answer
 // (POST /oauth2/token), as cdp-fe-app's platform-shell auth/types.ts.
 
 import type { AuthClientConfig } from "@/config/auth.config";
@@ -6,12 +6,7 @@ import type { FileRef, Organisation, Role } from "@/types/entities";
 
 export type AuthConfig = AuthClientConfig;
 
-export interface AuthDesignation {
-  id: string;
-  desigination: string;
-  tenant: string;
-}
-
+// The backend's CurrentUserDto
 export interface AuthUser {
   id: string;
   username: string;
@@ -19,13 +14,20 @@ export interface AuthUser {
   lastName: string | null;
   email: string;
   mobileNo: string;
-  designation: AuthDesignation;
-  organization: Organisation;
-  tenant: string;
-  tenantName: string;
-  active: boolean;
+  dialCode: string | null;
+  country: string | null;
+  timeZoneId: string | null;
   avatar: FileRef | null;
+  // The organisation's id: comes with the user, never chosen or shown in the app
+  tenant: string;
+  organization: Organisation;
   role: Role;
+  // May manage users and create projects
+  isOrganizationAdmin: boolean;
+  createdBy?: string;
+  createdDate?: string;
+  lastModifiedBy?: string;
+  lastModifiedDate?: string;
 }
 
 export interface TokenResponse {
@@ -39,16 +41,3 @@ export interface TokenResponse {
 export interface LoginOptions {
   state?: string;
 }
-
-// The access token's claims the designer reads
-export interface AccessTokenClaims {
-  // "tenant|user name"
-  sub?: string;
-  exp?: number;
-}
-
-// What the login page is told about a failed sign-in (a type alias, so it
-// fits a route's query)
-export type LoginErrorQuery =
-  | { error: "tenantSession"; sessionTenant: string; appTenant: string }
-  | { error: "callback" };

@@ -415,7 +415,7 @@ import {
 } from "@lucide/vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
-import { exchangeCode, fetchUser, loginErrorQuery } from "../services/authService";
+import { exchangeCode, fetchUser } from "../services/authService";
 import { useAuthStore } from "../stores/auth";
 import { closeTab } from "../utils/closeTab";
 import { AUTH_TOKEN_KEY, AUTH_USER_KEY } from "../services/apiClient";
@@ -486,12 +486,13 @@ onMounted(async () => {
     const user = await fetchUser();
     useAuthStore().setUser(user);
 
-    window.history.replaceState({}, "", "/");
+    // Always the home page (also takes ?code= out of the address)
     await router.replace("/");
   } catch (error) {
+    console.error("Sign-in failed:", error);
     localStorage.removeItem(AUTH_TOKEN_KEY);
     localStorage.removeItem(AUTH_USER_KEY);
-    await router.replace({ path: "/login", query: loginErrorQuery(error) });
+    await router.replace({ path: "/login", query: { error: "callback" } });
   }
 });
 </script>

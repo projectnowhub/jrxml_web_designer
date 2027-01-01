@@ -26,9 +26,9 @@ A browser-based visual designer for JasperReports JRXML templates. Users build a
 
 | Route | View | Notes |
 |-------|------|-------|
-| `/login` | `LoginView` | Enter and verify the tenant URL, then sign in (OAuth 2.0 + PKCE, `services/authService.ts`, `utils/pkce.ts`, `config/auth.config.ts`) |
+| `/login` | `LoginView` | Sign in (OAuth 2.0 + PKCE; the organisation comes from the signed-in user; `services/authService.ts`, `utils/pkce.ts`, `config/auth.config.ts`) |
 | `/callback` | `CallbackView` | Exchanges the code for a token; stored in localStorage (`AUTH_TOKEN_KEY`) |
-| `/desktop-login` | `DesktopLoginView` | Desktop (Tauri) sign-in: the browser hands the result back through a deep link (`App.vue`, `@tauri-apps/plugin-deep-link`) |
+| `/desktop-login` | `DesktopLoginView` | Desktop (Tauri) sign-in: the desktop app opens this page of the web app (`VITE_WEB_APP_URL`); the browser hands the result back through a deep link (`App.vue`, `@tauri-apps/plugin-deep-link`) |
 | `/` | `AppLayout` → `HomeView` | Home: recent templates (sample data for now), create a template |
 | `/mytemplates`, `/activity` | placeholder views | Being built |
 | `/designer` | `PDFDesigner` | The editor |
@@ -180,7 +180,7 @@ Report data comes from the backend per project: the CDP projects and their detai
 
 ### 7.2 CDP backend
 
-`VITE_API_BASE_URL` (one server; each API's route is in `API_ROUTES`, `src/config/apiConfig.ts`) and `VITE_OAUTH_CLIENT_ID`: sign-in, the current user, image uploads (`/rest/files`), the report server (`/v2`), charts and templates (`services/home/homeServices.ts`, `rest/reports/report`).
+`VITE_API_BASE_URL` (one server; each API's route is in `API_ROUTES`, `src/config/apiConfig.ts`) and `VITE_OAUTH_CLIENT_ID` (`cdp-web`): sign-in, the current user, image uploads (`/rest/files`), the report server (`/v2`), charts and templates (`services/home/homeServices.ts`, `rest/reports/report`).
 
 ### 7.3 Table data API
 

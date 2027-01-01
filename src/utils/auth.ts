@@ -1,4 +1,3 @@
-import apiClient from "../services/apiClient";
 import { AUTH_TOKEN_KEY } from "../services/apiClient";
 
 export const isAuthenticated = (): boolean => {
@@ -7,34 +6,4 @@ export const isAuthenticated = (): boolean => {
   }
 
   return window.localStorage.getItem(AUTH_TOKEN_KEY) !== null;
-};
-
-export const getClientId = (): string => {
-  const parts = window.location.hostname.split(".");
-
-  return parts.length >= 2 ? (parts[0] ?? "") : "";
-};
-
-export const getTenantIdFromUrl = (tenantUrl: string): string | null => {
-  try {
-    const hostnameParts = new URL(tenantUrl).hostname.split(".");
-
-    return hostnameParts[0] || null;
-  } catch {
-    return null;
-  }
-};
-
-export const verifyTenant = async (tenantId: string): Promise<boolean> => {
-  const result = await apiClient.get<{ isVerified?: boolean }>(
-    `/v1/tenant/verify?tenantId=${encodeURIComponent(tenantId)}`,
-  );
-
-  return result.isVerified === true;
-};
-
-export const verifyTenantSession = async (): Promise<boolean> => {
-  const tenantId = getClientId();
-
-  return verifyTenant(tenantId);
 };

@@ -1,5 +1,5 @@
 // Report Data API: every backend call for the data a report shows, and only
-// the calls. They all go through apiClient (the login, tenant, 401 / 503
+// the calls. They all go through apiClient (the login, 401 / 503
 // handling and errors); caching is TanStack Query's (queries/projectQueries.ts,
 // queries/dataSourceQueries.ts, utils/chart/chartDataStore.ts).
 //

@@ -1,29 +1,32 @@
-import {
-  clearVerifier,
-  generatePKCE,
-  getClientId,
-  getVerifier,
-  saveVerifier,
-} from "../utils/pkce";
+// Signing in and out (OAuth 2.0 + PKCE), as the CDP app's authService.ts
+// (cdp-fe-app platform-shell/src/auth). The organisation comes from the
+// signed-in user, never from the address.
+//
+//   1. Sign in        GET  /oauth2/authorize  (the browser goes there)   login
+//   2. Token          POST /oauth2/token                                 exchangeCode
+//   3. Signed-in user GET  /v2/account/me                                fetchUser
+//   4. Sign out       GET  /logout (cancels the token), then
+//                     GET  /logout?redirect_to=… (the browser goes there) logout
+
+import { clearVerifier, generatePKCE, getVerifier, saveVerifier } from "../utils/pkce";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import apiClient, { ApiError, AUTH_TOKEN_KEY, AUTH_USER_KEY, getAccessToken, getTenantId, unwrap } from "./apiClient";
-import { AUTH_CONFIG } from "../config/auth.config";
-import type { ApiErrorBody, ApiResponse } from "@/types/api";
-import type { AccessTokenClaims, AuthUser, LoginErrorQuery, LoginOptions, TokenResponse } from "@/types/auth";
+import apiClient, { AUTH_TOKEN_KEY, AUTH_USER_KEY, getAccessToken, unwrap } from "./apiClient";
+import { AUTH_CONFIG, WEB_APP_URL } from "../config/auth.config";
+import type { ApiResponse } from "@/types/api";
+import type { AuthUser, LoginOptions, TokenResponse } from "@/types/auth";
 import { isDesktopApp } from "@/utils/desktopApp";
 import { queryClient } from "../queries/queryClient";
 import { USER_SETTINGS_STORAGE_KEYS, WORKING_COPY_STORAGE_KEY } from "@/constants/constants";
 import { CHOSEN_PROJECT_STORAGE_KEY } from "@/stores/chosenProject";
 
 export const login = async (options: LoginOptions = {}): Promise<void> => {
-  const clientId = getClientId(AUTH_CONFIG.clientId);
   const pkce = await generatePKCE();
 
   saveVerifier(pkce.verifier);
 
   const params = new URLSearchParams({
     response_type: "code",
-    client_id: clientId,
+    client_id: AUTH_CONFIG.clientId,
     state: options.state ?? AUTH_CONFIG.state,
     code_challenge: pkce.challenge,
     code_challenge_method: "S256",
@@ -40,12 +43,10 @@ export const exchangeCode = async (code: string): Promise<string> => {
     throw new Error("PKCE verifier not found. Login session may have expired.");
   }
 
-  const clientId = getClientId(AUTH_CONFIG.clientId);
-
   const body = new URLSearchParams({
     code,
     code_verifier: verifier,
-    client_id: clientId,
+    client_id: AUTH_CONFIG.clientId,
     redirect_uri: AUTH_CONFIG.redirectUri,
     grant_type: "authorization_code",
   });
@@ -61,74 +62,31 @@ export const exchangeCode = async (code: string): Promise<string> => {
   return data.access_token;
 };
 
-// The signed-in user. When it can't be read, the session usually belongs to
-// another tenant (signed in there in the same browser): TenantSessionError
-// says which one, and this app's tenant
+// The signed-in user
 export const fetchUser = async (): Promise<AuthUser> => {
-  // Taken before the call: a 401 removes the stored token on its way to the login page
-  const token = getAccessToken();
-  try {
-    const user = unwrap(await apiClient.get<ApiResponse<AuthUser>>(AUTH_CONFIG.userUrl));
-    // A wrong route can answer a web page (text) instead of the user: never keep that
-    if (!user || typeof user !== "object" || !user.id) {
-      throw new Error(`${AUTH_CONFIG.userUrl} did not answer a user`);
-    }
-    return user;
-  } catch (error) {
-    throw new TenantSessionError(await sessionTenantOf(error, token), getTenantId(), error);
+  const user = unwrap(await apiClient.get<ApiResponse<AuthUser>>(AUTH_CONFIG.userUrl));
+  // A wrong route can answer a web page (text) instead of the user: never keep that
+  if (!user || typeof user !== "object" || !user.id) {
+    throw new Error(`${AUTH_CONFIG.userUrl} did not answer a user`);
   }
+  return user;
 };
 
-export class TenantSessionError extends Error {
-  readonly sessionTenant: string;
-  readonly appTenant: string;
-  // The failed request's error
-  readonly reason: unknown;
-
-  constructor(sessionTenant: string, appTenant: string, reason: unknown) {
-    super(`The user could not be read (session tenant "${sessionTenant}", this tenant "${appTenant}")`);
-    this.sessionTenant = sessionTenant;
-    this.appTenant = appTenant;
-    this.reason = reason;
-  }
-}
-
-// What the login page is told about a failed sign-in (it shows the tenant
-// popup for a session in another tenant)
-export const loginErrorQuery = (error: unknown): LoginErrorQuery =>
-  error instanceof TenantSessionError
-    ? { error: "tenantSession", sessionTenant: error.sessionTenant, appTenant: error.appTenant }
-    : { error: "callback" };
-
-// The token's claims (its middle part), or null
-const tokenClaims = (token: string | null): AccessTokenClaims | null => {
-  const payload = token?.split(".")[1];
-  if (!payload) return null;
+// Cancels the token on the server. The browser going to /logout can't send
+// the login header, so this is asked first; a failure never stops signing out
+// (the token then runs out by itself)
+const revokeToken = async (): Promise<void> => {
+  if (!getAccessToken()) return;
   try {
-    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
-    return JSON.parse(atob(base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "="))) as AccessTokenClaims;
+    await apiClient.get<void>(AUTH_CONFIG.logoutUri, { redirect: "manual", credentials: "include" });
   } catch {
-    return null;
+    // The answer is a redirect that is not followed (or the server can't be reached)
   }
-};
-
-// The tenant the session belongs to: named by the server's error, else the
-// tenant in front of the user name in the token ("vim-2|name@mail"), else ""
-const sessionTenantOf = async (error: unknown, token: string | null): Promise<string> => {
-  if (error instanceof ApiError && error.response) {
-    try {
-      const body = JSON.parse(await error.response.clone().text()) as ApiErrorBody;
-      const named = body.tenantId ?? body.tenant ?? body.sessionTenant;
-      if (typeof named === "string" && named) return named;
-    } catch {
-      // Not JSON: fall back to the token
-    }
-  }
-  const subject = tokenClaims(token)?.sub;
-  return typeof subject === "string" && subject.includes("|") ? subject.split("|")[0]! : "";
 };
 
 export const logout = async (redirectTo = "/login"): Promise<void> => {
+  await revokeToken();
+
   localStorage.removeItem(AUTH_USER_KEY);
   localStorage.removeItem(AUTH_TOKEN_KEY);
   // The next person to sign in never sees this one's projects or data
@@ -155,8 +113,6 @@ export const logout = async (redirectTo = "/login"): Promise<void> => {
   }
 };
 
-export const desktopLogin = (tenantUrl: string): void => {
-  const { origin } = new URL(tenantUrl);
-
-  openUrl(`${origin}/desktop-login`);
-};
+// The desktop app signs in through the browser: the web app's /desktop-login
+// page, which hands the token back (deep link, App.vue)
+export const desktopLogin = (): Promise<void> => openUrl(`${WEB_APP_URL}/desktop-login`);

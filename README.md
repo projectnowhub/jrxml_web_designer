@@ -1,11 +1,11 @@
 # CDP Report Studio (JRXML Web Designer)
 
-A browser-based visual designer for JasperReports templates (JRXML), part of ProjectNow CDP. Users sign in with their tenant, design a report on a drag-and-drop canvas, fill tables from backend data without writing expressions, preview the PDF, and download the JRXML. A desktop build (Tauri) is also available.
+A browser-based visual designer for JasperReports templates (JRXML), part of ProjectNow CDP. Users sign in, design a report on a drag-and-drop canvas, fill tables from backend data without writing expressions, preview the PDF, and download the JRXML. A desktop build (Tauri) is also available.
 
 ## Features
 
 ### Workspace
-- Sign-in with your tenant URL (OAuth 2.0 + PKCE), also from the desktop app
+- Sign-in (OAuth 2.0 + PKCE), also from the desktop app
 - Home page with recent templates and "Create a new template"; My Templates, Activity and My Profile pages (being built)
 - English and Malay (EN / BM switch on the login page, home header and editor header)
 
@@ -50,7 +50,8 @@ pnpm dev                 # http://localhost:1420
 | Variable | Purpose |
 |----------|---------|
 | `VITE_API_BASE_URL` | The CDP server. Every API is this address plus its route (`API_ROUTES` in `src/config/apiConfig.ts`): sign-in, current user, logout, images, report server, charts |
-| `VITE_OAUTH_CLIENT_ID` | OAuth client ID of the report studio app |
+| `VITE_OAUTH_CLIENT_ID` | OAuth client ID (`cdp-web`, the same for every organisation; the default when empty) |
+| `VITE_WEB_APP_URL` | Desktop builds only: the web app's address, whose sign-in page the desktop app opens. Empty: `http://localhost:1420` |
 | `VITE_DATA_SOURCE_API` | Backend for table data. Empty: built-in dummy data |
 | `VITE_AI_API_ENDPOINT`, `VITE_AI_MODEL_NAME`, `VITE_AI_MAX_TOKENS`, `VITE_AI_TEMPERATURE` | AI Assistant (any OpenAI-compatible API) |
 
